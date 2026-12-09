@@ -2,6 +2,10 @@
 
 Reclaim City's releases. Versions before 7.13.0 are described in their pull requests and commit messages (`git log`).
 
+## 7.49.1 (2026-12-08): Mission links checked
+
+- **Photo Intelligence (OSINT Sieve):** the AI geolocation step now opens Picarta (picarta.ai), which takes a photo without an account. GeoSpy is now Raven, sold only to government and enterprise buyers; its "Try GeoSpy" button opens a sign-in marked "Authorized use only". The step text is unchanged, so Scout's recorded line still matches. (From the 2026-11-22 scheduled link audit, PR #568.)
+
 ## 7.49.0 (2026-11-25): Thanksgiving with Grandma
 
 The owner, the day before Thanksgiving: "one of those quick quests that helps grandma, like what can you do during Thanksgiving if you're hanging out with grandma, show them or make sure that they know about Reclaim City's Simple mode."
