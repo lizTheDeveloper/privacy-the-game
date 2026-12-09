@@ -2,7 +2,7 @@ import { DISTRICTS } from '../data/districts.js';
 import { calcDistrictProgress } from './calc.js';
 import { announceSharingChange } from './analytics-pref.js';
 
-export const GHOST_KEY = 'reclaim-city.gone-ghost';
+export const GHOST_KEY = 'rc.gone-ghost';
 
 // The whole city is taken back: every district with anything enabled has its
 // core path done (the same core-only rule the city map uses since MUL-38).

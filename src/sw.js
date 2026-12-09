@@ -1,15 +1,18 @@
 // play.multiversegames.ai serves every game from one origin (Precursors,
 // Grocery Pod, Solarpunk Detroit, ...), and an origin has one CacheStorage.
 // Reclaim City only ever reads, writes or deletes caches named with its own
-// prefix. Keep the prefix when bumping the version, so old caches still go.
-const CACHE_PREFIX = 'reclaim-city-';
-const CACHE_NAME = `${CACHE_PREFIX}v2`;
+// prefix, `rc-` (see README.md, "What the game keeps in the browser"). Keep the
+// prefix when bumping the version, so old caches still go.
+const CACHE_PREFIX = 'rc-';
+const CACHE_NAME = `${CACHE_PREFIX}v3`;
+// Before 7.49.4 the caches were reclaim-city-v1 and reclaim-city-v2. Still ours to delete.
+const LEGACY_CACHE_PREFIX = 'reclaim-city-';
 
 // Which of the origin's cache names are Reclaim City's own old caches.
 // Other games' caches (workbox-precache-v2-..., grocery-pod-..., ...) are
 // never in the list, whatever they are called.
 function staleCacheNames(keys, current = CACHE_NAME) {
-  return keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== current);
+  return keys.filter((k) => (k.startsWith(CACHE_PREFIX) || k.startsWith(LEGACY_CACHE_PREFIX)) && k !== current);
 }
 
 // Read from our own cache only: caches.match() would search every game's.

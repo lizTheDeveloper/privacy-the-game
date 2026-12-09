@@ -193,7 +193,7 @@ describe('api/whoami is asked only while sharing is on and the player has not go
 
   it('sharing off: arriving on the ghost screen, the sky, Your City or the city never looks the player up', async () => {
     for (const hash of ['#/ghost', '#/reclamation/map', '#/stats', '#/city']) {
-      const h = await bootApp({ state: fresh(), hash, storage: { 'reclaim-city.analytics-off': '1', 'umami.disabled': '1' } });
+      const h = await bootApp({ state: fresh(), hash, storage: { 'rc.analytics-off': '1', 'umami.disabled': '1' } });
       await h.settle(50);
       expect(whoamiCalls(h), hash).toEqual([]);
       expect(umamiCalls(h), hash).toEqual([]);
@@ -202,7 +202,7 @@ describe('api/whoami is asked only while sharing is on and the player has not go
 
   it('gone ghost: the same', async () => {
     for (const hash of ['#/ghost', '#/reclamation/map']) {
-      const h = await bootApp({ state: fresh(), hash, storage: { 'reclaim-city.gone-ghost': JSON.stringify({ at: '2026-10-01T00:00:00.000Z', silent: false, early: false }) } });
+      const h = await bootApp({ state: fresh(), hash, storage: { 'rc.gone-ghost': JSON.stringify({ at: '2026-10-01T00:00:00.000Z', silent: false, early: false }) } });
       await h.settle(50);
       expect(whoamiCalls(h), hash).toEqual([]);
     }

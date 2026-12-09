@@ -39,8 +39,8 @@ export const TRACK_NAMES = [
 // another tab doing a step. The game's buttons talk to it over a BroadcastChannel, which never
 // leaves this browser. A phone (or a blocked pop-up, or the campus cabinet) plays in the page.
 export const POPOUT_URL = 'focus-music.html';
-export const POPOUT_NAME = 'reclaim-city-focus-music';
-export const CHANNEL = 'reclaim-city-focus-music';
+export const POPOUT_NAME = 'rc.focus-music';
+export const CHANNEL = 'rc.focus-music';
 const POPOUT_FEATURES = 'popup,width=360,height=300';
 
 let audio = null;

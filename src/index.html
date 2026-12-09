@@ -23,7 +23,7 @@
        __rcBeforeSend (Umami's data-before-send) strips the account or mission id
        from building and re-check URLs in every payload's url and referrer: the
        same rule as utils/pageview-url.js sanitizeHref. -->
-  <script>(function(){var f=function(u){return typeof u!=="string"?u:u.replace(/#\/mission\/custom_[^/]+\/(?:briefing|debrief|recheck)$/,"#/mission/custom").replace(/#\/building\/[^/]+$/,"#/building").replace(/#\/mission\/[^/]+\/recheck$/,"#/mission/recheck");};window.__rcBeforeSend=function(t,p){try{if(p&&typeof p==="object"){if("url" in p)p.url=f(p.url);if("referrer" in p)p.referrer=f(p.referrer);}}catch(e){}return p;};window.__rcLoadAnalytics=function(){if(window.__rcAnalyticsLoaded)return;window.__rcAnalyticsLoaded=true;var s=document.createElement("script");s.defer=true;s.src=(location.hostname.endsWith("multiversestudios.xyz")?"https://analytics.multiversestudios.xyz":"https://analytics.multiversegames.ai")+"/script.js";s.setAttribute("data-website-id","9a3e18e2-56a6-4b69-90af-d88db951b600");s.setAttribute("data-before-send","__rcBeforeSend");document.head.appendChild(s);};var off=false;try{off=localStorage.getItem("reclaim-city.analytics-off")==="1";}catch(e){}if(!off)window.__rcLoadAnalytics();})();</script>
+  <script>(function(){var f=function(u){return typeof u!=="string"?u:u.replace(/#\/mission\/custom_[^/]+\/(?:briefing|debrief|recheck)$/,"#/mission/custom").replace(/#\/building\/[^/]+$/,"#/building").replace(/#\/mission\/[^/]+\/recheck$/,"#/mission/recheck");};window.__rcBeforeSend=function(t,p){try{if(p&&typeof p==="object"){if("url" in p)p.url=f(p.url);if("referrer" in p)p.referrer=f(p.referrer);}}catch(e){}return p;};window.__rcLoadAnalytics=function(){if(window.__rcAnalyticsLoaded)return;window.__rcAnalyticsLoaded=true;var s=document.createElement("script");s.defer=true;s.src=(location.hostname.endsWith("multiversestudios.xyz")?"https://analytics.multiversestudios.xyz":"https://analytics.multiversegames.ai")+"/script.js";s.setAttribute("data-website-id","9a3e18e2-56a6-4b69-90af-d88db951b600");s.setAttribute("data-before-send","__rcBeforeSend");document.head.appendChild(s);};var off=false;try{off=localStorage.getItem("rc.analytics-off")==="1";}catch(e){}if(!off)window.__rcLoadAnalytics();})();</script>
 </head>
 <body>
   <div id="app"></div>
@@ -32,7 +32,8 @@
     // A storage-blocked frame can throw on navigator.serviceWorker itself.
     try {
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').catch(function() {});
+        // Scope stays /reclaim-city/: the origin's other paths are other games'.
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function() {});
       }
     } catch (e) {}
   </script>

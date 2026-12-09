@@ -5,7 +5,7 @@
 // ("auto" is not a published pod, so geo takes over). The marker stays, and
 // every later event carries pod 'auto': track() can't tell whether an event
 // arrived, so a clear sent once could be lost and leave the old choice standing.
-export const POD_KEY = 'reclaim-city.pod';
+export const POD_KEY = 'rc.pod';
 export const POD_AUTO = 'auto';
 
 function read() {

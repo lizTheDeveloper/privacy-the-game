@@ -12,8 +12,8 @@ let Sentry;
 async function load({ off = false, ghost = false } = {}) {
   vi.resetModules();
   globalThis.localStorage = memoryStorage();
-  if (off) localStorage.setItem('reclaim-city.analytics-off', '1');
-  if (ghost) localStorage.setItem('reclaim-city.gone-ghost', JSON.stringify({ at: '2026-11-01T00:00:00Z' }));
+  if (off) localStorage.setItem('rc.analytics-off', '1');
+  if (ghost) localStorage.setItem('rc.gone-ghost', JSON.stringify({ at: '2026-11-01T00:00:00Z' }));
   const et = new EventTarget();
   globalThis.window = et;
   globalThis.addEventListener = et.addEventListener.bind(et);

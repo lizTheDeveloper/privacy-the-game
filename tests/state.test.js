@@ -63,7 +63,7 @@ describe('loadState / saveState', () => {
     // build) can lack `accounts`. loadState used to throw
     // "Cannot read properties of undefined (reading 'gmail')" (the first
     // account id in the default map) — GlitchTip mvee/190, GitHub #119.
-    store['reclaim-city-state'] = JSON.stringify({
+    store['rc.state'] = JSON.stringify({
       version: STATE_VERSION,
       missions: { 'gmail-recon-breach': { status: 'completed' } },
     });
@@ -76,7 +76,7 @@ describe('loadState / saveState', () => {
 
   it('reports the repaired accounts instead of hiding it, and leaves a healthy save unreported', () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
-    store['reclaim-city-state'] = JSON.stringify({ version: STATE_VERSION, accounts: null, missions: {}, streak: { current: 2, best: 3, lastDate: null } });
+    store['rc.state'] = JSON.stringify({ version: STATE_VERSION, accounts: null, missions: {}, streak: { current: 2, best: 3, lastDate: null } });
     const state = loadState(mockStorage);
     expect(state.accounts.gmail).toEqual({ enabled: true, name: 'Gmail', district: 'master-keys' });
     expect(err).toHaveBeenCalledTimes(1);
@@ -93,7 +93,7 @@ describe('loadState / saveState', () => {
     // The 10/24 save had neither accounts nor streak: the accounts repair ran,
     // then renderHud read state.streak.current and every screen drew "Something broke".
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
-    store['reclaim-city-state'] = JSON.stringify({
+    store['rc.state'] = JSON.stringify({
       version: STATE_VERSION,
       missions: { 'gmail-recon-breach': { status: 'completed' } },
       vehicles: [{ id: 'car' }],
@@ -122,7 +122,7 @@ describe('loadState / saveState', () => {
   });
 
   it('returns initial state for a stored value that parses to null', () => {
-    store['reclaim-city-state'] = 'null';
+    store['rc.state'] = 'null';
     expect(loadState(mockStorage).version).toBe(STATE_VERSION);
   });
 });
@@ -138,13 +138,13 @@ describe('hasSavedState', () => {
   });
 
   it('returns false when the stored value is not valid JSON', () => {
-    store['reclaim-city-state'] = '{not-json';
+    store['rc.state'] = '{not-json';
     expect(hasSavedState(mockStorage)).toBe(false);
   });
 
   it('returns false when the stored version does not match', () => {
     saveState(createInitialState(), mockStorage);
-    store['reclaim-city-state'] = JSON.stringify({ version: STATE_VERSION + 1 });
+    store['rc.state'] = JSON.stringify({ version: STATE_VERSION + 1 });
     expect(hasSavedState(mockStorage)).toBe(false);
   });
 });

@@ -2,7 +2,8 @@
 // service worker shares one CacheStorage. Reclaim City's activate handler used
 // to delete every cache not named reclaim-city-v2, which wiped Precursors'
 // workbox precache (and Grocery Pod's, Kitchen Quest's...) each time a new RC
-// worker activated. RC may only delete, and only read from, its own caches.
+// worker activated. RC may only delete, and only read from, its own caches:
+// `rc-*`, plus the `reclaim-city-*` names it used before 7.49.4.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -19,6 +20,8 @@ const OTHER_GAMES = [
   'solarpunk-detroit-v4',
   'reclaim', // not our prefix: someone else's name
   'reclaim-citylike',
+  'rc', // a bare name, not our prefix
+  'rcv-1',
 ];
 
 // A service-worker world with a real-shaped CacheStorage: several named caches.
@@ -75,8 +78,8 @@ function world(names) {
 describe('service worker: caches are scoped to Reclaim City', () => {
   const { t } = world([]);
 
-  it('the cache name keeps the reclaim-city- prefix', () => {
-    expect(t.CACHE_PREFIX).toBe('reclaim-city-');
+  it('the cache name keeps the rc- prefix', () => {
+    expect(t.CACHE_PREFIX).toBe('rc-');
     expect(t.CACHE_NAME.startsWith(t.CACHE_PREFIX)).toBe(true);
   });
 
@@ -84,14 +87,14 @@ describe('service worker: caches are scoped to Reclaim City', () => {
     expect([...t.staleCacheNames(OTHER_GAMES)]).toEqual([]);
   });
 
-  it('staleCacheNames lists old reclaim-city- caches, not the current one', () => {
-    const keys = ['reclaim-city-v1', t.CACHE_NAME, 'reclaim-city-v0-beta', ...OTHER_GAMES];
-    expect([...t.staleCacheNames(keys)]).toEqual(['reclaim-city-v1', 'reclaim-city-v0-beta']);
-    expect([...t.staleCacheNames(['reclaim-city-v2', 'reclaim-city-v3'], 'reclaim-city-v3')]).toEqual(['reclaim-city-v2']);
+  it('staleCacheNames lists old rc- and reclaim-city- caches, not the current one', () => {
+    const keys = ['reclaim-city-v1', 'reclaim-city-v2', t.CACHE_NAME, 'rc-v2', ...OTHER_GAMES];
+    expect([...t.staleCacheNames(keys)]).toEqual(['reclaim-city-v1', 'reclaim-city-v2', 'rc-v2']);
+    expect([...t.staleCacheNames(['rc-v3', 'rc-v4'], 'rc-v4')]).toEqual(['rc-v3']);
   });
 
   it('activating deletes old RC caches and leaves every other game\'s cache alone', async () => {
-    const w = world(['reclaim-city-v1', t.CACHE_NAME, ...OTHER_GAMES]);
+    const w = world(['reclaim-city-v1', 'reclaim-city-v2', t.CACHE_NAME, ...OTHER_GAMES]);
     await w.activate();
     expect([...w.stores.keys()].sort()).toEqual([w.t.CACHE_NAME, ...OTHER_GAMES].sort());
   });

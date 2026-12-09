@@ -5,7 +5,7 @@
 // Nothing is saved but the volume, which stays on this computer.
 import { PLAYLIST, TRACK_NAMES, CHANNEL } from './utils/focus-music.js';
 
-const VOLUME_KEY = 'reclaim-city.music-volume';
+const VOLUME_KEY = 'rc.music-volume';
 
 export function startPlayer(doc = document, win = window) {
   const $ = (id) => doc.getElementById(id);

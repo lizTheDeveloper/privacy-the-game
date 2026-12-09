@@ -9,7 +9,7 @@ import { isAnalyticsOff, UMAMI_DISABLED_KEY } from './analytics-pref.js';
 import { withPod } from './analytics.js';
 
 export const WEBSITE_ID = '9a3e18e2-56a6-4b69-90af-d88db951b600';
-export const RESTORE_PROGRESS_KEY = 'reclaim-city.restore-confirmed';
+export const RESTORE_PROGRESS_KEY = 'rc.restore-confirmed';
 export const SEND_TIMEOUT_MS = 15000;
 
 // The same host index.html loads the script from.

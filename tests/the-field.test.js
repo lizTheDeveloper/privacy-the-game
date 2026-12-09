@@ -60,7 +60,7 @@ describe('The Field is opt-in', () => {
   it('an existing save gains the buildings switched off', () => {
     const old = createInitialState();
     for (const [id] of fieldAccounts) delete old.accounts[id];
-    localStorage.setItem('reclaim-city-state', JSON.stringify(old));
+    localStorage.setItem('rc.state', JSON.stringify(old));
     const s = loadState(localStorage);
     for (const [id] of fieldAccounts) expect(s.accounts[id]?.enabled, id).toBe(false);
   });

@@ -78,7 +78,7 @@ export async function bootApp({ state, hash = '#/city', storage = {} } = {}) {
   const fetchSpy = vi.fn(() => Promise.resolve({ ok: true, status: 200, json: async () => ({}), text: async () => '' }));
   const beacon = vi.fn(() => true);
   const seed = { ...storage };
-  if (state) seed['reclaim-city-state'] = JSON.stringify(state);
+  if (state) seed['rc.state'] = JSON.stringify(state);
   const localStorage = memoryStorage(seed);
   const location = { hash, href: `https://example.test/${hash}`, hostname: 'example.test', origin: 'https://example.test', pathname: '/', search: '' };
   const document = {

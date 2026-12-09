@@ -1,0 +1,27 @@
+# Reclaim City
+
+A game that walks players through real privacy opt-outs, district by district. Plain ES modules in `src/`, no build step. Served at `/reclaim-city/` on play.multiversegames.ai and play.multiversestudios.xyz. Deploying: [DEPLOY.md](DEPLOY.md). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Releases: [CHANGELOG.md](CHANGELOG.md).
+
+```bash
+npm run dev    # serve src/ on :3000
+npm test       # vitest
+```
+
+## What the game keeps in the browser
+
+Every Multiverse game is served from the same origin, so they all share one localStorage, one sessionStorage, one CacheStorage and one set of BroadcastChannel names. Reclaim City names everything it keeps there under its own namespace, and never reads, writes or deletes anything outside it.
+
+| Kind | Namespace | Names |
+| --- | --- | --- |
+| localStorage keys | `rc.` | `rc.state` (the save), `rc.analytics-off`, `rc.opted-out-at`, `rc.opted-out-nonce`, `rc.gone-ghost`, `rc.restore-confirmed`, `rc.pod`, `rc.music-volume`, `rc.last-visit`, `rc.notif-asked`, `rc.storage-probe` (written and removed at once) |
+| sessionStorage keys | `rc.` | `rc.opened-steps` |
+| BroadcastChannel | `rc.` | `rc.focus-music` (also the Focus music window's name) |
+| Cache names | `rc-` | `rc-v3`. The worker deletes only `rc-*` caches other than the current one, and the `reclaim-city-*` caches used before 7.49.4. |
+| Service worker | path `/reclaim-city/` | `/reclaim-city/sw.js`, scope `/reclaim-city/` |
+
+Two names are outside the namespace on purpose:
+
+- `umami.disabled` (localStorage) is Umami's own switch. Turning sharing off sets it so a tracker already loaded stops at once. Umami reads that name, so it can't be renamed.
+- `{ type: 'mg:ready', game: 'reclaim-city' }` is the campus cabinet's postMessage protocol (`src/utils/cabinet.js`); campus depends on it.
+
+`tests/storage-namespace.test.js` fails on any storage key, `*_KEY` constant or BroadcastChannel name outside `rc.`, and on a played session that writes one. `tests/sw-cache-scope.test.js` covers the caches.

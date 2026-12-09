@@ -49,7 +49,7 @@ describe('broker-state', () => {
     const storage = { getItem: vi.fn((k) => store[k] ?? null), setItem: (k, v) => { store[k] = v; } };
     beforeEach(() => { for (const k of Object.keys(store)) delete store[k]; });
     it('a corrupted broker field keeps the city', () => {
-      const KEY = 'reclaim-city-state';
+      const KEY = 'rc.state';
       const probe = { version: STATE_VERSION, missions: { a: { status: 'completed' } }, accounts: {}, brokerFiled: 7, caResident: {} };
       store[KEY] = JSON.stringify(probe);
       const s = loadState(storage);

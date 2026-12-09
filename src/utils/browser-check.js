@@ -59,7 +59,7 @@ export function storageWorks(getStorage = () => globalThis.localStorage) {
   try {
     const s = getStorage();
     if (!s) return false;
-    const key = 'reclaim-city.storage-probe';
+    const key = 'rc.storage-probe';
     const value = String(Math.random());
     s.setItem(key, value);
     const ok = s.getItem(key) === value;

@@ -22,7 +22,7 @@ let Sentry;
 async function load({ off = false } = {}) {
   vi.resetModules();
   globalThis.localStorage = memoryStorage();
-  if (off) localStorage.setItem('reclaim-city.analytics-off', '1');
+  if (off) localStorage.setItem('rc.analytics-off', '1');
   const et = new EventTarget();
   globalThis.window = et;
   globalThis.addEventListener = et.addEventListener.bind(et);
