@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 import { missionEventData } from '../src/utils/debrief.js';
 import { withPod } from '../src/utils/analytics.js';
 
@@ -14,7 +15,7 @@ import { withPod } from '../src/utils/analytics.js';
 function walk(dir) {
   return readdirSync(dir).flatMap((f) => {
     const p = join(dir, f);
-    if (statSync(p).isDirectory()) return f === 'assets' ? [] : walk(p);
+    if (statSync(p).isDirectory()) return f === 'assets' || f === 'vendor' ? [] : walk(p);
     return /\.js$/.test(p) ? [p] : [];
   });
 }
@@ -148,10 +149,52 @@ describe('analytics script and error reporting: where they may send', () => {
     expect(attrs).toEqual(['data-before-send', 'data-website-id']);
   });
 
-  it('the only script from another origin is the pinned Sentry bundle, with an integrity hash', () => {
-    const external = [...html.matchAll(/<script[^>]*\ssrc="(https?:\/\/[^"]+)"[^>]*>/g)];
-    expect(external.map((m) => m[1])).toEqual(['https://browser.sentry-cdn.com/7.119.0/bundle.min.js']);
-    expect(external[0][0]).toMatch(/integrity="sha384-/);
+  it('the Sentry bundle is our own copy of the pinned release, byte for byte', () => {
+    // Served first-party from src/vendor; the hash is the one the CDN's 7.119.0 had.
+    const tag = html.match(/<script[^>]*\ssrc="(vendor\/sentry-[^"]+)"[^>]*>/);
+    expect(tag?.[1]).toBe('vendor/sentry-7.119.0.bundle.min.js');
+    const bytes = readFileSync(new URL(`../src/${tag[1]}`, import.meta.url));
+    const sri = `sha384-${createHash('sha384').update(bytes).digest('base64')}`;
+    expect(tag[0]).toContain(`integrity="${sri}"`);
+    expect(sri).toBe('sha384-N/+t7zuoySxu9rbUlySpn5qv9w/rBT0D7HE35N2dXNy/1W68iV8i6hc13TPJnKOB');
+  });
+
+  // No page, stylesheet or script may reach any origin but our own and these
+  // three hosts (our Umami, and GlitchTip). This is the promise "no third
+  // parties". Fonts and the Sentry bundle are served from this origin.
+  const OWN_HOSTS = ['analytics.multiversegames.ai', 'analytics.multiversestudios.xyz', 'errors.multiversegames.ai'];
+  const hostsIn = (text) => [...new Set([...text.matchAll(/(?:https?:)?\/\/([a-z0-9.-]+\.[a-z]{2,})(?=[/:'"`)\s@]|$)/gi)].map((m) => m[1].toLowerCase()))];
+
+  it('HTML and CSS name no host but our own (no Google Fonts, no CDN, no preconnect)', () => {
+    const files = readdirSync('src').filter((f) => /\.(html|css)$/.test(f)).map((f) => join('src', f))
+      .concat(join('src', 'fonts', 'fonts.css'));
+    expect(files.length).toBeGreaterThanOrEqual(4);
+    for (const file of files) {
+      const text = readFileSync(file, 'utf8');
+      expect(hostsIn(text).filter((h) => !OWN_HOSTS.includes(h)), file).toEqual([]);
+      expect(text, file).not.toMatch(/rel="(?:preconnect|dns-prefetch|preload)"[^>]*https?:/);
+      expect(text, file).not.toMatch(/@import\s+(?:url\()?['"]?https?:/);
+    }
+  });
+
+  it('every font file the stylesheet names is in the repo, and they come with their licences', () => {
+    const css = readFileSync('src/fonts/fonts.css', 'utf8');
+    const urls = [...css.matchAll(/url\(([^)]+)\)/g)].map((m) => m[1]);
+    expect(urls.length).toBeGreaterThan(0);
+    for (const u of urls) expect(u, u).toMatch(/^[a-z0-9-]+\.woff2$/);
+    for (const u of urls) expect(() => statSync(join('src', 'fonts', u)), u).not.toThrow();
+    for (const l of ['orbitron', 'inter', 'ibm-plex-sans', 'jetbrains-mono']) {
+      expect(readFileSync(`src/fonts/OFL-${l}.txt`, 'utf8')).toContain('SIL OPEN FONT LICENSE');
+    }
+  });
+
+  it('no script loads code or pictures from a host of its own', () => {
+    const hits = [];
+    for (const file of walk('src')) {
+      const src = code(file);
+      for (const m of src.matchAll(/(?:\.src\s*=|\.href\s*=\s*|\bimport\s*\(|\bimportScripts\s*\(|\bnew Worker\s*\()\s*['"`](https?:)?\/\/([^'"`/]+)/g)) hits.push(`${file}: ${m[2]}`);
+    }
+    expect(hits).toEqual([]);
   });
 
   it('no other source file opens a connection to a host of its own', () => {

@@ -2,6 +2,15 @@
 
 Reclaim City's releases. Versions before 7.13.0 are described in their pull requests and commit messages (`git log`).
 
+## 7.49.3 (2026-12-09): Nothing loads from anyone else
+
+Every page load asked Google (fonts.googleapis.com, fonts.gstatic.com) and Sentry's CDN (browser.sentry-cdn.com) for files, even with sharing off. That contradicted "no third parties" on Your City and "Sharing is off. Nothing from this browser is sent."
+
+- **Fonts are ours.** Orbitron, Inter, IBM Plex Sans and JetBrains Mono (the same families and weights as before; all SIL OFL 1.1, licences in `src/fonts/`) are served from `fonts/fonts.css` on the game's own origin. The Google Fonts links are gone, from the game and from Focus music.
+- **The Sentry bundle is ours.** The same 7.119.0 browser bundle, byte for byte (same SRI hash), is served from `vendor/`. GlitchTip's DSN and the sharing switch are unchanged: with sharing off, or after GO GHOST, it is never started.
+- **Tests.** `tests/telemetry-payload-pin.test.js` now fails on any host in the HTML, CSS or scripts other than our Umami hosts and GlitchTip. `tests/sharing-off-no-contact.test.js` loads the page's analytics loader and the real Sentry bundle with sharing off and asserts no analytics or error endpoint is contacted.
+- **Docs.** DEPLOY.md named the shared studio Umami property; the game has used its own (`9a3e18e2-...`) since it got one.
+
 ## 7.49.2 (2026-12-09): What the game may send is pinned
 
 - **Telemetry is checked against the sharing copy.** A new test lists every event the game sends to our analytics and the keys each may carry, where Umami may load from, and where crash reports go. Adding an event, adding a key to one, or adding a script from another host now fails it, so a change has to be argued for against what Your City tells players. Nothing the game sends changed.

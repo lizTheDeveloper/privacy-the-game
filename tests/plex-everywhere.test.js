@@ -11,7 +11,7 @@ import { generateMilestoneCard, generateStatCard, loadCardFonts } from '../src/u
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));
 const walk = (dir) => readdirSync(dir).flatMap((f) => {
   const p = join(dir, f);
-  return statSync(p).isDirectory() ? walk(p) : ['.js', '.css', '.html'].includes(extname(p)) ? [p] : [];
+  return statSync(p).isDirectory() ? (['fonts', 'vendor'].includes(f) ? [] : walk(p)) : ['.js', '.css', '.html'].includes(extname(p)) ? [p] : [];
 });
 const FILES = Object.fromEntries(walk(SRC).map((p) => [relative(SRC, p), readFileSync(p, 'utf8')]));
 // Comments may say "Orbitron"; only code counts. (A // after a ':' is a URL, not a comment.)
@@ -21,15 +21,25 @@ const count = (s, re) => (s.match(re) || []).length;
 // Every place the logo is allowed to be Orbitron. Nothing else may name it.
 const ORBITRON_ALLOWED = {
   'style.css': [/--font-logo: 'Orbitron', sans-serif;/],
-  'focus-music.html': [/--font-logo: 'Orbitron', sans-serif;/, /family=Orbitron:wght@700;800&/],
+  'focus-music.html': [/--font-logo: 'Orbitron', sans-serif;/],
   'utils/milestone-card.js': [/const LOGO_FONT = '700 22px Orbitron, sans-serif';/],
-  'index.html': [/family=Orbitron:wght@700;800&/],
 };
 // Every element drawn in the logo token.
 const LOGO_TOKEN_USES = {
   'style.css': [/^\.hud-brand \{[^}]*font-family: var\(--font-logo\);/m],
   'app.js': [/<div class="welcome-logo" style="font-family: var\(--font-logo\);[^"]*">RECLAIM CITY<\/div>/],
   'focus-music.html': [/\.brand \{ font: 800 12px\/1 var\(--font-logo\);/],
+};
+
+// family -> sorted weights, from every @font-face in a stylesheet.
+const faceWeights = (css) => {
+  const out = {};
+  for (const m of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
+    const fam = m[1].match(/font-family:\s*'([^']+)'/)[1];
+    const w = m[1].match(/font-weight:\s*(\d+)/)[1];
+    (out[fam] ||= new Set()).add(w);
+  }
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v].sort()]));
 };
 
 describe('Orbitron only on the RECLAIM CITY logo', () => {
@@ -88,15 +98,15 @@ describe('Orbitron only on the RECLAIM CITY logo', () => {
     }
   });
 
-  it('loads Orbitron only in the weights the logo uses, and Plex 400–700', () => {
-    const link = FILES['index.html'].match(/<link rel="stylesheet" href="(https:\/\/fonts\.googleapis\.com\/css2\?[^"]+)">/)[1];
-    expect(link).toContain('family=Orbitron:wght@700;800&');
-    expect(link).toContain('family=IBM+Plex+Sans:wght@400;500;600;700');
+  it('serves Orbitron only in the weights the logo uses, and Plex 400–700, from its own fonts.css', () => {
+    expect(FILES['index.html']).toContain('<link rel="stylesheet" href="fonts/fonts.css">');
+    const faces = faceWeights(readFileSync(new URL('../src/fonts/fonts.css', import.meta.url), 'utf8'));
+    expect(faces['Orbitron']).toEqual(['700', '800']);
+    expect(faces['IBM Plex Sans']).toEqual(['400', '500', '600', '700']);
   });
 
-  it('Focus music loads the game\'s own font link and uses its tokens: Orbitron on the logo, Plex and Inter elsewhere', () => {
-    const link = (f) => FILES[f].match(/<link rel="stylesheet" href="(https:\/\/fonts\.googleapis\.com\/css2\?[^"]+)">/)?.[1];
-    expect(link('focus-music.html')).toBe(link('index.html'));
+  it('Focus music loads the game\'s own font stylesheet and uses its tokens: Orbitron on the logo, Plex and Inter elsewhere', () => {
+    expect(FILES['focus-music.html']).toContain('<link rel="stylesheet" href="fonts/fonts.css">');
     const css = code(FILES['focus-music.html']);
     expect(css).toMatch(/--font-title: 'IBM Plex Sans', system-ui, sans-serif;/);
     expect(css).toMatch(/--font-body: 'Inter', system-ui, sans-serif;/);
