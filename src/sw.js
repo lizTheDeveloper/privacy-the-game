@@ -1,4 +1,21 @@
-const CACHE_NAME = 'reclaim-city-v2';
+// play.multiversegames.ai serves every game from one origin (Precursors,
+// Grocery Pod, Solarpunk Detroit, ...), and an origin has one CacheStorage.
+// Reclaim City only ever reads, writes or deletes caches named with its own
+// prefix. Keep the prefix when bumping the version, so old caches still go.
+const CACHE_PREFIX = 'reclaim-city-';
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
+
+// Which of the origin's cache names are Reclaim City's own old caches.
+// Other games' caches (workbox-precache-v2-..., grocery-pod-..., ...) are
+// never in the list, whatever they are called.
+function staleCacheNames(keys, current = CACHE_NAME) {
+  return keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== current);
+}
+
+// Read from our own cache only: caches.match() would search every game's.
+function fromCache(key) {
+  return caches.open(CACHE_NAME).then((cache) => cache.match(key));
+}
 
 // API answers (/whoami, collective.json) describe the visitor or tonight's
 // numbers and must always come from the network. Never intercept them.
@@ -29,7 +46,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(staleCacheNames(keys).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -53,7 +70,7 @@ function keep(key, response) {
 function networkFirst(request, key, init) {
   return fetch(request, init)
     .then((response) => { keep(key, response); return response; })
-    .catch((err) => caches.match(key).then((cached) => cached || Promise.reject(err)));
+    .catch((err) => fromCache(key).then((cached) => cached || Promise.reject(err)));
 }
 
 self.addEventListener('fetch', (e) => {
@@ -79,7 +96,7 @@ self.addEventListener('fetch', (e) => {
 
   // Images and icons: from the cache, refreshed behind the page.
   e.respondWith(
-    caches.match(e.request).then((cached) => {
+    fromCache(e.request).then((cached) => {
       const fetched = fetch(e.request).then((response) => {
         keep(e.request, response);
         return response;

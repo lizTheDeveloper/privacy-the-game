@@ -18,6 +18,7 @@ function world() {
   const net = { online: true, files: new Map(), calls: [] };
   const abs = (r) => new URL(typeof r === 'string' ? r : r.url, BASE).href;
   const cache = {
+    match: async (r) => (store.has(abs(r)) ? res(store.get(abs(r))) : undefined),
     put: async (r, v) => { store.set(abs(r), v.body); },
     addAll: async (list) => { for (const u of list) store.set(abs(u), net.files.get(abs(u)) ?? 'precached'); },
   };
@@ -27,7 +28,6 @@ function world() {
     URL,
     caches: {
       open: async () => cache,
-      match: async (r) => (store.has(abs(r)) ? res(store.get(abs(r))) : undefined),
       keys: async () => [],
     },
     fetch: async (r, init) => {

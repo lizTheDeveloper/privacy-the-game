@@ -2,6 +2,14 @@
 
 Reclaim City's releases. Versions before 7.13.0 are described in their pull requests and commit messages (`git log`).
 
+## 7.49.4 (2026-12-09): The offline copy stops deleting other games'
+
+play.multiversegames.ai (and play.multiversestudios.xyz) serve every game from one origin, and an origin has one CacheStorage. Each time a new Reclaim City service worker activated, it deleted every cache not named `reclaim-city-v2`: Precursors' workbox precache, and any other game's offline copy, went with it.
+
+- **Only our own old caches are deleted.** `sw.js` deletes caches named `reclaim-city-*` other than the current one (`staleCacheNames`), so the old `reclaim-city-v1` still goes and nothing else does. The cache name is unchanged (`reclaim-city-v2`), so players keep their offline copy.
+- **Only our own cache is read.** Offline, the worker answered from `caches.match()`, which searches every game's caches. It reads from `reclaim-city-v2` only now.
+- `tests/sw-cache-scope.test.js` activates the worker in a CacheStorage holding Precursors', Grocery Pod's and Kitchen Quest's caches and asserts they all survive while `reclaim-city-v1` is deleted, and that offline it never serves another game's copy.
+
 ## 7.49.3 (2026-12-09): Nothing loads from anyone else
 
 Every page load asked Google (fonts.googleapis.com, fonts.gstatic.com) and Sentry's CDN (browser.sentry-cdn.com) for files, even with sharing off. That contradicted "no third parties" on Your City and "Sharing is off. Nothing from this browser is sent."
