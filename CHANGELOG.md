@@ -2,6 +2,10 @@
 
 Reclaim City's releases. Versions before 7.13.0 are described in their pull requests and commit messages (`git log`).
 
+## 7.49.2 (2026-12-09): What the game may send is pinned
+
+- **Telemetry is checked against the sharing copy.** A new test lists every event the game sends to our analytics and the keys each may carry, where Umami may load from, and where crash reports go. Adding an event, adding a key to one, or adding a script from another host now fails it, so a change has to be argued for against what Your City tells players. Nothing the game sends changed.
+
 ## 7.49.1 (2026-12-08): Mission links checked
 
 - **Photo Intelligence (OSINT Sieve):** the AI geolocation step now opens Picarta (picarta.ai), which takes a photo without an account. GeoSpy is now Raven, sold only to government and enterprise buyers; its "Try GeoSpy" button opens a sign-in marked "Authorized use only". The step text is unchanged, so Scout's recorded line still matches. (From the 2026-11-22 scheduled link audit, PR #568.)
