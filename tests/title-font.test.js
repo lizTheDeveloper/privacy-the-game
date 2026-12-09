@@ -16,11 +16,12 @@ const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
 const rule = (sel) => css.match(new RegExp(`^${sel.replace('.', '\\.')} \\{[^}]*\\}`, 'm'))?.[0] || '';
 
 describe('titles in IBM Plex Sans', () => {
-  it('loads IBM Plex Sans 400–700 from Google Fonts, alongside the others', () => {
-    const link = html.match(/<link rel="stylesheet" href="(https:\/\/fonts\.googleapis\.com\/css2\?[^"]+)">/)[1];
-    expect(link).toContain('family=IBM+Plex+Sans:wght@400;500;600;700');
-    expect(link).toContain('family=Orbitron');
-    expect(link).toContain('family=Inter');
+  it('serves IBM Plex Sans 400–700 from the game\'s own fonts.css, alongside the others', () => {
+    expect(html).toContain('<link rel="stylesheet" href="fonts/fonts.css">');
+    const fonts = readFileSync(new URL('../src/fonts/fonts.css', import.meta.url), 'utf8');
+    for (const [family, weight] of [['IBM Plex Sans', 400], ['IBM Plex Sans', 700], ['Orbitron', 800], ['Inter', 400], ['JetBrains Mono', 400]]) {
+      expect(fonts, `${family} ${weight}`).toMatch(new RegExp(`font-family: '${family}';[^}]*font-weight: ${weight};`));
+    }
   });
 
   it('a --font-title token; Orbitron is only the logo token', () => {

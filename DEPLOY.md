@@ -48,10 +48,12 @@ Everything in `src/` is deployed. The server serves static files — no build st
 - `src/components/` — HUD, building, scout
 - `src/utils/` — calc, errors (GlitchTip), milestone card
 - `src/assets/` — pixel art buildings, characters, UI
+- `src/fonts/` — the four font families as woff2 plus `fonts.css` and their OFL licences (self-hosted; the game loads nothing from Google)
+- `src/vendor/` — the pinned Sentry browser bundle (self-hosted; served first-party)
 
 ## Analytics and error tracking
 
-- **Umami:** Shared with Multiverse Games (`analytics.multiversegames.ai`, website ID `38d680a7-28d1-42fd-9fd5-a66702675b88`)
+- **Umami:** the game's own property `9a3e18e2-56a6-4b69-90af-d88db951b600` (not the shared studio property `38d680a7...`), loaded by `src/index.html` from `analytics.multiversestudios.xyz` (or `analytics.multiversegames.ai` off that domain), only while sharing is on.
 - **GlitchTip:** `errors.multiversegames.ai` project 15 `reclaim-city` (its own project since v7.3.1; before that it shared MVEE's project 2). The browser client (`src/utils/errors.js`) and the collective job (`collective/job/install.sh` default `job.env`) both use the project 15 DSN.
 
 ## Symlink
