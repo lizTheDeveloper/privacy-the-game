@@ -5,15 +5,21 @@
 //   - localStorage and sessionStorage keys start with `rc.`
 //   - BroadcastChannel names start with `rc.`
 //   - cache names start with `rc-` (tests/sw-cache-scope.test.js)
-// The one exception is Umami's own `umami.disabled`, which Umami reads.
+// The one exception is Umami's own `umami.disabled`, which Umami reads. The
+// pre-7.49.4 privacy opt-out keys (reclaim-city.*) may still be read and
+// removed, only by the migration (utils/legacy-optouts.js and its inline copy
+// in index.html), and never written.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { bootApp } from './helpers/app-harness.mjs';
+import { LEGACY_OPTOUT_KEYS } from '../src/utils/legacy-optouts.js';
 
 const KEY_PREFIX = 'rc.';
 const FOREIGN_KEYS_ALLOWED = new Set(['umami.disabled']);
 const namespaced = (k) => k.startsWith(KEY_PREFIX) || FOREIGN_KEYS_ALLOWED.has(k);
+const LEGACY = new Set(Object.keys(LEGACY_OPTOUT_KEYS));
+const LEGACY_FILES = new Set(['src/utils/legacy-optouts.js', 'src/index.html']);
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -28,9 +34,15 @@ const CONST_RE = /\bconst\s+([A-Za-z_$][\w$]*)\s*=\s*(['"`])([^'"`$]*)\2/g;
 const constsIn = (src) => new Map([...src.matchAll(CONST_RE)].map((m) => [m[1], m[3]]));
 const EXPORTED = new Map(FILES.flatMap(({ src }) => [...src.matchAll(/\bexport\s+const\s+([A-Za-z_$][\w$]*)\s*=\s*(['"`])([^'"`$]*)\2/g)].map((m) => [m[1], m[3]])));
 
-// A storage helper that takes the key as a parameter. Its callers pass that
-// file's *_KEY constants, which the "every key constant" test checks.
-const KEY_PARAMS = new Set(['src/utils/notifications.js:key']);
+// Keys this scan can't read. notifications.js's helper takes the key as a
+// parameter; its callers pass that file's *_KEY constants, which the "every key
+// constant" test checks. The migration walks LEGACY_OPTOUT_KEYS, whose names
+// tests/legacy-optouts.test.js pins (and checks the inline copy against).
+const KEY_PARAMS = new Set([
+  'src/utils/notifications.js:key',
+  'src/utils/legacy-optouts.js:old', 'src/utils/legacy-optouts.js:now',
+  'src/index.html:k', 'src/index.html:L[k]', 'src/index.html:G', 'src/index.html:A',
+]);
 
 // The first argument, as a string, or null if it can't be read statically.
 function resolve(arg, file) {
@@ -43,18 +55,19 @@ function resolve(arg, file) {
 }
 
 function callSites(re) {
-  return FILES.flatMap((file) => [...file.src.matchAll(re)].map((m) => ({ file, arg: m[1].trim(), line: file.src.slice(0, m.index).split('\n').length })));
+  return FILES.flatMap((file) => [...file.src.matchAll(re)].map((m) => ({ file, method: m[2] ? m[1] : null, arg: (m[2] ?? m[1]).trim(), line: file.src.slice(0, m.index).split('\n').length })));
 }
 
 describe('everything Reclaim City keeps on the shared origin is namespaced', () => {
   it('every localStorage/sessionStorage key it reads, writes or removes starts with rc.', () => {
-    const sites = callSites(/\.(?:setItem|getItem|removeItem)\s*\(\s*([^,)]+?)\s*[,)]/g);
+    const sites = callSites(/\.(setItem|getItem|removeItem)\s*\(\s*([^,)]+?)\s*[,)]/g);
     expect(sites.length).toBeGreaterThan(20);
     const bad = [];
-    for (const { file, arg, line } of sites) {
+    for (const { file, method, arg, line } of sites) {
       if (KEY_PARAMS.has(`${file.path}:${arg}`)) continue;
       const key = resolve(arg, file);
-      if (key === null || !namespaced(key)) bad.push(`${file.path}:${line} ${arg} -> ${key}`);
+      const legacyRead = method !== 'setItem' && LEGACY.has(key) && LEGACY_FILES.has(file.path);
+      if (key === null || !(namespaced(key) || legacyRead)) bad.push(`${file.path}:${line} ${method} ${arg} -> ${key}`);
     }
     expect(bad).toEqual([]);
   });
@@ -66,6 +79,7 @@ describe('everything Reclaim City keeps on the shared origin is namespaced', () 
     for (const file of FILES) {
       for (const [name, value] of constsIn(file.src)) {
         if (!/(^|_)KEY$/.test(name) || NOT_STORAGE.has(`${file.path}:${name}`)) continue;
+        if (name.startsWith('LEGACY_') && file.path === 'src/utils/legacy-optouts.js' && LEGACY.has(value)) continue;
         if (!namespaced(value)) bad.push(`${file.path} ${name} = ${value}`);
       }
     }

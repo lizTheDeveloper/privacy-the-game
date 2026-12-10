@@ -1,6 +1,7 @@
 import { DISTRICTS } from '../data/districts.js';
 import { calcDistrictProgress } from './calc.js';
 import { announceSharingChange } from './analytics-pref.js';
+import { legacyGhost } from './legacy-optouts.js';
 
 export const GHOST_KEY = 'rc.gone-ghost';
 
@@ -19,7 +20,7 @@ export function isCityComplete(state) {
 
 export function hasGoneGhost() {
   try {
-    return Boolean(localStorage.getItem(GHOST_KEY));
+    return Boolean(localStorage.getItem(GHOST_KEY)) || legacyGhost(localStorage);
   } catch {
     return false;
   }

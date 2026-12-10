@@ -2,6 +2,8 @@
 // never loaded (index.html checks ANALYTICS_OFF_KEY before injecting it), and
 // Umami's own `umami.disabled` flag is set so a script already loaded this
 // session stops sending immediately.
+import { migrateLegacyOptOuts, legacyAnalyticsOff } from './legacy-optouts.js';
+
 export const ANALYTICS_OFF_KEY = 'rc.analytics-off';
 export const UMAMI_DISABLED_KEY = 'umami.disabled';
 
@@ -9,10 +11,14 @@ export const UMAMI_DISABLED_KEY = 'umami.disabled';
 // after the player turned it off.
 let offInMemory = false;
 
+// Opt-outs saved under the pre-7.49.4 names move to rc.* before anything that
+// reads them (errors.js, ghost.js, analytics.js all import this module first).
+migrateLegacyOptOuts();
+
 export function isAnalyticsOff() {
   if (offInMemory) return true;
   try {
-    return localStorage.getItem(ANALYTICS_OFF_KEY) === '1';
+    return localStorage.getItem(ANALYTICS_OFF_KEY) === '1' || legacyAnalyticsOff(localStorage);
   } catch {
     return false;
   }
