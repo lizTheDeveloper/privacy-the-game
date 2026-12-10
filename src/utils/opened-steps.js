@@ -4,7 +4,7 @@
 // sessionStorage keeps it across a reload (a phone often reloads the game tab after a trip
 // to another tab); a Set stands in where storage is blocked.
 
-const KEY = 'rc-opened-steps';
+const KEY = 'rc.opened-steps';
 const memory = new Set();
 
 function load() {

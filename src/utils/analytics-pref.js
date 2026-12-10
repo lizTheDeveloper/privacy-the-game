@@ -2,17 +2,23 @@
 // never loaded (index.html checks ANALYTICS_OFF_KEY before injecting it), and
 // Umami's own `umami.disabled` flag is set so a script already loaded this
 // session stops sending immediately.
-export const ANALYTICS_OFF_KEY = 'reclaim-city.analytics-off';
+import { migrateLegacyOptOuts, legacyAnalyticsOff } from './legacy-optouts.js';
+
+export const ANALYTICS_OFF_KEY = 'rc.analytics-off';
 export const UMAMI_DISABLED_KEY = 'umami.disabled';
 
 // Remembered for this page load too, so blocked storage can't leave sharing on
 // after the player turned it off.
 let offInMemory = false;
 
+// Opt-outs saved under the pre-7.49.4 names move to rc.* before anything that
+// reads them (errors.js, ghost.js, analytics.js all import this module first).
+migrateLegacyOptOuts();
+
 export function isAnalyticsOff() {
   if (offInMemory) return true;
   try {
-    return localStorage.getItem(ANALYTICS_OFF_KEY) === '1';
+    return localStorage.getItem(ANALYTICS_OFF_KEY) === '1' || legacyAnalyticsOff(localStorage);
   } catch {
     return false;
   }
@@ -47,10 +53,10 @@ export function setAnalyticsOff(off) {
 
 // When this browser last turned sharing off (sent `opted-out`), so the game can
 // tell whether tonight's run has deleted its data yet.
-export const OPTED_OUT_AT_KEY = 'reclaim-city.opted-out-at';
+export const OPTED_OUT_AT_KEY = 'rc.opted-out-at';
 // The random nonce sent with that `opted-out`. Only a cancel carrying the same
 // nonce stops tonight's purge, so nobody else on a shared connection can.
-export const OPTED_OUT_NONCE_KEY = 'reclaim-city.opted-out-nonce';
+export const OPTED_OUT_NONCE_KEY = 'rc.opted-out-nonce';
 
 // 16 random bytes as hex, or null if the browser has no crypto (then the
 // deletion simply can't be cancelled, which fails safe).

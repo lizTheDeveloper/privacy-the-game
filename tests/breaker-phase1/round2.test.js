@@ -15,7 +15,7 @@ const BROKEN_SKIP = "skip', text: 'I'll come back to this', severity: 'skip";
 const BROKEN_DONE = "done', text: 'Yes, it's done', severity: 'safe";
 
 function memStorage(initial) {
-  const store = initial ? { 'reclaim-city-state': initial } : {};
+  const store = initial ? { 'rc.state': initial } : {};
   return { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
 }
 

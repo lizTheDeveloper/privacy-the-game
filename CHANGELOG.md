@@ -2,6 +2,16 @@
 
 Reclaim City's releases. Versions before 7.13.0 are described in their pull requests and commit messages (`git log`).
 
+## 7.49.4 (2026-12-09): Everything the game keeps is named rc.
+
+play.multiversegames.ai (and play.multiversestudios.xyz) serve every game from one origin, and an origin has one localStorage, sessionStorage, CacheStorage and set of BroadcastChannel names. Each time a new Reclaim City service worker activated, it deleted every cache not named `reclaim-city-v2`: Precursors' workbox precache, and any other game's offline copy, went with it.
+
+- **Only our own old caches are deleted.** `sw.js` deletes caches named `rc-*` other than the current one (`staleCacheNames`), and the `reclaim-city-v1`/`-v2` caches from before. Nothing else.
+- **Only our own cache is read.** Offline, the worker answered from `caches.match()`, which searches every game's caches. It reads from its own cache only now.
+- **One namespace.** Storage keys were a mix (`reclaim-city-state`, `reclaim-city.*`, `reclaim_last_visit`, `reclaim_notif_asked`, `rc-opened-steps`). Every localStorage and sessionStorage key and the Focus music BroadcastChannel now start with `rc.`; the cache is `rc-v3`; the worker is registered with an explicit `/reclaim-city/` scope. Old keys are not migrated: a save from before this release starts over. `umami.disabled` (Umami's own switch) and the campus `mg:ready` message are unchanged. README.md lists every name.
+- **Opt-outs are kept, not reset.** A player who turned sharing off or went ghost before this release stays off. On page load, `reclaim-city.analytics-off`, `reclaim-city.gone-ghost`, `reclaim-city.opted-out-at` and `reclaim-city.opted-out-nonce` move to their `rc.` names. This happens before the analytics loader decides (inline in `index.html`) and before error reporting can start (`utils/legacy-optouts.js`, run when `analytics-pref.js` is first imported). A pre-rename ghost also comes across with sharing off. An old key that could not be moved (storage full) still counts as off in `isAnalyticsOff()`, `hasGoneGhost()` and the loader. No other old key is carried over.
+- **Tests.** `tests/legacy-optouts.test.js` checks that an old sharing-off and an old ghost each keep analytics and GlitchTip off. It checks this after the move, when the move fails, when the key appears after load, and in the inline loader, and it checks that the loader and the module leave storage the same. `tests/sw-cache-scope.test.js` activates the worker in a CacheStorage holding Precursors', Grocery Pod's and Kitchen Quest's caches and asserts they all survive while old Reclaim City caches go, and that offline it never serves another game's copy. `tests/storage-namespace.test.js` fails on any storage key, `*_KEY` constant or BroadcastChannel name outside `rc.`, and on a played session that writes one.
+
 ## 7.49.3 (2026-12-09): Nothing loads from anyone else
 
 Every page load asked Google (fonts.googleapis.com, fonts.gstatic.com) and Sentry's CDN (browser.sentry-cdn.com) for files, even with sharing off. That contradicted "no third parties" on Your City and "Sharing is off. Nothing from this browser is sent."

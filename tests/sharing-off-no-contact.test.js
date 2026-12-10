@@ -21,7 +21,7 @@ function fakeBrowser({ off, hostname = 'play.multiversestudios.xyz' }) {
   const contacted = [];
   const appended = [];
   const win = {
-    localStorage: memoryStorage(off ? { 'reclaim-city.analytics-off': '1' } : {}),
+    localStorage: memoryStorage(off ? { 'rc.analytics-off': '1' } : {}),
     location: { hostname, origin: `https://${hostname}`, href: `https://${hostname}/reclaim-city/` },
     document: {
       createElement: () => ({ setAttribute(k, v) { this[k] = v; } }),

@@ -15,7 +15,7 @@ function defaultStorage() {
     return null;
   }
 }
-const STORAGE_KEY = 'reclaim-city-state';
+const STORAGE_KEY = 'rc.state';
 
 const DEFAULT_ACCOUNTS = Object.fromEntries(
   Object.entries(ACCOUNTS).map(([id, a]) => [

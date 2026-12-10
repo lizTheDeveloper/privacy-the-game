@@ -6,7 +6,7 @@ import { loadState, createInitialState } from '../src/state.js';
 import { ACCOUNTS } from '../src/data/accounts.js';
 
 const store = (save) => {
-  const m = new Map([['reclaim-city-state', JSON.stringify(save)]]);
+  const m = new Map([['rc.state', JSON.stringify(save)]]);
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
 };
 const FREEWAY = Object.keys(ACCOUNTS).filter((id) => ACCOUNTS[id].district === 'freeway');

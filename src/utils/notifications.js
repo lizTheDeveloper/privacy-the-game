@@ -12,8 +12,8 @@
 
 import { streakNow } from '../state.js';
 
-const LAST_VISIT_KEY = 'reclaim_last_visit';
-const NOTIF_ASKED_KEY = 'reclaim_notif_asked';
+const LAST_VISIT_KEY = 'rc.last-visit';
+const NOTIF_ASKED_KEY = 'rc.notif-asked';
 
 // True only once something can reach a player who isn't in the game (push from the app).
 export const REMINDERS_DELIVERABLE = false;

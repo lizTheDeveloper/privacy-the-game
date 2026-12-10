@@ -78,7 +78,7 @@ describe('focus music pops out on a computer', () => {
     expect(h.window.open).toHaveBeenCalledTimes(1);
     const [url, name, features] = h.window.open.mock.calls[0];
     expect(url).toMatch(/^focus-music\.html\?track=0&t=0$/);
-    expect(name).toBe('reclaim-city-focus-music');
+    expect(name).toBe('rc.focus-music');
     expect(features).toMatch(/popup/);
     expect(made.reduce((n, a) => n + a.plays, 0)).toBe(0);
     expect(h.egress()).toEqual([]);
@@ -111,7 +111,7 @@ describe('focus music pops out on a computer', () => {
     const chans = fakeChannels();
     vi.stubGlobal('matchMedia', desktop(true));
     const h = await bootApp({ state: createInitialState(), hash: '#/city' });
-    const ch = chans.find((c) => c.name === 'reclaim-city-focus-music');
+    const ch = chans.find((c) => c.name === 'rc.focus-music');
     expect(ch.sent).toContainEqual({ type: 'hello' });
     // The pop-out (left open from before a reload) says it is playing.
     ch.onmessage({ data: { type: 'state', playing: true } });
@@ -129,6 +129,6 @@ describe('focus music pops out on a computer', () => {
     h.window.self = h.window; h.window.top = h.window;
     h.window.open.mockReturnValue({ focus() {} });
     await h.click('focus-music', {});
-    expect(h.window.open).toHaveBeenCalledWith(expect.stringMatching(/^focus-music\.html/), 'reclaim-city-focus-music', expect.any(String));
+    expect(h.window.open).toHaveBeenCalledWith(expect.stringMatching(/^focus-music\.html/), 'rc.focus-music', expect.any(String));
   });
 });
