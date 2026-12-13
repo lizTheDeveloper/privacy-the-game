@@ -283,6 +283,7 @@
     "https://support.google.com/websearch/contact/content_removal_form": "curl 200 with a browser user agent, 2026-10-27 (URL updated in 06e7c2d)",
     "https://www.smartbackgroundchecks.com/remove": "curl 200 with a browser user agent, 2026-10-27 (URL updated in 06e7c2d)",
     "https://www.spydialer.com/consumers/": "curl 200 with a browser user agent, 2026-10-27 (URL updated in 06e7c2d)",
+    "https://www.spydialer.com/optout": "Playwright 200, 2026-12-13: Do Not Sell/Right to Opt-out form (name and email, then an emailed link to the opt-out form). /consumers/ now redirects here.",
     "https://consumer.risk.lexisnexis.com/opt": "curl 200 with a browser user agent, 2026-10-27 (URL updated in 06e7c2d)",
     "https://support.apple.com/en-us/102420": "curl 200 with a browser user agent, 2026-10-27 (URL updated in 06e7c2d)",
     "https://legal.epsilon.com/us/consumer-information": "curl 200 with a browser user agent, 2026-10-27 (URL updated in 06e7c2d)",
