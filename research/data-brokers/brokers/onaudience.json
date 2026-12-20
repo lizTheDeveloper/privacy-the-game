@@ -14,8 +14,8 @@
   "optOut": {
     "method": "web-form",
     "url": "https://onaudience.com/do-not-sell-my-personal-info/",
-    "status": "verified",
-    "verifiedAt": "2026-10-31"
+    "status": "dead",
+    "verifiedAt": "2026-12-19"
   },
   "size": {
     "known": false,
