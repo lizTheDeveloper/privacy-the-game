@@ -2,6 +2,13 @@
 
 Reclaim City's releases. Versions before 7.13.0 are described in their pull requests and commit messages (`git log`).
 
+## 7.49.7 (2026-12-20): Whitepages opt-out step matches the page
+
+From the 2026-12-20 scheduled mission link audit. All 188 web step URLs across 406 missions were loaded in headless Chromium and screenshotted.
+
+- **Whitepages (The Big Purge: Web Form Brokers).** The suppression page no longer has a name search: step 1 of 5 asks you to paste the web address of your listing. The step now says to search your name on whitepages.com, copy your listing's address and paste it on the opt-out page. The URL is unchanged.
+- **Checked, no change needed.** Every other step URL loaded on its own site or the provider's sign-in page; none links to `#`. `node scripts/check-verified-urls.mjs`: 558 of 564 end on their recorded organisation, 6 timed out (wikileaks.org, philzimmermann.com, an Amex header overflow) and none moved.
+
 ## 7.49.6 (2026-12-19): A DMV step that sent players to a search engine, and a link guard
 
 Two players reported a phishing site while doing missions: "a recon-mission link led to a phishing site" and "the DMV site was a phishing site and they now have my phone number". All 1,578 outbound URLs the game can show were checked live (redirect chain, status, title, registrar dates where odd). None of them ends on a phishing, parked, shortened or lookalike host.
