@@ -1283,6 +1283,8 @@ function markNotNeeded(missionId) {
 // Shared tail of filing a mission: progress check-ins, the event, the
 // district milestone or back to the district.
 // event: what to track ({ status }), or null to send nothing.
+const SKIPPED_LINE = "Noted. I've kept this one open. Start it again when you can check it.";
+
 function afterMissionRecorded(mission, event) {
   const missionId = mission.id;
   const record = state.missions[missionId];
@@ -1293,7 +1295,16 @@ function afterMissionRecorded(mission, event) {
   const wasComplete = Boolean(state.seenProgress?.[districtId]?.includes(100));
   // Scout's reaction, before this filing's progress check-in is marked seen
   // below; picked once so a re-draw doesn't change the line.
-  const reaction = debriefReaction(state, mission);
+  let reaction = debriefReaction(state, mission);
+  // "Couldn't check" / "I'll come back": filed as skipped, the mission stays open. Its step ticks and
+  // step answers were left in place, so START opened on "SEND IT TO SCOUT" with the same answers and
+  // filed the same skip again, with nothing said (the "send to scout" loop players reported). Start
+  // it from step 1 next time, and say what happened.
+  if (status === 'skipped') {
+    const { [missionId]: _spent, ...rest } = state.stepProgress || {};
+    setState({ ...state, stepProgress: rest });
+    reaction = { line: SKIPPED_LINE, feeling: 'thinkingA', progressLine: '' };
+  }
 
   // Track progress milestones for Scout check-ins
   if (districtId && isMissionDone(record)) {
