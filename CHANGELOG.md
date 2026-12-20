@@ -2,6 +2,15 @@
 
 Reclaim City's releases. Versions before 7.13.0 are described in their pull requests and commit messages (`git log`).
 
+## 7.49.5 (2026-12-19): The "send to scout" loop, and saves lost in 7.49.4
+
+Two things players kept reporting through in-game feedback.
+
+- **The loop.** Answering "Couldn't check" (or any "I'll come back" answer) and tapping SEND TO SCOUT files the mission as skipped and returns to the district. The step ticks and step answers stayed, so START opened the same SEND IT TO SCOUT card with the same answers, which filed the same skip again, saying nothing. Simple mode's What's next did the same ("You did all the steps. Now tell Scout what you found."), and its card said "Sent to Scout". A skipped filing now clears that mission's step progress, so the next START begins at step 1, and Scout says "Noted. I've kept this one open." (Simple mode: "Saved for later".) The skip itself, and everything it records (a 2FA "later", a password-need), is unchanged.
+- **Lost progress.** 7.49.4 moved the save from `reclaim-city-state` to `rc.state` and said old saves were abandoned. Players came back to 0%. The old key was never deleted, so the city is still in their browser: on load it is copied to `rc.state` (and `reclaim-city.pod` to `rc.pod`), and the old key is removed only after the new one reads back the same. `rc.state` is replaced only while untouched, so progress made since the rename is kept. A save that can't be read is left where it is.
+- **Not changed, and why.** The nightly collective job only deletes Umami rows on the server (`purge.sql`, `purge_mig.sql`); nothing in it can reach a browser's save. Browsers that drop storage (in-app browsers, private windows) are already warned by `components/browser-warning.js`.
+- **Tests.** `tests/scout-skip-loop.test.js` (fails without the fix) and `tests/legacy-save.test.js` (fails without the migration). `tests/storage-namespace.test.js` now allows the two old save keys to be read and removed by the migration only.
+
 ## 7.49.4 (2026-12-09): Everything the game keeps is named rc.
 
 play.multiversegames.ai (and play.multiversestudios.xyz) serve every game from one origin, and an origin has one localStorage, sessionStorage, CacheStorage and set of BroadcastChannel names. Each time a new Reclaim City service worker activated, it deleted every cache not named `reclaim-city-v2`: Precursors' workbox precache, and any other game's offline copy, went with it.

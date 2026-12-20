@@ -120,7 +120,7 @@ export function renderNext(state, { filed = null, notMine = null, now = new Date
   const sent = filed && state.missions?.[filed.id]?.status
     ? `<div class="next-sent" data-next-sent${good ? ' data-celebrate' : ''}>
         ${good ? `${confetti()}<div class="next-cheer celebrate-pop">Nice work!</div>` : ''}
-        <div class="next-sent-head">&#10003; Sent to Scout</div>
+        <div class="next-sent-head">${state.missions[filed.id].status === 'skipped' ? 'Saved for later' : '&#10003; Sent to Scout'}</div>
         ${filed.reaction ? renderScout(filed.reaction.line, { feeling: filed.reaction.feeling }) : ''}
       </div>`
     : '';
