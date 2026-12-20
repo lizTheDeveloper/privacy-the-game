@@ -2,6 +2,15 @@
 
 Reclaim City's releases. Versions before 7.13.0 are described in their pull requests and commit messages (`git log`).
 
+## 7.49.6 (2026-12-19): A DMV step that sent players to a search engine, and a link guard
+
+Two players reported a phishing site while doing missions: "a recon-mission link led to a phishing site" and "the DMV site was a phishing site and they now have my phone number". All 1,578 outbound URLs the game can show were checked live (redirect chain, status, title, registrar dates where odd). None of them ends on a phishing, parked, shortened or lookalike host.
+
+- **The likely cause, fixed.** The only mission that said "search for your state's DMV" and gave no link was Claim Your DMV Account. Fake DMV sites buy search ads for exactly that search. The step now links USAGov's list of state motor vehicle services, and says official DMV sites usually end in .gov and that a text with a payment link is a scam. Two other steps that told players to search (delete a loyalty account, find a card issuer's privacy page) now say to open only a result on the company's own domain and skip ads.
+- **Dead broker pages no longer offered.** Five opt-out pages now answer 404 (getrev.ai, leidosiq.com, onaudience.com, visitiq.io, tripwiredata.com, which shows a Framer "site not found" page) and three fail TLS (fanalyticsiq.com, peoplefindersdaas.com, a bluehost test address). They are marked dead or blocked, so the Big Check and star cards show "No working opt-out page" for them.
+- **Guard.** `tests/fixtures/verified-urls.json` records the host each URL ends on (`finalHost`) and the few that legitimately end elsewhere (`crossDomain`, with a reason). `tests/recon-phase3-urls.test.js` fails if a step URL has no recorded final host, ends on another organisation, ends on a shortener or a domain-for-sale host, or the DMV step goes back to a search. `node scripts/check-verified-urls.mjs` re-checks every URL live and exits 1 if any final host moved.
+- **Not changed.** Example lookalike domains that Scout names as fakes (google-security.com, google-security-alert.com, paypa1.com) are real registered domains; they are never links, only text.
+
 ## 7.49.5 (2026-12-19): The "send to scout" loop, and saves lost in 7.49.4
 
 Two things players kept reporting through in-game feedback.

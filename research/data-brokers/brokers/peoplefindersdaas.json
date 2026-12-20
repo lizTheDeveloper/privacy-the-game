@@ -17,8 +17,8 @@
   "optOut": {
     "method": "web-form",
     "url": "https://peoplefindersdaas.com/personal-information/",
-    "status": "verified",
-    "verifiedAt": "2026-11-01",
+    "status": "blocked",
+    "verifiedAt": "2026-12-19",
     "email": "privacy@peoplefindersdaas.com"
   },
   "size": {

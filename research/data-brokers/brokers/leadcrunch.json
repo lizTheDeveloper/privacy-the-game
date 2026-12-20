@@ -16,8 +16,8 @@
   "optOut": {
     "method": "web-form",
     "url": "https://getrev.ai/privacy-request",
-    "status": "verified",
-    "verifiedAt": "2026-11-01"
+    "status": "dead",
+    "verifiedAt": "2026-12-19"
   },
   "size": {
     "known": false,
