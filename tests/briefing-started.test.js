@@ -5,7 +5,7 @@ import { setReadLevel, visibleSteps, stepKey } from '../src/utils/reading.js';
 import { findMission } from '../src/data/custom-missions.js';
 import { markOpened, clearOpened } from '../src/utils/opened-steps.js';
 
-const MISSION = 'gmail-recon-breach';
+const MISSION = 'yahoo-recon-breach';
 
 describe('starting a mission is remembered (mobile: the other site opens in another tab)', () => {
   it('markMissionStarted records the mission without touching its status', () => {

@@ -76,6 +76,12 @@ describe('every step with a link says what to do there before its OPEN button', 
           const c = card(html);
           const after = onSiteSteps(steps, i);
           const openAt = c.search(level === 'simplest' ? /class="[^"]*simple-open/ : /class="[^"]*focus-open/);
+          if (level === 'simplest' && m.simple?.quickCheck) {
+            expect(c).toMatch(/Type your email[\s\S]*Tap “Check”[\s\S]*simple-open/);
+            expect(readLines(html)).toContain('Tap Open website.');
+            expect(c.match(/<li>/g)).toHaveLength(2);
+            return;
+          }
           const previewAt = c.indexOf('data-site-preview');
           if (openAt === -1) problems.push(`${m.id} #${i}: no OPEN button`);
           if (!after.length) {
@@ -151,16 +157,18 @@ describe('every step with a link says what to do there before its OPEN button', 
 });
 
 describe('the steps after the link are still their own cards', () => {
-  it('Simple, the Gmail leak check: OPEN, then each on-site step on its own card with DONE', () => {
+  it('Simple email check goes straight to the result and supports older partial saves', () => {
     const m = findMission(createInitialState(), 'gmail-recon-breach');
     let s = markMissionStarted(createInitialState(), m.id);
     const steps = visibleSteps(m, s);
     let html = renderBriefing(s, m.id);
-    expect(card(html)).toMatch(/data-site-preview[\s\S]*<li>Type your Gmail email address in the “Email address” box, and tap “Check”<\/li><li>Read what it says.<\/li>[\s\S]*simple-open/);
+    expect(card(html)).toContain('data-action="float-guide"');
     expect(card(html)).not.toContain('data-action="step-done"');
     markOpened(m.id, stepKey(steps[0]));
     html = renderBriefing(s, m.id);
-    expect(card(html)).toContain('data-action="step-done"');
+    expect(card(html)).not.toContain('data-action="step-done"');
+    expect(card(html)).toContain('Did you see “Good news”?');
+    expect(card(html)).not.toContain('data-action="file-from-steps"');
     s = markStep(s, m.id, stepKey(steps[0]), 'done');
     for (const st of steps.slice(1)) {
       html = renderBriefing(s, m.id);

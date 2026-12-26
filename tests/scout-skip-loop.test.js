@@ -44,7 +44,8 @@ describe('a skipped filing does not loop', () => {
     const again = renderBriefing(after, M.id);
     expect(again).not.toContain('SEND IT TO SCOUT');
     expect(again).not.toContain('SEND TO SCOUT');
-    expect(again).toContain('Step 1 of');
+    expect(again).toContain(M.debriefQs[0].label);
+    expect(again).not.toContain('data-action="file-from-steps"');
   });
 
   it('Scout says it was kept open, not that it was sent (Simple mode)', async () => {

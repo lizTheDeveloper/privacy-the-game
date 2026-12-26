@@ -28,7 +28,7 @@ describe('What’s next (#/next)', () => {
     expect(h).toContain(`data-next-card="next" data-mission="${GMAIL}"`);
     expect(h).toContain('YOUR FIRST MISSION');
     expect(h).toContain('<span class="focus-title-main">Gmail</span>');
-    expect(h).toContain(`href="#/mission/${GMAIL}/briefing">START &#9654;</a>`);
+    expect(h).toContain(`href="#/mission/${GMAIL}/briefing" data-action="start-guide" data-mission="${GMAIL}">START</a>`);
     expect(h).toContain('data-action="not-mine" data-account="gmail" data-href="#/next">I don’t have Gmail</button>');
     expect(h).toContain('Your progress is saved on this phone.');
   });
@@ -49,11 +49,10 @@ describe('What’s next (#/next)', () => {
     expect(h).not.toContain('data-action="not-mine"');
   });
 
-  it('right after a report: "Sent to Scout", Scout’s line, then the next mission', () => {
+  it('a clean check offers a stopping point before the next mission', () => {
     const s = updateMission(simple(), GMAIL, { status: 'completed', finding: 'no-breaches' });
     const h = renderNext(s, { filed: { id: GMAIL, reaction: { line: 'Clean. Nice.', feeling: 'happy' } } });
-    expect(h).toContain('&#10003; Sent to Scout');
-    expect(h).toContain('Clean. Nice.');
+    expect(h).toContain("Gmail checked. You can stop here.");
     // Good news is celebrated: confetti, "Nice work!", and the bar for this part of the district.
     expect(h).toContain('class="confetti"');
     expect(h).toContain('Nice work!');

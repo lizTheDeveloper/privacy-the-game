@@ -73,8 +73,9 @@ describe('1. DONE waits, as an outline, until the step’s question is answered'
   });
 
   it('a step with no question keeps DONE bright', () => {
-    const s = onStep(BREACH, 0);
-    expect(doneClass(renderBriefing(s, BREACH.id))).toMatch(/btn-primary/);
+    const mission = byId('yahoo-recon-breach');
+    const s = onStep(mission, 0);
+    expect(doneClass(renderBriefing(s, mission.id))).toMatch(/btn-primary/);
   });
 });
 

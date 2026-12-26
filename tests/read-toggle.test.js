@@ -44,10 +44,10 @@ describe('Read it to me is a switch', () => {
   });
 
   it('a step screen hands over the next two steps to fetch ahead', () => {
-    const s = setReadAloud(markMissionStarted(setReadLevel(createInitialState(), 'simplest'), 'gmail-recon-breach'), true);
-    const h = renderBriefing(s, 'gmail-recon-breach');
+    const s = setReadAloud(markMissionStarted(setReadLevel(createInitialState(), 'simplest'), 'yahoo-recon-breach'), true);
+    const h = renderBriefing(s, 'yahoo-recon-breach');
     const next = JSON.parse(/data-say-next="([^"]*)"/.exec(h)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
-    expect(next[0]).toMatch(/^On that website, type your Gmail email address/);
+    expect(next[0]).toMatch(/^On that website, type your Yahoo email address/);
     expect(next[1]).toMatch(/^Read what it says\./);
   });
 });

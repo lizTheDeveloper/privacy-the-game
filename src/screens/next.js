@@ -1,3 +1,5 @@
+import { topTools } from '../components/top-tools.js';
+import { htmlLines } from '../utils/voice-line.js';
 import { renderHud } from '../components/hud.js';
 import { renderScout } from '../components/scout.js';
 import { findMission } from '../data/custom-missions.js';
@@ -9,7 +11,7 @@ import { esc } from './stats.js';
 import { fillBar } from '../components/fill-bar.js';
 import { confetti } from '../components/celebrate.js';
 import { calcChapterProgress } from '../utils/calc.js';
-import { saveNote } from '../components/browser-warning.js';
+import { browserStatus, saveNote } from '../components/browser-warning.js';
 import { QUICK_QUESTS, isFeatured } from '../data/quests.js';
 import { questTarget } from './quick-quest.js';
 import { MISSIONS, missionDistrict } from '../data/missions.js';
@@ -69,6 +71,10 @@ export function nextUp(state) {
   return mission ? { mission, progress: null, kind: 'next' } : null;
 }
 
+function guideLead(mission) {
+  return mission.simple?.quickCheck ? 'Was your email leaked?' : intelFor(mission, 'simplest').intel;
+}
+
 function nextCard(state, up, first) {
   if (!up) {
     return `<section class="next-card" data-next-card="done">
@@ -87,15 +93,15 @@ function nextCard(state, up, first) {
     ? (progress.current === -1
       ? 'You did all the steps. Now tell Scout what you found.'
       : `${fillBar({ key: `steps:${mission.id}`, done: progress.handled, total: progress.total, size: 'big', label: `Step ${progress.current + 1} of ${progress.total}` })}Pick up where you left off.`)
-    : `${steps > 1 ? fillBar({ key: `steps:${mission.id}`, done: 0, total: steps, label: `${steps} steps` }) : ''}About ${mission.estimatedMinutes} min`;
+    : `${steps > 1 && !mission.simple?.quickCheck ? fillBar({ key: `steps:${mission.id}`, done: 0, total: steps, label: `${steps} steps` }) : ''}About ${mission.estimatedMinutes} min`;
   const go = kind === 'resume' ? 'KEEP GOING' : 'START';
   return `<section class="next-card" data-next-card="${kind}" data-mission="${mission.id}">
-      <div class="next-label">${label}</div>
+      <div class="guide-heading"><img src="assets/characters/scout_0.png" alt=""><div class="next-label">${label}</div></div>
       <h1 class="focus-title"><span class="focus-title-main">${simpleTitle(mission)}</span></h1>
-      <p class="focus-lead">${intelFor(mission, 'simplest').intel}</p>
-      <div class="next-meta">${meta}</div>
+      <p class="focus-lead">${guideLead(mission)}</p>
+      ${mission.simple?.quickCheck && kind === 'next' ? '' : `<div class="next-meta">${meta}</div>`}
       <div class="focus-actions">
-        <a class="btn-primary focus-go" href="${href}">${go} &#9654;</a>
+        <a class="btn-primary focus-go" href="${href}"${steps > 1 ? ` data-action="start-guide" data-mission="${mission.id}"` : ''}>${go}</a>
         ${kind === 'next' ? notMineButton(state, mission, '#/next') : ''}
       </div>
     </section>`;
@@ -117,7 +123,11 @@ export function renderNext(state, { filed = null, notMine = null, now = new Date
   const up = nextUp(state);
   const anyDone = Object.values(state.missions || {}).some((m) => m?.status);
   const good = Boolean(filed && GOOD.has(filed.reaction?.feeling));
-  const sent = filed && state.missions?.[filed.id]?.status
+  const clean = filed && state.missions?.[filed.id]?.finding === 'no-breaches' && findMission(state, filed.id)?.simple?.quickCheck;
+  const sent = clean
+    ? `<div class="next-sent" data-next-sent data-celebrate>${confetti()}<div class="next-cheer">Nice work!</div>
+        <p>${simpleTitle(findMission(state, filed.id))} checked. You can stop here.</p></div>`
+    : filed && state.missions?.[filed.id]?.status
     ? `<div class="next-sent" data-next-sent${good ? ' data-celebrate' : ''}>
         ${good ? `${confetti()}<div class="next-cheer celebrate-pop">Nice work!</div>` : ''}
         <div class="next-sent-head">${state.missions[filed.id].status === 'skipped' ? 'Saved for later' : '&#10003; Sent to Scout'}</div>
@@ -133,14 +143,16 @@ export function renderNext(state, { filed = null, notMine = null, now = new Date
     : '';
   return `
   <div class="brief brief-focus brief-simple next-page scanlines" style="min-height: 100vh; display: flex; flex-direction: column; background: linear-gradient(180deg, #090B10 0%, #0d1018 40%, #121828 100%);">
-    ${renderHud(state, { nextLink: false })}
+    ${renderHud(state, { nextLink: false, tools: topTools(state, 'simplest', [
+      ...htmlLines(sent || dropped), ...(up ? [simpleTitle(up.mission), guideLead(up.mission), up.kind === 'resume' ? 'Tap Keep going.' : 'Tap Start.'] : ['You did every mission.'])
+    ]) })}
     <div class="focus-col">
       ${sent}${dropped}
-      ${districtBar(state, missionDistrict(findMission(state, filed?.id) || up?.mission || {}) || '', barMission(state, filed, up))}
       ${nextCard(state, up, !anyDone && !sent)}
       ${featuredNudge(state, now, up?.mission?.id)}
-      <p class="next-saved">${saveNote('next')} This page will show you what's next.</p>
-      <a class="focus-notnow next-city" href="#/city">See the whole city</a>
+      ${browserStatus()?.kind ? `<p class="next-saved">${saveNote('next')}</p>` : ''}
+      <details class="guide-progress"><summary>My progress</summary>${browserStatus()?.kind ? '' : `<p class="next-saved">${saveNote('next')}</p>`}${districtBar(state, missionDistrict(findMission(state, filed?.id) || up?.mission || {}) || '', barMission(state, filed, up))}
+      <a class="focus-notnow next-city" href="#/city">See the whole city</a></details>
     </div>
   </div>`;
 }
