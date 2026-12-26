@@ -645,15 +645,14 @@ function stepAsk(state, mission, step, sends = false, direct = false) {
   const parts = [];
   if (direct && kind === 'breach') {
     const value = answers[q.id];
-    const uncertain = btn(q.id, 'skip', 'Not sure', value === 'skip');
     if (!follow.length && answers['finding:yes'] === 'yes') {
       parts.push(group(q.id, 'How many breaches?', [
-        ...spec.some.map(([v, label]) => btn(q.id, v, label, false)), uncertain,
+        ...spec.some.map(([v, label]) => btn(q.id, v, label, false)),
       ]));
     } else if (!follow.length) {
       parts.push(group(q.id, 'Did you see “Good news”?', [
         btn(q.id, spec.none, 'Yes', value === spec.none),
-        btn('finding:yes', 'yes', 'No', false), uncertain,
+        btn('finding:yes', 'yes', 'No', false),
       ]));
     }
   } else if (spec && spec.some.every(([v]) => valid(v)) && valid(spec.none)) {
@@ -786,6 +785,7 @@ function quickCheckPage(p) {
   const body = `<div class="focus-card guide-card" data-step-card data-step-key="${key}">
     <div class="guide-heading"><img src="assets/characters/scout_0.png" alt="">${p.titleBottom}</div>
     ${opened ? `${result}
+      ${answers.finding === 'skip' ? '<p>Try again later.</p>' : ''}
       ${ready ? `<button class="btn-primary focus-go" data-action="file-from-steps" data-mission="${id}">Save</button>` : ''}
       <details><summary>Show steps</summary>${instructions}
         <a class="simple-pill simple-again" ${link}>Open again</a></details>`
@@ -796,16 +796,16 @@ function quickCheckPage(p) {
       <button hidden class="simple-pill" data-action="float-guide" data-lines="${attrEsc(JSON.stringify(lines))}">Float steps</button>
       <p role="status"></p>`}
     <details><summary>${opened ? 'Help' : 'Why?'}</summary>
-      <p>${opened ? '“Good news” means the site found no leaks for this address. A leak means someone shared your information. It doesn’t mean they got into your email.' : 'Have I Been Pwned checks lists of stolen information. The site gets the email address you type. Reclaim City only asks what you saw.'}</p>
+      <p>${opened ? '“Good news” means no leaks were found.' : 'This site checks your email against lists of stolen information.'}</p>
+      ${opened && !answers.finding ? `<button class="simple-pill" data-action="step-answer" data-mission="${id}" data-question="finding" data-value="skip">I couldn’t check</button>` : ''}
     </details>
-
   </div>`;
-  const question = ['Did you see “Good news”?', 'Yes, no, or not sure.'];
+  const question = ['Did you see “Good news”?', 'Yes or no.'];
   let say = question;
   if (!opened) say = ['Tap Open website.', 'Never enter your password.'];
   else if (ready) say = ['Tap Save.'];
   else if (answers.finding) say = ['Did you see “Passwords”?', 'Yes, no, or not sure.'];
-  else if (answers['finding:yes']) say = ['How many breaches?', 'One or two, three or more, or not sure.'];
+  else if (answers['finding:yes']) say = ['How many breaches?', 'One or two, or three or more.'];
   const back = answers['finding:yes'] || ['1-2-breaches', '3plus-breaches'].includes(answers.finding)
     ? { action: 'guide-back', mission: id } : { href: '#/next' };
   return pageShell(state, p, body, 'brief-steps-mode brief-simple', simpleTop(back,
@@ -819,17 +819,19 @@ function sharedAddressPage(p, step) {
   const value = answers[q.id];
   const key = stepKeyOf(step);
   const finish = value !== 'different-address' && stepReportAnswers(state, mission);
-  const choices = q.options.map(o => `<button class="focus-ask-opt${value === o.value ? ' is-picked' : ''}"
+  const choices = q.options.filter(o => o.severity !== 'skip').map(o => `<button class="focus-ask-opt${value === o.value ? ' is-picked' : ''}"
       data-action="step-answer" data-mission="${mission.id}" data-question="${q.id}" data-value="${attrEsc(o.value)}"
       aria-pressed="${value === o.value}">${shortText(o.text)}</button>`).join('');
   const body = `<div class="focus-card guide-card" data-step-card data-step-key="${key}">
     <div class="guide-heading"><img src="assets/characters/scout_0.png" alt="">${p.titleBottom}</div>
     <fieldset class="focus-ask-q"><legend>${q.label}</legend><div class="focus-ask-opts">${choices}</div></fieldset>
 
+    ${value === 'skip' ? '<p>Try again later.</p>' : ''}
+    ${!value ? `<details><summary>Help</summary><p>${q.hint}</p><button class="simple-pill" data-action="step-answer" data-mission="${mission.id}" data-question="${q.id}" data-value="skip">I couldn’t check</button></details>` : ''}
     ${value ? `<button class="btn-primary focus-go" data-action="${finish ? 'file-from-steps' : 'step-done'}" data-mission="${mission.id}" data-step="${key}">${finish ? 'Save' : 'Continue'}</button>` : ''}
   </div>`;
   return pageShell(state, p, body, 'brief-steps-mode brief-simple', simpleTop({ href: '#/next' }),
-    topTools(state, level, value ? [finish ? 'Tap Save.' : 'Tap Continue.'] : [q.label, 'Yes, no, or not sure.']));
+    topTools(state, level, value ? [finish ? 'Tap Save.' : 'Tap Continue.'] : [q.label, 'Yes or no.']));
 }
 
 function stepModePage(p) {

@@ -112,7 +112,17 @@ describe('Simple email checks', () => {
     }
   });
 
-  it('offers Save after a complete answer, including Not sure', () => {
+  it('reserves Not sure for the password question', () => {
+    for (const answers of [{}, { 'finding:yes': 'yes' }]) {
+      const html = render(answers);
+      expect(html).not.toMatch(/not sure/i);
+      expect(html).toMatch(/<summary>Help<\/summary>[\s\S]*I couldn’t check/);
+      expect(html.match(/class="focus-ask-opt"/g)).toHaveLength(2);
+    }
+    expect(render({ finding: '1-2-breaches' })).toContain('Not sure');
+  });
+
+  it('offers Save after a complete answer or an explicit skip', () => {
     for (const finding of ['no-breaches', 'skip']) {
       expect(render({ finding })).toContain('data-action="file-from-steps"');
     }
