@@ -48,7 +48,7 @@ describe('Read it to me is a switch', () => {
     const h = renderBriefing(s, 'yahoo-recon-breach');
     const next = JSON.parse(/data-say-next="([^"]*)"/.exec(h)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
     expect(next[0]).toMatch(/^On that website, type your Yahoo email address/);
-    expect(next[1]).toMatch(/^Read what it says\./);
+    expect(next[1]).toMatch(/^Read your result\./);
   });
 });
 

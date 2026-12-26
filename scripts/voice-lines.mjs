@@ -1,3 +1,5 @@
+import { phoneParts } from '../src/utils/phone.js';
+import { REPORT_PROMPTS, reportChoice, reportLabel } from '../src/data/simple-report.js';
 // The lines Scout has a recorded voice for (Liz 2026-11-17). Writes collective/voice-lines.json:
 // { id: text } for every line of the game's own words that "Read it to me" can read. The voice
 // service (collective/service) only ever voices a line on this list, so the list is also the
@@ -35,8 +37,13 @@ const SIMPLE = setReadLevel(createInitialState(), 'simplest');
 const SETUP_STATES = [SIMPLE, setGear(setGear(SIMPLE, 'phone', 'iphone'), 'computer', 'mac')];
 
 export function collectVoiceLines() {
-  const texts = [];
-  texts.push(...PM_BURST_STEPS);
+  const texts = Object.values(REPORT_PROMPTS);
+  texts.push('Safety', 'Check the address first. Only use haveibeenpwned.com. Never enter a password here.', 'Make your Signal calls safer.');
+  texts.push('Let’s fix one password at a time.', 'Start with accounts you see here.', 'Use their Password Reset missions, one at a time.',
+    'Yes', 'No', 'Try later', 'Any sign-ins you don’t recognize?', 'Are you sure it wasn’t you?', 'Sure. It wasn’t me',
+    'Ask the other people in your home who use this account.', 'Did one of them order it?', 'Yes, it was them', 'No, nobody did');
+  texts.push(...PM_BURST_STEPS.flatMap(text => phoneParts({ text })));
+  texts.push(...PM_BURST_STEPS, 'All steps done.', 'No reset needed unless you reused this password.', 'Did you recognize these sign-ins?', 'What computer do you use?', 'Windows', 'Mac', 'Chromebook', 'I share one', 'I don’t have one');
   texts.push('Tap Open website.', 'Type your email.', 'Tap “Check”.', 'Never enter your password.',
     'Did you see “Good news”?', 'Yes or no.', 'Yes, no, or not sure.', 'Tap Save.', 'Tap Continue.',
     'How many breaches?', 'One or two, or three or more.', 'Did you see “Passwords”?',
@@ -46,22 +53,22 @@ export function collectVoiceLines() {
     texts.push(m.lead, m.simple?.lead, m.briefing, m.simple?.scout);
     for (const st of SETUP_STATES) texts.push(...setupSay(st, m));
     strings(m.scoutDialog, texts);
-    const steps = [...(m.steps || []), ...(m.simple?.steps || []), ...Object.values(m.stepsByManager || {}).flat()];
+    const steps = [...(m.steps || []), ...(m.simple?.steps || []), ...Object.values(m.stepsByManager || {}).flat(), ...Object.values(m.reportSteps || {}).flat()];
     // How a step reads in the "When it opens:" list of a link step before it (a step after any
     // link: the device questions can take out a step in between).
     for (const list of [m.steps, m.simple?.steps, ...Object.values(m.stepsByManager || {}), ...Object.values(m.reportSteps || {})]) {
       (list || []).forEach((st, i) => { if (!st.url && list.slice(0, i).some((x) => x.url)) texts.push(previewText(st)); });
     }
     for (const st of steps) {
-      texts.push(st.text);
+      texts.push(st.text, ...phoneParts(st));
       for (const n of st.note || []) texts.push(n.label, n.text);
       // Where a two-places step happens (its chip), and the line when the place changes.
       if (st.place) texts.push(st.place.label, st.place.now, st.place.line);
     }
     for (const q of m.debriefQs || []) {
       // Simple's report cards ask in the step cards' words where they stand alone.
-      texts.push(q.label, shortQuestionLabel(m, q), q.hint, q.scout);
-      for (const o of q.options || []) texts.push(o.text);
+      texts.push(q.label, shortQuestionLabel(m, q), reportLabel(q), q.hint, q.scout);
+      for (const o of q.options || []) texts.push(o.text, reportChoice(o.text));
     }
   }
   for (const v of Object.values(DIALOGUE)) if (typeof v !== 'function') strings(v, texts);

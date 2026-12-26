@@ -61,7 +61,7 @@ export function setReadLevel(state, level) {
 // Full shows the briefing as it was. A mission without a lead (a player's own account) shows
 // its whole briefing at every level: there is nothing shorter to show.
 export function intelFor(mission, level) {
-  const lead = level === 'simplest' ? (mission.simple?.lead || mission.lead) : mission.lead;
+  const lead = level === 'simplest' ? simpleLead(mission) : mission.lead;
   if (level === 'full' || !lead) return { intel: mission.briefing, why: '' };
   return { intel: lead, why: mission.briefing };
 }
@@ -88,6 +88,8 @@ export function plainWords(text) {
 // The one plain line under a mission's name in Simple mode (data/mission-simple.js, else
 // data/mission-leads.js); '' for a mission with neither (an account the player added).
 export function simpleLead(mission) {
+  if (mission?.id === 'quiet_lines-reclaim-habits') return 'Make your Signal calls safer.';
+  if (mission?.id === 'password_manager-fortify-burst') return 'Let’s fix one password at a time.';
   return mission.simple?.lead || mission.lead || '';
 }
 
@@ -222,7 +224,7 @@ export function markStep(state, missionId, key, mark, now = new Date().toISOStri
   const marks = { ...stepMarks(state, missionId) };
   if (mark === 'done' || mark === 'skipped') marks[key] = mark;
   else delete marks[key];
-  return { ...state, stepProgress: { ...state.stepProgress, [missionId]: { ...prev, marks, at: now } } };
+  return { ...state, stepProgress: { ...state.stepProgress, [missionId]: { ...prev, phone: undefined, marks, at: now } } };
 }
 
 // Answers picked on a step card (a step's `ask`). Kept beside the ticks, on this device

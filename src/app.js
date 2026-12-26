@@ -1,3 +1,4 @@
+import { movePhone } from './utils/phone.js';
 import { floatGuide, syncGuide } from './components/float-guide.js';
 import { isAnalyticsOff, setAnalyticsOff, getOptedOutAt, setOptedOutAt, getOptedOutNonce, newNonce } from './utils/analytics-pref.js';
 import { sendRestore, clearConfirmed } from './utils/restore-send.js';
@@ -1208,7 +1209,8 @@ function submitDebrief(missionId) {
     // Simple's report cards: go to that question's card.
     if (open && app.querySelector('[data-debrief][data-cards]')) {
       open.removeAttribute('data-told');
-      return showDebriefCard(app, open);
+      showDebriefCard(app, open);
+      return autoRead();
     }
     open?.scrollIntoView({ block: 'center' });
     open?.querySelector('input')?.focus({ preventScroll: true });
@@ -1246,6 +1248,12 @@ function submitRecheck(missionId) {
     // Unanswered, or an answer that would un-file it: say so, change nothing.
     const msg = app.querySelector('[data-recheck-msg]');
     if (msg) msg.hidden = false;
+    const missing = [...app.querySelectorAll('[data-cards] [data-question]')].find(g => !g.hidden
+      && !g.querySelector('input:checked') && !g.querySelector('input[type="number"]')?.value);
+    if (missing) {
+      showDebriefCard(app, missing);
+      autoRead();
+    }
     return;
   }
   setState(next);
@@ -1511,6 +1519,26 @@ app.addEventListener('click', async (e) => {
     e.preventDefault();
     return;
   }
+  if (action === 'phone-next' || action === 'phone-back') {
+    const card = app.querySelector('[data-phone-index]');
+    if (!card) return;
+    const index = Number(card.dataset.phoneIndex) + (action === 'phone-next' ? 1 : -1);
+    if (index < 0 || index >= Number(card.dataset.phoneTotal)) return;
+    setState(movePhone(state, el.dataset.mission, card.dataset.stepKey, index));
+    stopSpeaking();
+    lastSaid = null;
+    renderCurrentRoute();
+    focusCurrentStep();
+    return;
+  }
+  if (action === 'phone-revise') {
+    const { mission, question } = el.dataset;
+    const next = setStepAnswer(state, mission, question, null);
+    setState(setStepAnswer(next, mission, question + ':yes', null));
+    renderCurrentRoute();
+    app.querySelector('.focus-ask-opt')?.focus();
+    return;
+  }
   if (action === 'guide-back') {
     const id = el.dataset.mission;
     const fromPassword = Boolean(stepAnswers(state, id).finding);
@@ -1618,7 +1646,12 @@ app.addEventListener('click', async (e) => {
       stopSpeaking();
       setState(setReadAloud(state, false));
     }
-    renderCurrentRoute();
+    // Redrawing a live form would discard the answers and restart at card one.
+    if (app.querySelector('[data-debrief][data-cards]')) {
+      el.setAttribute('aria-checked', String(on));
+      el.classList.toggle('is-on', on);
+      if (on) autoRead();
+    } else renderCurrentRoute();
     app.querySelector('[data-action="read-aloud"]')?.focus({ preventScroll: true });
   } else if (action === 'setup-skip') {
     // Simple's "Before you start" card, skipped: every step shows. Local only.
@@ -1731,7 +1764,11 @@ app.addEventListener('click', async (e) => {
     // just remember the start so the briefing offers "I did it" on return.
     // Simplest holds DONE back until the step's site has been opened (utils/opened-steps.js).
     if (el.dataset.step) markOpened(el.dataset.mission, el.dataset.step);
-    if (el.closest('.guide-card') && readAloudOn(state)) sayNow(['Type your email.', 'Tap “Check”.']);
+    if (readAloudOn(state)) {
+      const guide = el.closest('[data-step-card]')?.querySelector('[data-action="float-guide"]');
+      if (guide) sayNow(JSON.parse(guide.dataset.lines));
+      else if (el.closest('.guide-card')) sayNow(['Type your email.', 'Tap “Check”.']);
+    }
     const firstTime = !state.startedMissions?.[el.dataset.mission];
     setState(markMissionStarted(state, el.dataset.mission));
     if (firstTime && !isCustomMission(el.dataset.mission)) {
@@ -1749,8 +1786,10 @@ app.addEventListener('click', async (e) => {
   } else if (action === 'debrief-next' || action === 'debrief-back') {
     // Simple's report cards: only which question shows changes (screens/debrief.js).
     moveDebriefCard(app, action === 'debrief-next' ? 1 : -1);
+    autoRead();
   } else if (action === 'debrief-change') {
     changeToldAnswer(app, el.dataset.question);
+    autoRead();
   } else if (action === 'submit-debrief') {
     submitDebrief(el.dataset.mission);
   } else if (action === 'retry-broker-data') {
@@ -2312,9 +2351,13 @@ function syncNowPlaying(route) {
   const steps = visibleSteps(mission, state);
   const progress = progressFor(state, mission.id, steps);
   const next = steps[progress.current];
-  const text = nowPlayingText({ missionTitle: mission.title, progress, stepText: next ? next.text.replace(/<[^>]*>/g, '').replace(/→/g, '›') : '' });
+  const phone = readLevel(state) === 'simplest' && app.querySelector('[data-phone-index]');
+  const instruction = phone && phone.querySelector('.focus-step-text, legend')?.textContent;
+  const text = nowPlayingText({ missionTitle: mission.title, progress, stepText: instruction || (next ? next.text.replace(/<[^>]*>/g, '').replace(/→/g, '›') : '') });
   showNowPlaying(text, {
-    onNext: next ? () => {
+    onNext: readLevel(state) === 'simplest' ? (phone?.querySelector?.('[data-action="phone-next"], [data-action="step-done"].btn-primary') ? () => {
+      phone.querySelector('[data-action="phone-next"], [data-action="step-done"].btn-primary')?.click();
+    } : null) : next ? () => {
       let s = markStep(state, mission.id, stepKey(next), 'done');
       if (!s.startedMissions?.[mission.id]) s = markMissionStarted(s, mission.id);
       setState(s);
