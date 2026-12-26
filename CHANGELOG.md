@@ -2,6 +2,11 @@
 
 Reclaim City's releases. Versions before 7.13.0 are described in their pull requests and commit messages (`git log`).
 
+## 7.50.0 (2026-12-25): Simple mode on a phone
+
+- Simple mode starts straight from the welcome screen, with Read aloud there and on the next mission card.
+- A short email check for Gmail, Outlook, iCloud and ProtonMail, with an optional floating guide ("Type your email. Tap Check.") and yes/no follow-ups; only the password question offers Not sure. Six shared-address checks now ask once. (#582)
+
 ## 7.49.6 (2026-12-19): A DMV step that sent players to a search engine, and a link guard
 
 Two players reported a phishing site while doing missions: "a recon-mission link led to a phishing site" and "the DMV site was a phishing site and they now have my phone number". All 1,578 outbound URLs the game can show were checked live (redirect chain, status, title, registrar dates where odd). None of them ends on a phishing, parked, shortened or lookalike host.
