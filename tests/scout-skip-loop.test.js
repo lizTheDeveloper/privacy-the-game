@@ -22,7 +22,10 @@ function allDoneCouldntCheck() {
   s = setStepAnswer(s, M.id, 'same_address', 'skip');
   const keys = visibleSteps(M, s).map(stepKey);
   for (const k of keys.slice(0, -1)) s = markStep(s, M.id, k, 'done');
-  return { s, last: keys[keys.length - 1] };
+  const last = keys.at(-1);
+  const index = Number(renderBriefing(s, M.id).match(/data-phone-total="(\d+)"/)[1]) - 1;
+  s.stepProgress[M.id].phone = { key: last, index };
+  return { s, last };
 }
 
 describe('a skipped filing does not loop', () => {

@@ -1439,3 +1439,14 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px
 .guide-card .walk-link { text-align: center; padding: 10px; font-size: 17px; }
 .brief-simple .guide-card { gap: 14px; }
 .guide-card details .simple-again { margin-top: 14px; }
+
+/* Simple mode only. Keep actions easy to reach on a narrow phone. */
+.brief-simple [data-phone-index] { border: 1px solid #235467; border-radius: 20px; background: linear-gradient(155deg,#102b39,#101c2c 78%); gap: 14px; }
+.brief-simple [data-phone-index] .focus-go { border-radius: 14px; font-size: 20px; letter-spacing: normal; }
+.brief-simple [data-phone-index] .focus-step-text { font-size: 22px; overflow-wrap: anywhere; }
+.brief-simple [data-phone-index] .focus-ask { padding: 0; border: 0; background: none; }
+.brief-simple [data-phone-index] legend { font-size: 22px; }
+.brief-simple [data-phone-index] .focus-ask-opt { border-radius: 12px; font-size: 18px; }
+.brief-simple [data-phone-index] summary { color: #a5ebff; padding: 12px 0; cursor: pointer; }
+.brief-simple [data-phone-index] .simple-pill[hidden], .simple-pills [role=status]:empty { display: none; }
+.brief-simple .simple-tab-hint { margin: 0; }

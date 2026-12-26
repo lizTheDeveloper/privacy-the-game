@@ -99,8 +99,10 @@ describe('device filtering', () => {
   });
 
   it('the briefing asks, then says what it is showing with a way to change it', () => {
-    expect(renderBriefing(fresh(), FITNESS.id)).toContain('data-gear-ask="tracker"');
-    const set = renderBriefing(setGear(fresh(), 'tracker', 'garmin'), FITNESS.id);
+    const start = markMissionStarted(fresh(), FITNESS.id);
+    expect(renderBriefing(fresh(), FITNESS.id)).not.toContain('data-gear-ask="tracker"');
+    expect(renderBriefing(start, FITNESS.id)).toContain('data-gear-ask="tracker"');
+    const set = renderBriefing(setGear(start, 'tracker', 'garmin'), FITNESS.id);
     expect(set).toContain('data-gear-set="tracker"');
     expect(norm(set)).toContain('Showing steps for Garmin');
     expect(set).toContain('data-action="gear-reset"');

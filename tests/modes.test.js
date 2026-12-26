@@ -77,7 +77,7 @@ describe('the step cards already told Scout', () => {
     for (const st of steps.slice(0, -1)) s = markStep(s, m.id, stepKey(st), 'done');
     const h = renderBriefing(s, m.id);
     expect(h).toContain('data-sends>DONE &#10003; SEND TO SCOUT</button>');
-    expect(h).toContain('Saved. Tap DONE to send it to Scout.');
+    expect(h).not.toContain('Saved. Tap DONE to send it to Scout.');
     // Filed already: the report screen is the place to re-check, so nothing is sent from steps.
     expect(stepReportAnswers({ ...s, missions: { ...s.missions, [m.id]: { status: 'completed' } } }, m)).toBeNull();
   });
