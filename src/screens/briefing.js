@@ -628,7 +628,7 @@ export function stepAskPending(state, mission, step) {
   return Boolean(a && !a.done);
 }
 
-function stepAsk(state, mission, step, sends = false) {
+function stepAsk(state, mission, step, sends = false, direct = false) {
   const a = askOf(state, mission, step);
   if (!a) return '';
   const { q, answers, follow, done } = a;
@@ -643,7 +643,20 @@ function stepAsk(state, mission, step, sends = false) {
   const spec = SHORT_ASKS[kind];
   const valid = (v) => q.options.some((o) => o.value === v);
   const parts = [];
-  if (spec && spec.some.every(([v]) => valid(v)) && valid(spec.none)) {
+  if (direct && kind === 'breach') {
+    const value = answers[q.id];
+    const uncertain = btn(q.id, 'skip', 'Not sure', value === 'skip');
+    if (!follow.length && answers['finding:yes'] === 'yes') {
+      parts.push(group(q.id, 'How many breaches?', [
+        ...spec.some.map(([v, label]) => btn(q.id, v, label, false)), uncertain,
+      ]));
+    } else if (!follow.length) {
+      parts.push(group(q.id, 'Did you see “Good news”?', [
+        btn(q.id, spec.none, 'Yes', value === spec.none),
+        btn('finding:yes', 'yes', 'No', false), uncertain,
+      ]));
+    }
+  } else if (spec && spec.some.every(([v]) => valid(v)) && valid(spec.none)) {
     const a = answers[q.id];
     const yes = answers[`${q.id}:yes`] === 'yes' || spec.some.some(([v]) => v === a);
     const skip = q.options.find((o) => o.severity === 'skip');
@@ -658,12 +671,13 @@ function stepAsk(state, mission, step, sends = false) {
     parts.push(group(q.id, q.label, questionOptions(q, state).map((o) => btn(q.id, o.value, shortText(o.text), answers[q.id] === o.value))));
   }
   for (const f of follow) {
-    parts.push(group(f.id, SHORT_FOLLOW[f.id] || f.label, questionOptions(f, state).map((o) => btn(f.id, o.value, shortText(o.text), answers[f.id] === o.value)),
-      f.id === 'password_exposed' ? 'Look for “Passwords” in the list.' : ''));
+    const label = direct && f.id === 'password_exposed' ? 'Did you see “Passwords”?' : SHORT_FOLLOW[f.id] || f.label;
+    parts.push(group(f.id, label, questionOptions(f, state).map((o) => btn(f.id, o.value, shortText(o.text), answers[f.id] === o.value)),
+      !direct && f.id === 'password_exposed' ? 'Look for “Passwords” in the list.' : ''));
   }
   return `
       <div class="focus-ask" data-step-ask="${q.id}">${parts.join('')}
-        ${done ? `<p class="focus-ask-note">${sends ? 'Saved. Tap DONE to send it to Scout.' : 'Saved. Now tap DONE.'}</p>` : ''}
+        ${done && !direct ? `<p class="focus-ask-note">${sends ? 'Saved. Tap DONE to send it to Scout.' : 'Saved. Now tap DONE.'}</p>` : ''}
       </div>`;
 }
 
@@ -757,7 +771,69 @@ function simplePlaceAsk(state, mission, steps, current) {
   return first ? passwordPlaceAsk(state, mission, { saidOnStep: true }) : '';
 }
 
+// A single trip to the check site. Keep old partial saves on their original steps.
+function quickCheckPage(p) {
+  const { state, mission, missionStepList: steps, level } = p;
+  const id = mission.id;
+  const key = stepKeyOf(steps[0]);
+  const answers = stepAnswers(state, id);
+  const opened = wasOpened(id, key) || Boolean(answers.finding || answers['finding:yes']);
+  const lines = ['Type your email.', 'Tap “Check”.'];
+  const instructions = `<ol>${lines.map(line => `<li>${line}</li>`).join('')}</ol>`;
+  const result = stepAsk(state, mission, steps[2], true, true);
+  const ready = stepReportAnswers(state, mission);
+  const link = `href="${steps[0].url}" target="_blank" rel="noopener" data-action="mission-step" data-mission="${id}" data-step="${key}"`;
+  const body = `<div class="focus-card guide-card" data-step-card data-step-key="${key}">
+    <div class="guide-heading"><img src="assets/characters/scout_0.png" alt="">${p.titleBottom}</div>
+    ${opened ? `${result}
+      ${ready ? `<button class="btn-primary focus-go" data-action="file-from-steps" data-mission="${id}">Save</button>` : ''}
+      <details><summary>Show steps</summary>${instructions}
+        <a class="simple-pill simple-again" ${link}>Open again</a></details>`
+    : `
+      ${instructions}
+      <p class="guide-safe">Never enter your password.</p>
+      <a class="btn-primary focus-go focus-open simple-open" ${link}>Open website<span class="simple-host">haveibeenpwned.com</span></a>
+      <button hidden class="simple-pill" data-action="float-guide" data-lines="${attrEsc(JSON.stringify(lines))}">Float steps</button>
+      <p role="status"></p>`}
+    <details><summary>${opened ? 'Help' : 'Why?'}</summary>
+      <p>${opened ? '“Good news” means the site found no leaks for this address. A leak means someone shared your information. It doesn’t mean they got into your email.' : 'Have I Been Pwned checks lists of stolen information. The site gets the email address you type. Reclaim City only asks what you saw.'}</p>
+    </details>
+
+  </div>`;
+  const question = ['Did you see “Good news”?', 'Yes, no, or not sure.'];
+  let say = question;
+  if (!opened) say = ['Tap Open website.', 'Never enter your password.'];
+  else if (ready) say = ['Tap Save.'];
+  else if (answers.finding) say = ['Did you see “Passwords”?', 'Yes, no, or not sure.'];
+  else if (answers['finding:yes']) say = ['How many breaches?', 'One or two, three or more, or not sure.'];
+  const back = answers['finding:yes'] || ['1-2-breaches', '3plus-breaches'].includes(answers.finding)
+    ? { action: 'guide-back', mission: id } : { href: '#/next' };
+  return pageShell(state, p, body, 'brief-steps-mode brief-simple', simpleTop(back,
+    readAloudOn(state) ? '<button class="simple-pill" data-action="repeat-guide">Hear again</button>' : ''), topTools(state, level, say, opened ? [] : question));
+}
+
+// Ask once. A different address needs its own check, so don't ask about its result yet.
+function sharedAddressPage(p, step) {
+  const { mission, state, level } = p;
+  const { q, answers } = askOf(state, mission, step);
+  const value = answers[q.id];
+  const key = stepKeyOf(step);
+  const finish = value !== 'different-address' && stepReportAnswers(state, mission);
+  const choices = q.options.map(o => `<button class="focus-ask-opt${value === o.value ? ' is-picked' : ''}"
+      data-action="step-answer" data-mission="${mission.id}" data-question="${q.id}" data-value="${attrEsc(o.value)}"
+      aria-pressed="${value === o.value}">${shortText(o.text)}</button>`).join('');
+  const body = `<div class="focus-card guide-card" data-step-card data-step-key="${key}">
+    <div class="guide-heading"><img src="assets/characters/scout_0.png" alt="">${p.titleBottom}</div>
+    <fieldset class="focus-ask-q"><legend>${q.label}</legend><div class="focus-ask-opts">${choices}</div></fieldset>
+
+    ${value ? `<button class="btn-primary focus-go" data-action="${finish ? 'file-from-steps' : 'step-done'}" data-mission="${mission.id}" data-step="${key}">${finish ? 'Save' : 'Continue'}</button>` : ''}
+  </div>`;
+  return pageShell(state, p, body, 'brief-steps-mode brief-simple', simpleTop({ href: '#/next' }),
+    topTools(state, level, value ? [finish ? 'Tap Save.' : 'Tap Continue.'] : [q.label, 'Yes, no, or not sure.']));
+}
+
 function stepModePage(p) {
+  if (p.level === 'simplest' && p.mission.simple?.quickCheck && !p.progress.handled && !p.state.missions?.[p.mission.id]?.status) return quickCheckPage(p);
   const { state, mission, titleTop, titleBottom, level, missionStepList, progress, marks, allSteps, bankNotesHere, bankAt } = p;
   const { total, current } = progress;
   const allDone = current === -1;
@@ -767,6 +843,7 @@ function stepModePage(p) {
   // DONE comes once the site has been opened (or the step was ticked before).
   const simple = level === 'simplest';
   const opened = Boolean(step && (!step.url || wasOpened(mission.id, key) || marks[key] === 'done'));
+  if (simple && step?.ask === 'same_address' && askOf(state, mission, step)) return sharedAddressPage(p, step);
   const simpleCard = simple && step ? { opened, where: simpleWhere(missionStepList, current) } : null;
   const showDone = !simple || opened;
   // A mode step (step.mode) whose mode is still off: its switch is the bright button, DONE waits.

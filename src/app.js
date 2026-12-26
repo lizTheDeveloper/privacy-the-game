@@ -1,3 +1,4 @@
+import { floatGuide, syncGuide } from './components/float-guide.js';
 import { isAnalyticsOff, setAnalyticsOff, getOptedOutAt, setOptedOutAt, getOptedOutNonce, newNonce } from './utils/analytics-pref.js';
 import { sendRestore, clearConfirmed } from './utils/restore-send.js';
 import { track, trackNow, trackPageview, trackThenStop, waitForTracker } from './utils/analytics.js';
@@ -88,8 +89,6 @@ initErrorTracking();
 
 let state = ensureBurst(loadState());
 let started = hasSavedState();
-// PLAY on the welcome screen asks Simple mode or Advanced mode before the city (Liz 2026-11-18).
-let choosingMode = false;
 
 const app = document.getElementById('app');
 // Folds the player set by hand this screen visit (see applyOpenDesktop), and the desktop width test.
@@ -427,23 +426,22 @@ function timelineYearChange(e) {
 // Simple mode or Advanced mode: the same as the switch in the top bar, so it can change any time.
 function modeChoice() {
   return `<div class="mode-choice" data-mode-choice>
-      <h2 class="mode-choice-ask">How do you want to play?</h2>
-      <button type="button" class="btn-primary mode-pick" data-action="begin-game" data-level="simplest">Simple mode<span>Fewer words, one step at a time</span></button>
-      <button type="button" class="btn-secondary mode-pick" data-action="begin-game" data-level="full">Advanced mode<span>All the details</span></button>
-      <p class="mode-choice-note">You can switch at the top of the screen any time.</p>
+      <button type="button" class="btn-primary mode-pick" data-action="begin-game" data-level="simplest">Simple mode</button>
+      <button type="button" class="btn-secondary mode-pick" data-action="begin-game" data-level="full">Advanced mode</button>
+      <label class="voice-pick"><input type="checkbox" data-voice-choice> Read Simple mode aloud</label>
     </div>`;
 }
 
 function renderWelcome() {
   return `
   <div class="scanlines" style="min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 32px 24px;">
-    <div class="welcome-logo" style="font-family: var(--font-logo); font-size: 42px; font-weight: 800; color: var(--cyan); letter-spacing: 6px; text-shadow: 0 0 24px rgba(0,229,255,0.5), 0 0 80px rgba(0,229,255,0.2);">RECLAIM CITY</div>
-    <div style="font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--text-quiet); letter-spacing: 5px; margin-top: 12px;">A DATA PRIVACY GAME</div>
-    <p style="max-width: 440px; font-size: 15px; line-height: 1.7; color: rgba(237,239,243,0.8); margin-top: 32px;">Secure your accounts, opt out of data brokers, and learn to spot scams &mdash; one mission at a time. Every action you take is real.</p>
-    ${choosingMode ? modeChoice() : `<button type="button" data-action="begin-game" class="btn-primary" style="margin-top: 40px; display: inline-block;">PLAY &mdash; IT'S FREE</button>`}
-    <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); margin-top: 16px; letter-spacing: 1px;">NO ACCOUNT NEEDED &middot; YOUR DATA STAYS IN YOUR BROWSER</div>
+    <img class="guide-mascot" src="assets/characters/scout_0.png" alt="">
+    <div class="welcome-logo" style="font-family: var(--font-logo);">RECLAIM CITY</div>
+    <p class="guide-intro">Let’s make your accounts safer.</p>
+    ${modeChoice()}
+    <details class="guide-note"><summary>More</summary>
     <a href="${STUDIO_URL}welcome" target="_blank" rel="noopener" data-studio-link="welcome" style="font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); margin-top: 40px; letter-spacing: 2px; text-decoration: none;">A MULTIVERSE GAMES GAME &middot; MORE FREE GAMES&nbsp;&#8599;</a>
-    <button type="button" data-bug-report style="font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); margin-top: 16px; letter-spacing: 2px; background: none; border: 0; min-height: 44px; padding: 8px 12px; cursor: pointer;">🐞 REPORT A BUG</button>
+    <button type="button" data-bug-report style="font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); margin-top: 16px; letter-spacing: 2px; background: none; border: 0; min-height: 44px; padding: 8px 12px; cursor: pointer;">🐞 REPORT A BUG</button></details>
   </div>`;
 }
 
@@ -544,6 +542,7 @@ function render(route, cause = RENDER_CAUSE.REFRESH) {
     if (tracksPageview(cause)) trackPageview(pageviewUrl(route, location.href), route.screen);
     // Landing after SUBMIT REPORT: start at Scout's reaction, not the debrief's scroll position.
     if (tracksPageview(cause) && route.screen === 'district' && landingReaction?.landed) app.querySelector('[data-scout-reaction]')?.scrollIntoView({ block: 'start' });
+    syncGuide(app);
     if (route.screen === 'city') {
       state.lastCityVisit = new Date().toISOString();
       setState(state);
@@ -1512,6 +1511,36 @@ app.addEventListener('click', async (e) => {
     e.preventDefault();
     return;
   }
+  if (action === 'guide-back') {
+    const id = el.dataset.mission;
+    const fromPassword = Boolean(stepAnswers(state, id).finding);
+    let next = setStepAnswer(state, id, 'password_exposed', null);
+    next = setStepAnswer(next, id, 'finding', null);
+    setState(setStepAnswer(next, id, 'finding:yes', fromPassword ? 'yes' : null));
+    renderCurrentRoute();
+    app.querySelector('.focus-ask-opt')?.focus();
+    return;
+  }
+  if (action === 'float-guide') {
+    floatGuide(el);
+    return;
+  }
+  if (action === 'repeat-guide') {
+    unlockAudio();
+    lastSaid = null;
+    autoRead();
+    return;
+  }
+  if (action === 'start-guide') {
+    const id = el.dataset.mission;
+    const mission = findMission(state, id);
+    if (mission && !state.startedMissions?.[id]) {
+      setState(markMissionStarted(state, id));
+      if (!isCustomMission(id)) track('mission-started', { mission: id, phase: mission.phase });
+    }
+    briefingPeek = null;
+    return;
+  }
   if (action === 'add-device') {
     // Local only: no track(), nothing about devices leaves this phone.
     const input = el.closest('[data-devices]')?.querySelector('[data-device-input]');
@@ -1702,13 +1731,21 @@ app.addEventListener('click', async (e) => {
     // just remember the start so the briefing offers "I did it" on return.
     // Simplest holds DONE back until the step's site has been opened (utils/opened-steps.js).
     if (el.dataset.step) markOpened(el.dataset.mission, el.dataset.step);
+    if (el.closest('.guide-card') && readAloudOn(state)) sayNow(['Type your email.', 'Tap “Check”.']);
     const firstTime = !state.startedMissions?.[el.dataset.mission];
     setState(markMissionStarted(state, el.dataset.mission));
     if (firstTime && !isCustomMission(el.dataset.mission)) {
       const mission = findMission(state, el.dataset.mission);
       track('mission-started', { mission: el.dataset.mission, phase: mission?.phase });
     }
-    setTimeout(() => renderCurrentRoute(), 0);
+    // Keep the instructions and audio alive while the other tab is in front.
+    setTimeout(() => {
+      const resume = () => {
+        if (app.contains(el)) renderCurrentRoute();
+      };
+      if (document.hidden) document.addEventListener('visibilitychange', resume, { once: true });
+      else resume();
+    }, 250);
   } else if (action === 'debrief-next' || action === 'debrief-back') {
     // Simple's report cards: only which question shows changes (screens/debrief.js).
     moveDebriefCard(app, action === 'debrief-next' ? 1 : -1);
@@ -1954,14 +1991,11 @@ app.addEventListener('click', async (e) => {
     || action === 'cancel-social-profile' || action === 'save-social-profile') {
     timelineAction(action, el);
   } else if (action === 'begin-game') {
-    // PLAY asks which mode first; picking one starts the game in it.
-    if (!el.dataset.level) {
-      choosingMode = true;
-      renderCurrentRoute();
-      app.querySelector('[data-mode-choice] .mode-pick')?.focus({ preventScroll: true });
-      return;
-    }
     state = setReadLevel(state, el.dataset.level);
+    if (el.dataset.level === 'simplest' && app.querySelector('[data-voice-choice]')?.checked) {
+      unlockAudio();
+      state = setReadAloud(state, true);
+    }
     started = true;
     // Simple mode starts on one card: the first mission.
     if (el.dataset.level === 'simplest') history.replaceState(null, '', '#/next');
