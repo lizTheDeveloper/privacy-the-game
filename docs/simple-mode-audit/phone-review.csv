@@ -1,0 +1,389 @@
+mission,phone_review,iphone_instruction_lines,android_instruction_lines,max_visible_words,max_instruction_words,action_flags
+gmail-recon-breach,Gmail email check uses the phone browser. The count appears only after a leak.,4,4,26,14,0
+gmail-recon-login,Google’s device list and recent security events both work on the phone security page.,3,3,33,11,0
+gmail-fortify-password,Gmail reset now names Password under Google sign-in and preserves the 16-character minimum.,6,7,41,14,0
+gmail-fortify-2fa,Gmail two-step setup offers an app or key. A separate app may require switching screens.,3,3,34,14,0
+gmail-reclaim-privacy,Google history review now separates Web & App Activity from Timeline and YouTube.,5,5,37,13,0
+outlook-recon-breach,Outlook uses the same short email check. Only a positive result needs a password question.,4,4,26,14,0
+outlook-recon-login,Outlook’s Recent activity is available through Microsoft security in a phone browser.,3,3,32,10,0
+outlook-fortify-password,Outlook reset no longer assumes a link is at the top. Saved passwords may appear under Microsoft.,6,7,41,15,0
+outlook-fortify-2fa,Microsoft two-step verification works on a phone with an authenticator app.,3,3,32,12,0
+outlook-reclaim-privacy,The Microsoft dashboard separates history cleanup from ad choices.,4,4,34,11,0
+icloud-recon-breach,The iCloud leak check needs only the email address and a return to this tab.,4,4,28,14,0
+icloud-recon-login,Apple’s web device list avoids asking iPhone users to repeat the check in Settings.,3,3,35,12,0
+icloud-fortify-password,iCloud password changes belong to the Apple Account. The saved entry may say Apple.,6,7,41,13,0
+icloud-fortify-2fa,Apple’s Security page shows whether two-factor sign-in is already active.,3,3,32,12,0
+icloud-reclaim-privacy,iPhone permissions and Apple’s web data page are separate. Account deletion is permanent.,5,2,38,14,0
+yahoo-recon-breach,Yahoo’s leak check includes a warning that older Yahoo leaks may be missing.,5,5,34,14,0
+yahoo-recon-login,Yahoo sign-in checks now name both activity labels as tap targets.,3,3,32,10,0
+yahoo-fortify-password,Yahoo password change now uses touch wording and retains the no-reuse advice.,6,7,41,13,0
+yahoo-fortify-2fa,Yahoo two-step sign-in offers an authenticator where available.,3,3,32,12,0
+yahoo-reclaim-privacy,Yahoo’s privacy dashboard has separate ad and sharing controls. Availability may vary.,3,3,32,11,0
+protonmail-recon-breach,"Proton Mail uses the short email-only leak check, with no password entry in the game.",4,4,26,14,0
+protonmail-recon-login,Proton’s browser settings separate current sessions from logs that record future sign-ins.,6,6,32,11,0
+protonmail-fortify-password,Proton password reset includes a recovery reminder before signing out.,10,11,41,13,0
+protonmail-fortify-2fa,Proton two-factor setup separates method selection from saving recovery codes.,5,5,32,12,0
+protonmail-reclaim-privacy,Proton’s recovery email and PGP checks use phone-friendly wording. Uncertain users can leave encryption unchanged.,4,4,36,13,0
+apple_id-recon-breach,An Apple address matching iCloud can skip the repeated leak lookup.,5,5,34,15,0
+apple_id-recon-login,An Apple device check matching iCloud can reuse that check. Otherwise use account.apple.com.,4,4,35,11,0
+apple_id-fortify-password,Apple password reset now names the two taps to Password under Sign-In and Security.,6,7,41,13,0
+apple_id-fortify-2fa,Apple two-factor settings allow confirmation without re-enabling protection.,3,3,33,10,0
+apple_id-reclaim-privacy,"Before removing an Apple sign-in connection, check that the app has another login route.",6,6,35,13,0
+google-recon-breach,A Google address matching Gmail avoids another lookup. Password Checkup is available on the separate-address path.,7,7,34,15,0
+google-recon-login,"Google security includes device sign-outs, recent events and connected apps in separate steps.",6,6,32,11,0
+google-fortify-password,Google Account reset uses the Password control in the phone browser.,6,7,41,13,0
+google-fortify-2fa,Google two-step verification keeps backup codes separate from choosing the method.,4,4,33,13,0
+google-reclaim-privacy,Google history controls are split across smaller checks before choosing auto-delete or pause.,5,5,28,9,0
+microsoft-recon-breach,A Microsoft address already checked with Outlook skips duplicate leak questions.,5,5,34,15,0
+microsoft-recon-login,Microsoft sign-in history distinguishes a failed attempt from a successful break-in.,5,5,34,12,0
+microsoft-fortify-password,Microsoft reset keeps a new password separate from the optional passwordless route.,6,7,41,13,0
+microsoft-fortify-2fa,Microsoft two-step setup accepts Microsoft Authenticator or another app.,3,3,33,13,0
+microsoft-reclaim-privacy,"Microsoft search, location and voice cleanup are grouped into pairs before the ad controls.",5,5,29,10,0
+facebook-recon-password,Facebook password review checks the saved password report and prior leak results. Phone-only leaks may be missing.,8,8,30,13,0
+facebook-recon-login,Facebook session review now starts at Menu and reaches Accounts Center in pairs of taps.,6,6,32,11,0
+facebook-fortify-password,Facebook reset opens the account selector before setting its unique password.,9,10,41,13,0
+facebook-fortify-2fa,Facebook two-factor setup uses the authenticator choice in Accounts Center.,6,6,32,12,0
+facebook-reclaim-privacy,"Facebook privacy covers post audience, connected apps and Meta’s activity controls.",5,5,38,12,0
+primary_bank-recon-password,The bank check starts from a trusted app and separates payees from linked accounts. Verify unfamiliar names before removal.,14,14,53,11,0
+primary_bank-fortify-password,Bank reset preserves the 16-character requirement and checks the new sign-in.,8,9,58,13,0
+primary_bank-fortify-2fa,Bank two-step setup separates choosing a method from turning it on. Text codes remain a fallback.,5,5,54,11,0
+primary_bank-fortify-alerts,Bank alerts now split payee and withdrawal alerts from sign-in alerts.,6,6,53,12,0
+credit_card-recon-password,"Card review covers 60 days of charges, authorized users and contact details in separate checks.",7,7,56,15,0
+credit_card-fortify-password,Card sign-in can start in the issuer’s app. Save the new password before reviewing two-step options.,8,9,58,13,0
+credit_card-fortify-alerts,Card alerts split authorized users from balance and payment reminders.,5,5,53,10,0
+paypal-recon-password,PayPal login management needs a phone browser. The app lacks this page.,10,10,35,11,0
+paypal-fortify-password,PayPal reset uses Update next to Password and an optional authenticator setup.,9,10,41,13,0
+venmo-recon-password,"Venmo review covers remembered devices, payments and privacy from the app.",6,6,28,13,0
+venmo-fortify-password,Venmo password change and app PIN remain separate. The PIN must differ from phone and bank PINs.,10,11,41,14,0
+venmo-reclaim-privacy,"Venmo now asks about friends once, separately from payment visibility and past transactions.",4,4,31,9,0
+cashapp-recon-password,Cash App normally uses codes. The password report can legitimately have no saved entry.,5,5,29,13,0
+cashapp-fortify-password,"Cash App Security Lock uses a PIN. The report now asks about the PIN, and the email check stays separate.",6,6,30,16,0
+crypto_exchange-recon-password,Exchange review clarifies API keys and approved addresses. Follow only the route for your exchange.,13,13,52,13,0
+crypto_exchange-fortify-lockdown,"Exchange lockdown preserves a 20-character minimum, non-text verification and approved withdrawal addresses.",7,7,47,13,0
+investment_account-recon-password,Brokerage review separates beneficiaries from linked banks and mailing address. The Robinhood check applies only to its customers.,14,14,53,10,0
+investment_account-fortify-password,Brokerage reset explains who beneficiaries are and retains a second sign-in method.,9,10,52,15,0
+ssa-recon-claim,Social Security account creation uses the official site on a phone. Identity verification may require documents.,6,6,31,13,0
+ssa-fortify-lockdown,Social Security lockdown applies to Login.gov or ID.me. The work lock is optional.,7,7,32,12,0
+irs-recon-claim,"IRS sign-in may require a photo ID. Tax forms, address and payment changes are now separate checks.",8,8,30,13,0
+irs-fortify-ip-pin,IRS IP PIN retrieval uses ID.me and keeps yearly renewal separate from secure storage.,5,5,33,13,0
+irs-reclaim-verify,"The phone browser supports IRS address, transcript and notice review. The report now asks about records.",5,5,35,15,0
+state_dmv-recon-claim,USAGov routes the phone to the state DMV. State services and online eligibility vary.,8,8,33,12,0
+state_dmv-fortify-password,DMV reset depends on state account availability. Two-step sign-in is conditional.,8,9,41,13,0
+healthcare_portal-recon-activity,The insurer’s claims page and HHS list serve different purposes. Insurer and hospital searches are separate.,9,9,33,12,0
+healthcare_portal-fortify-password,Health portal password changes can be repeated later for separate patient portals.,9,10,41,14,0
+student_loans-recon-claim,"StudentAid.gov separates opening My Aid from reviewing loans. Unknown loans are possible fraud, not proof.",4,4,37,15,0
+student_loans-fortify-password,StudentAid.gov and the servicer require distinct passwords. The bank and contact check stays separate.,9,10,41,13,0
+instagram-recon-service,Instagram leak review uses previous email results and a saved-password report.,4,4,28,10,0
+instagram-recon-login,"Instagram sessions are reviewed from the profile menu, one unfamiliar device at a time.",7,7,30,11,0
+instagram-fortify-lockdown,Instagram setup now offers a private setup key on one phone. QR-only setup can wait.,13,13,33,13,0
+instagram-reclaim-privacy,Instagram privacy starts at the profile menu. Message controls have their own prompt.,8,8,28,15,0
+twitter-recon-service,X leak review searches older Twitter names in previous results.,4,4,29,12,0
+twitter-recon-apps,X separates permissions for connected apps from signed-in sessions.,7,7,36,14,0
+twitter-fortify-lockdown,X authenticator setup offers manual entry when available and defers QR-only setup.,12,12,34,13,0
+twitter-reclaim-privacy,X discoverability now separates opening contacts settings from disabling email and phone lookup.,6,6,31,12,0
+tiktok-recon-devices,TikTok’s app shows devices under Security & permissions.,4,4,30,12,0
+tiktok-fortify-lockdown,TikTok authenticator setup includes one-phone key entry and a QR-only fallback.,11,11,33,13,0
+tiktok-reclaim-privacy,TikTok separates comment and message limits from Duet and Stitch.,9,9,26,13,0
+linkedin-recon-service,LinkedIn’s 2012 password leak is distinct from the 2021 scrape. Uncertainty about old password changes is valid.,5,5,28,13,0
+linkedin-recon-login,LinkedIn now uses a touch prompt for active sessions and reviews permitted services separately.,6,6,28,14,0
+linkedin-fortify-lockdown,LinkedIn authenticator setup offers a private setup key before asking for the confirmation code.,11,11,34,13,0
+linkedin-reclaim-privacy,LinkedIn email and phone discovery now have separate controls.,8,8,29,13,0
+whatsapp-recon-devices,WhatsApp provides different Linked Devices routes for iPhone and Android. No computer is needed for review.,4,4,30,11,0
+whatsapp-fortify-reglock,WhatsApp now includes Android’s menu and keeps PIN confirmation separate from recovery email.,8,8,28,15,0
+whatsapp-reclaim-privacy,WhatsApp privacy now includes Android’s menu. Read receipt advice is limited to individual chats.,6,6,27,12,0
+signal-recon-devices,Signal device review provides both phone routes and lets users remove unused sessions.,3,3,30,11,0
+signal-fortify-reglock,Signal registration lock uses the phone’s Account settings and Signal PIN.,5,5,27,15,0
+discord-recon-password,Discord password review checks both saved credentials and authorized apps.,5,5,27,12,0
+discord-recon-tokens,Discord settings now start at the profile picture and gear. Device review depends on availability.,7,7,31,10,0
+discord-fortify-lockdown,"Discord now offers a private setup key if available, with a separate backup-code warning.",12,12,35,13,0
+discord-reclaim-privacy,Replaced Discord’s desktop cogwheel location with the phone profile and gear. Direct messages and data use stay separate.,9,9,24,9,0
+reddit-recon-password,The Reddit check separates the password report from account activity. Use a phone browser for recent internet addresses.,6,6,30,12,0
+reddit-fortify-lockdown,Added a manual setup key option so Reddit users needn’t scan a QR code displayed on their own phone.,10,10,33,11,0
+reddit-reclaim-privacy,Reddit’s two personalization switches now have separate prompts before profile visibility and post history.,5,5,33,13,0
+telegram-recon-sessions,The Telegram session check starts on the phone and ends only unfamiliar sessions.,4,4,31,14,0
+telegram-fortify-twostep,"Telegram asks for a separate password, then recovery email verification. Keep access to that email.",5,5,28,14,0
+slack-fortify-lockdown,Slack’s password and single sign-on branches use different accounts. Added a one-phone setup key path where offered.,9,9,33,14,0
+slack-reclaim-apps,Replaced Slack desktop menus with workspace browser navigation. Removing apps can require a workspace owner.,10,10,26,11,0
+gdrive-recon-shares,Changed Drive’s right-click instruction to the file menu and Manage access. Restricting files requires permission.,7,7,34,13,0
+gdrive-reclaim-apps,Google Drive access can be revoked from the phone browser. Shared drives still need a separate membership check.,4,4,34,14,0
+dropbox-recon-service,"Split Dropbox browsers, devices and linked apps into smaller checks. A leak result and a password change are separate facts.",9,9,28,14,0
+dropbox-fortify-devices,Dropbox device removal now uses a tap. Added manual authenticator setup for one phone if available.,12,12,33,11,0
+dropbox-reclaim-shares,"Dropbox folder membership, shared links and connected apps remain separate checks. Folder ownership can limit removal.",6,6,30,11,0
+github-recon-security,"GitHub’s security log, sessions, SSH keys and tokens can be checked in a browser one category at a time.",6,6,33,13,0
+github-fortify-lockdown,GitHub two-factor setup now offers the manual key route. Only revoke old tokens after checking what uses them.,10,10,34,14,0
+github-reclaim-secrets,GitHub security alerts can be restricted by repository permissions. Added owner fallback and replacement guidance for exposed credentials.,7,7,34,12,0
+amazon-recon-activity,Split Amazon address review from payment review. Login contact information and orders are still checked separately.,8,8,39,10,0
+amazon-fortify-lockdown,Amazon sign-in now has a one-phone alternative to QR scanning when the provider offers manual setup.,10,10,33,12,0
+amazon-reclaim-privacy,Amazon ad settings and data collection have their own cards. Alexa recording history applies only to Alexa users.,7,7,28,12,0
+streaming-fortify-passwords,Added saving and confirming each streaming password so generating a password alone cannot be mistaken for changing it.,7,7,28,13,0
+ebay-recon-activity,Shortened the eBay security check. Purchase history and saved addresses remain separate tasks.,7,7,40,11,0
+ebay-fortify-lockdown,"eBay’s password change, two-step sign-in and saved card review can all start in a phone browser.",7,7,34,14,0
+uber-recon-activity,"Uber ride, delivery and Wallet checks remain separate. Removed extra questions from the ride and payment instructions.",7,7,29,9,0
+uber-reclaim-privacy,Split Uber data sharing from advertising preferences. Requesting a copy of the data remains optional.,7,7,36,16,0
+instagram-reclaim-prep,Instagram now explicitly requests and saves an export before reviewing old posts. The download may arrive later.,9,9,30,13,0
+instagram-reclaim-early-years,The first Instagram year is a stopping point. Archiving hides posts while location and comments need separate checks.,7,7,35,18,0
+instagram-reclaim-middle-years,Split Instagram profile navigation from reviewing tags and removing unwanted ones. Only one year is requested.,8,8,35,14,0
+instagram-reclaim-recent,Reels review no longer assumes the app can sort by views. Close Friends remains a separate privacy check.,8,8,38,15,0
+facebook-reclaim-prep,Facebook now includes saving the export. Removed the repeated app-access check ahead of revocation.,8,8,35,13,0
+facebook-reclaim-early,"Facebook’s first-year review distinguishes hiding wall posts, removing tags and archiving. Each is a separate choice.",7,7,33,17,0
+facebook-reclaim-middle,The next Facebook year uses a single Activity Log filter. Group membership and check-ins stay separate.,8,8,35,14,0
+facebook-reclaim-recent,Facebook’s recent review ends with View As to inspect public visibility after reviewing tags and Memories.,7,7,31,13,0
+twitter-reclaim-prep,X now separates asking for an archive from saving it. The search example explains where a username goes.,6,6,32,16,0
+twitter-reclaim-review,The X year search uses the start of the next year as its exclusive end. Removed technical language about replies.,8,8,32,17,0
+twitter-reclaim-bulk,X bulk deletion starts with a saved archive. Replaced three cutoff questions with one decision and added a date check.,7,7,32,15,0
+tiktok-reclaim-review,TikTok review remains one batch. Requesting a download and storing it privately are separate prompts.,11,11,31,15,0
+linkedin-reclaim-review,LinkedIn’s public-profile check offers a signed-out browser if View as is missing. Contact visibility follows separately.,11,11,35,15,0
+temu-recon-activity,Temu orders and saved payment details precede phone permission checks. Website-only users can report that they have no app.,10,10,39,14,0
+temu-fortify-password,Temu password change and optional verification are distinct. Check for duplicate password-generation guidance on manager-specific routes.,7,8,41,17,0
+temu-reclaim-privacy,Temu’s ad-sharing switch is distinct from notifications. Signed-out choices may apply to just one browser.,6,6,37,17,0
+shein-recon-activity,"Shein orders, saved payment methods and app permissions are checked separately. Its website-only answer avoids requiring an app.",10,10,39,14,0
+shein-fortify-password,Shein’s payment cleanup follows password changes. Verify the selected password manager doesn’t repeat generation instructions.,7,8,41,17,0
+shein-reclaim-privacy,Shein’s web and app privacy paths remain alternatives. Kept the data copy separate from optional account deletion.,7,7,38,18,0
+sim_protection-fortify-pin,The carrier PIN is distinct from number-transfer protection. Carrier apps and support calls are viable from a phone.,15,15,36,14,0
+sim_protection-reclaim-remove-sms,Added an explicit warning to keep text codes until a working alternative exists. Recovery numbers serve a separate purpose.,12,12,32,13,0
+device_security-fortify-phone,"Phone lock, message previews, device finding and encryption have separate checks. Only use instructions for the matching operating system.",13,14,26,13,0
+device_security-fortify-computer,Requires a computer. Tap Not now on the briefing to leave without reporting completion.,21,21,28,14,0
+device_security-reclaim-app-permissions,"Split the iPhone Camera, Microphone, Contacts and Photos list into pairs and restored the route back from Location Services.",9,7,29,15,0
+scam_defense-recon-phishing-eye,Replaced hover and browser status-bar instructions with a hold menu. Avoid opening suspicious links even if the address looks familiar.,11,11,29,13,0
+scam_defense-fortify-tools,Replaced desktop Chrome extension advice with a mobile browser option. Public URL checkers must never receive private sign-in links.,8,8,30,13,0
+scam_defense-fortify-holiday-grandma,Grandma’s guide now accounts for Simple mode and Read already being on. Kept phone-company PIN and family code separate.,32,32,37,14,0
+border_prep-fortify-clean-email,The travel email setup uses a browser and a paper note. Account creation may still require provider verification.,6,6,36,16,0
+border_prep-fortify-recovery-path,Added a backup sign-in check before testing recovery. Save a fresh password rather than restoring an old one.,11,11,34,12,0
+border_prep-reclaim-travel-device,Added checks for synced data and backups before deleting travel-phone screenshots or sensitive notes. Only remove intended copies.,15,15,29,14,0
+credit_freeze-fortify-equifax,Equifax identity fields are now grouped in pairs. Sensitive information belongs only in the official bureau form.,6,6,39,19,0
+credit_freeze-fortify-experian,Experian’s free freeze does not require a paid plan. Sign-in precedes identity verification and confirmation.,6,6,38,18,0
+credit_freeze-fortify-transunion,Kept TransUnion verification on its official form. Saving access details follows confirmation of the freeze.,5,5,33,13,0
+credit_freeze-fortify-extras,Split Innovis identity fields from the ChexSystems request. Keep the two sets of login details separate.,6,6,35,15,0
+credit_freeze-reclaim-pins,Replaced the printer requirement with a handwritten backup. Check both the password manager and the paper copy.,7,7,39,16,0
+people_search-recon-find-yourself,The three people-search lookups remain separate. Split exposed contact details from relatives and old addresses.,5,5,40,12,0
+people_search-fortify-web-forms,Spokeo now separates finding a listing from copying its address and submitting the form. Email verification is still needed.,9,9,32,10,0
+people_search-fortify-removal-links,"Intelius, TruePeopleSearch and FastPeopleSearch use separate requests. Each site can impose additional verification.",5,5,31,10,0
+people_search-fortify-privacy-portals,USPhonebook and ThatsThem now use short find-and-request cards. Radaris has no form to submit in this catalog.,4,4,31,11,0
+people_search-reclaim-stragglers,MyLife listing and reputation removal share one request. California DROP and Google search visibility remain separate options.,5,5,34,13,0
+people_search-fortify-extended-sweep-1,Distinguished active removal requests from inactive AdvancedPeopleSearch and PrivateEye listings.,5,5,32,12,0
+people_search-fortify-extended-sweep-2,PeopleWhiz mirrors share a request. Anywho routes through Spokeo rather than requiring another independent form.,5,5,32,12,0
+people_search-fortify-extended-sweep-3,RocketReach may require an account before removal. FindPeopleSearch has no active action in this catalog.,2,2,26,11,0
+enterprise_data-recon-supply-chain,LexisNexis and The Work Number reports can be requested on a phone. CLEAR’s privacy request has different eligibility rules.,5,5,37,17,0
+enterprise_data-fortify-lexisnexis,Clarified that personal details go only to LexisNexis. Submitting the opt-out doesn’t mean processing is finished.,4,4,34,12,0
+enterprise_data-fortify-thomson,CLEAR’s request now asks for only the required information. A later identity check may be needed.,3,3,33,11,0
+enterprise_data-fortify-property,Cotality and TransUnion TLO have distinct privacy requests. Neither replaces placing a credit freeze.,5,5,34,12,0
+enterprise_data-reclaim-deep-layer,"Shortened the Verisk and Merlin cards. Insurance, employment and utility data requests remain separate.",6,6,35,15,0
+ad_trackers-recon-understand,Added an Android advertising-settings check alongside Apple Tracking. Google and Meta profile checks remain distinct.,4,3,31,12,0
+ad_trackers-fortify-bulk,Removed the Chrome desktop extension step. WebChoices depends on browser cookies and may report partial success.,7,7,34,15,0
+ad_trackers-fortify-platforms,Split Meta Ad Preferences navigation from changing data use. Apple’s tracking instructions are for iPhone only.,7,3,30,11,0
+ad_trackers-reclaim-individual,"Oracle’s closed ad business is informational. LiveRamp, Acxiom, Lotame and Epsilon still have individual requests.",5,5,34,16,0
+location_brokers-recon-understand,Added Android app-location permissions. Separate counts for background and while-in-use access exclude denied apps.,6,6,38,16,0
+location_brokers-fortify-phone,Added Android permission labels. Background location is reserved for apps with a specific reason to use it.,7,7,28,15,0
+location_brokers-fortify-optout,SafeGraph uses an email request and Unacast uses a form. Outlogic’s inactive opt-out requires no submission.,6,6,33,13,0
+location_brokers-reclaim-legal,"Qualified DROP, GDPR and regulator routes by jurisdiction. A deletion request and a complaint are separate actions.",5,5,34,13,0
+govt_id_defense-recon-who-has-it,"Split the ID inventory into short categories. The answer is a count, with no ID document uploaded to the game.",12,12,28,13,0
+govt_id_defense-fortify-irs-pin,Separated IRS PIN selection from identity verification. Keep the resulting PIN with tax records.,5,5,35,15,0
+govt_id_defense-fortify-ssa-lock,"Warned that an SSA block affects the account holder too. The account setup, support call and block request are distinct.",8,8,30,12,0
+govt_id_defense-reclaim-credit-check,Split three credit reports into two prompts. Suspicious entries lead to the official identity-theft reporting site.,5,5,37,13,0
+car_general-recon-vin,Added a separate VIN lookup before opening the vehicle report. Collection and sharing are checked separately.,4,4,38,14,0
+car_gm-recon-audit,GM’s access request asks to see data. Filing the form is enough to answer even if the report arrives later.,5,5,35,13,0
+car_gm-recon-insurance,Split LexisNexis report request from checking telematics after delivery. GM Smart Driver sharing may be historical.,6,6,32,14,0
+car_gm-optout-privacy,Simplified GM’s sale and sharing opt-out label. The final card covers submission and saving the reference number.,4,4,35,13,0
+car_gm-optout-app,"Removed the vague reference to reports above in the GM app check. Smart Driver ended, but other sharing controls may remain.",4,4,35,14,0
+car_gm-reclaim-delete,GM deletion now asks users to check what they will lose. The report should distinguish deletion from a sale opt-out.,4,4,37,15,0
+car_toyota-recon-audit,Toyota’s data access request has separate selection and identity prompts. A delayed reply needn’t prevent reporting a submission.,5,5,35,13,0
+car_toyota-recon-insurance,Toyota insurance review distinguishes historical Verisk data from the vehicle’s current Insure Connect choice.,6,6,32,12,0
+car_toyota-optout-privacy,Toyota’s privacy form requests a sale or sharing opt-out. Saving the reference is separate from identity verification.,4,4,35,13,0
+car_toyota-optout-app,Toyota’s app has a specific Insure Connect route. Confirm the changed setting remains saved for the intended vehicle.,4,4,35,12,0
+car_toyota-reclaim-delete,Toyota deletion includes a consequence check before confirmation. The report should name deletion rather than an opt-out.,4,4,37,15,0
+car_honda-recon-audit,Honda’s portal requests a copy of vehicle data. Users can report filing before the data arrives.,5,5,35,13,0
+car_honda-recon-insurance,Honda’s Driver Feedback history belongs in the Verisk report. LexisNexis telematics is checked after its own report arrives.,6,6,32,15,0
+car_honda-optout-privacy,Honda’s sale and sharing request now identifies the VIN before form entry and ends with saving the confirmation.,4,4,35,13,0
+car_honda-optout-app,Honda Driver Feedback is retired. Look for other sharing switches instead of sending someone hunting for a retired feature.,4,4,35,15,0
+car_honda-reclaim-delete,The Honda form now explicitly requests erasure. Keep the confirmation and check the report uses deletion language.,4,4,37,15,0
+car_ford-recon-audit,Ford’s access form is separate from a sharing request. The wait for a reply is informational.,5,5,35,13,0
+car_ford-optout-privacy,Ford’s opt-out now separates the choice from VIN verification and submission.,4,4,35,13,0
+car_ford-reclaim-delete,Ford deletion needs an explicit request on its portal. The confirmation is evidence of submission only.,4,4,37,15,0
+car_hyundai-recon-audit,Hyundai owners can request a copy via the phone browser. Allow for account verification and a later response.,5,5,35,13,0
+car_hyundai-optout-privacy,Hyundai’s request page now directs users to sale or sharing choices before entering a VIN.,4,4,35,13,0
+car_hyundai-reclaim-delete,Hyundai’s deletion path warns before submission and keeps the receipt as a separate outcome.,4,4,37,15,0
+car_kia-recon-audit,"Kia’s privacy management form starts with access, distinct from insurance and sharing checks.",5,5,35,13,0
+car_kia-recon-insurance,Kia’s two reports can arrive later. Driving Score lives in Kia Access and sends data to LexisNexis.,6,6,32,12,0
+car_kia-optout-privacy,Kia owners use the privacy form to opt out. Driving Score has its own app check.,4,4,35,13,0
+car_kia-optout-app,The app is named Kia Access. The Driving Score explanation now sits apart from the switch.,4,4,35,12,0
+car_kia-reclaim-delete,"Kia’s form requests data deletion, separate from turning off Driving Score.",4,4,37,15,0
+car_nissan-recon-audit,Nissan’s hosted form should open from the supplied link. Identity verification may need the car number.,5,5,35,13,0
+car_nissan-optout-privacy,Nissan’s privacy form now identifies the sale or sharing choice and confirmation number.,4,4,35,13,0
+car_nissan-reclaim-delete,Nissan’s deletion request keeps verification before confirmation and warns about losing data.,4,4,37,15,0
+car_subaru-recon-audit,The Subaru hosted form starts a copy request. A reply may take weeks.,5,5,35,13,0
+car_subaru-recon-insurance,MySubaru mileage sharing is tied to authorized quotes. STARLINK itself is a connected service.,6,6,32,12,0
+car_subaru-optout-privacy,Subaru’s privacy form and mileage preferences have different purposes. The form covers sale and sharing.,4,4,35,13,0
+car_subaru-optout-app,The opening step now names MySubaru so users can find the correct app on their phone.,4,4,35,11,0
+car_subaru-reclaim-delete,Subaru deletion uses the privacy portal and requires a separate confirmation from switching off sharing.,4,4,37,15,0
+car_tesla-recon-audit,"Tesla’s privacy contact page starts the access request. The result is a submitted request, not an immediate download.",5,5,35,13,0
+car_tesla-optout-privacy,Tesla’s privacy request now points to the sale or sharing choice before verification.,4,4,35,13,0
+car_tesla-reclaim-delete,Tesla’s erasure request now includes a readiness check before final submission.,4,4,37,15,0
+car_bmw-recon-audit,BMW’s access-specific portal opens the copy request directly. Allow for owner sign-in.,5,5,35,13,0
+car_bmw-optout-privacy,BMW’s general privacy portal is the route for limiting sale and sharing. Keep the reference number.,4,4,35,13,0
+car_bmw-reclaim-delete,BMW’s general portal supports a separate deletion request. Confirm before losing personal data.,4,4,37,15,0
+car_vw-recon-audit,Volkswagen’s data-copy request stays in the mobile browser. The response can arrive later.,5,5,35,13,0
+car_vw-recon-insurance,Volkswagen owners can request both reports before checking myVW enrollment for eligible model years.,6,6,32,13,0
+car_vw-optout-privacy,Volkswagen’s privacy form limits sharing independently of any active DriveView enrollment.,4,4,35,13,0
+car_vw-optout-app,The named myVW app replaces the generic Volkswagen app prompt. DriveView is optional on eligible cars.,4,4,35,13,0
+car_vw-reclaim-delete,Volkswagen deletion is handled through the privacy page and has a separate confirmation from DriveView.,4,4,37,15,0
+car_stellantis-recon-audit,Stellantis owners use the supplied hosted form to request a data copy.,5,5,35,13,0
+car_stellantis-optout-privacy,Stellantis’s sale or sharing request now explains the VIN and keeps the confirmation number.,4,4,35,13,0
+car_stellantis-reclaim-delete,Stellantis’s portal starts a deletion request. Keep proof of submission without implying immediate removal.,4,4,37,15,0
+car_broker_lexisnexis-optout,LexisNexis review now waits for the consumer disclosure report. Erasure is a deliberate alternative.,4,4,34,12,0
+car_broker_verisk-optout,Verisk review now waits for the report. The available privacy choices may vary.,4,4,35,13,0
+ai_meta-recon,The US Meta path separates Facebook and Instagram audience checks. EU and UK objections cover future data.,7,7,33,14,0
+ai_meta-optout,Private Instagram and Friends-only Facebook posts narrow exposure. They cannot certify a complete AI training opt-out.,6,6,32,18,0
+ai_google-recon,Gemini activity and broader Google privacy choices are now separate mobile screens.,5,5,33,10,0
+ai_google-optout,Gemini erasure warns before confirming All time. Turning off future activity is separate.,4,4,33,11,0
+ai_openai-recon,Opening ChatGPT now precedes the profile menu and Settings. Check the exact model improvement switch.,5,5,33,11,0
+ai_openai-optout,ChatGPT uses tap language for Data controls and verifies the switch stayed off.,5,5,29,12,0
+ai_microsoft-optout,Microsoft’s dashboard separates Copilot deletion from checking Bing or Edge sharing.,4,4,33,10,0
+ai_linkedin-optout,LinkedIn’s privacy link points straight to the setting category. Confirm the training switch stayed off.,4,4,30,12,0
+ai_adobe-optout,Adobe’s account toggle is distinct from optional local analysis settings that some mobile apps lack.,4,4,33,11,0
+ai_amazon-recon,Alexa voice review now includes playing a recording. Retention and training remain separate checks.,6,6,33,14,0
+ai_amazon-optout,Alexa’s future retention choice and old recording deletion are separate. Deletion now includes a readiness prompt.,5,5,30,13,0
+ai_apple-optout,"On iPhone, Siri sharing and Siri history are separate controls. Neither guarantees all AI training is disabled.",6,6,27,9,0
+ai_x-optout,X’s training switch stays distinct from optional Grok personalization.,4,4,36,14,0
+ai_reddit-optout,Reddit personalization changes cannot retract past model training. Review sensitive posts individually.,4,4,37,16,0
+smart_tv-recon-acr,A TV remote is required. Each brand has a separate path and LG now returns to All Settings before permissions.,21,21,40,11,0
+smart_tv-fortify-apps,"TV app permissions, camera covers and ad settings are separate actions on the television.",7,7,31,12,0
+voice_assistant-recon-recordings,"Alexa, Google and Siri use separate recording controls. Google deletion now refers only to the filtered results.",13,13,35,12,0
+voice_assistant-fortify-sensitivity,Speaker mute needs physical access. Google retention and HomePod sharing have their own short paths.,13,13,28,15,0
+smart_camera-recon-access,Ring and Wyze now separate access review from opening the app. Avoid removing legitimate household members.,12,12,33,12,0
+smart_camera-fortify-police,Ring request emails are optional. Silencing them does not make any video-sharing decision for the user.,7,7,30,14,0
+smart_camera-reclaim-storage,Ring storage duration is per camera. Cloud deletion now distinguishes recordings the user still needs.,9,9,30,15,0
+smart_appliances-recon-inventory,The router app or printed local address replaces an assumed router IP. Check one smart device at a time.,8,8,34,14,0
+smart_appliances-fortify-maps,"Roomba, Roborock and smart plug switches now have shorter brand-specific instructions.",10,10,31,14,0
+smart_network-recon-router,Router settings start from the label on home Wi-Fi. Admin and Wi-Fi passwords stay distinct.,7,7,32,17,0
+smart_network-fortify-isolation,Guest Wi-Fi setup separates naming and password choices. Return the phone to its main network afterward.,9,9,32,14,0
+smart_network-reclaim-dns,Use encrypted phone DNS where supported. Plain router addresses alone leave lookups visible to the provider.,8,13,33,12,0
+weather_app-recon-location,"The weather app gets approximate access while open, or no access for manual forecasts.",5,5,37,13,0
+weather_app-fortify-background,Background limits retain the explicit warning to keep government emergency alerts enabled.,7,9,28,14,0
+weather_app-reclaim-city,A town or ZIP can replace GPS access. Weather.gov remains a US-specific alternative.,7,7,34,16,0
+phone_carrier-fortify-lock,Other carriers now get separate PIN and transfer-lock requests. Each mobile line needs protection.,20,20,39,18,0
+phone_carrier-reclaim-ads,AT&T Personalized Plus must be disabled before Personalized. Check both switches separately.,16,16,35,14,0
+fitness-audit-data-sharing,Garmin Connect now uses tap-sized privacy navigation. Tracker permissions remain platform specific.,8,8,37,16,0
+fitness-limit-sharing,Export Fitbit data before limiting connections. Google Takeout should include only the intended tracker data.,11,11,34,13,0
+fitness-export-data,Fitbit export now distinguishes starting an archive from downloading it. Store it securely away from the tracker account.,7,7,37,16,0
+health-apps-period-tracker-audit,Flo Anonymous Mode and processing preferences are separate checks. Review each period app’s policy.,7,7,35,14,0
+health-apps-mental-health-audit,Search the app name with FTC and data breach separately. Preserve needed records before account deletion.,7,7,34,12,0
+health-apps-delete-breached,MyFitnessPal account deletion differs from uninstalling. A leak search needs only an email address.,9,9,30,13,0
+genetic-delete-23andme,The 23andMe request retains the legally required records warning. Sample storage and email confirmation are separate.,9,9,31,13,0
+genetic-opt-out-research,"Research consent, DNA sharing and GEDmatch matching differ. Each provider has its own privacy choice.",7,7,34,13,0
+genetic-familial-exposure,A family member’s DNA may identify relatives. Previously identified connections can outlast deletion.,4,4,30,16,0
+telehealth-therapy-app-audit,List pharmacy and telehealth apps without typing prescription details into a public search.,3,3,35,16,0
+telehealth-prescription-data,GoodRx sign-in and privacy choices are separate. Repeat with each pharmacy app actually used.,5,5,31,16,0
+health-insurance-wellness-programs,Read the wellness program’s policy before deciding whether to disconnect a personal tracker.,5,5,36,16,0
+health-insurance-data-permissions,Health Connect and iPhone Health use different paths. Review each app’s access before removing it.,6,5,36,15,0
+photo_metadata-recon-check,The phone photo map is sufficient. Windows and Mac file properties no longer require a computer.,4,7,29,13,0
+photo_metadata-fortify-strip,Camera location permissions protect future photos. Existing photos need separate sharing precautions.,7,5,28,12,0
+photo_metadata-reclaim-location-history,The iPhone map uses Places or Pinned Collections. Google Photos partner sharing is a separate check.,5,4,31,12,0
+loyalty_programs-recon-audit,Check the last use and value of each rewards program before deciding whether to keep it.,6,6,29,14,0
+loyalty_programs-fortify-optout,CVS marketing choices now have their own prompt. Other retailers may label the option Your Privacy Choices.,10,10,30,11,0
+loyalty_programs-reclaim-delete,"Redeem points before any deletion request, including requests sent to a privacy contact.",7,7,29,14,0
+payment_trail-recon-plaid,Plaid sign-in is separate from reviewing linked apps. Disconnecting access and requesting data are distinct.,4,4,37,17,0
+payment_trail-fortify-bnpl,Check and settle outstanding balances through the official provider before closing pay-later accounts.,10,10,36,17,0
+payment_trail-reclaim-card-sharing,"Capital One, Amex and Bank of America now explicitly ask for limits on marketing sharing.",10,10,34,12,0
+browser_fingerprint-recon-test,EFF’s browser test uses tap language. A private tab comparison is optional.,5,5,31,11,0
+browser_fingerprint-fortify-harden,Firefox mobile uses tracking protection instead of advanced desktop flags. The extension is Android-specific.,5,6,32,11,0
+browser_fingerprint-reclaim-dns,"Phone DNS is sufficient. Mac and Windows steps can be skipped, and browser settings are conditional.",2,6,37,14,0
+who_is_after_you-recon-threat-model,"Use a protected note before listing sensitive projects. Score capability, budget, legal power and duration separately.",14,14,34,17,0
+who_is_after_you-fortify-identities,Separate mobile browser apps can reduce shared state without guaranteeing anonymity. Protect the identity list before creating it.,23,23,33,16,0
+who_is_after_you-reclaim-checkup,Write down an early warning sign securely and schedule the risk and shared-detail reviews separately.,8,8,32,17,0
+who_is_after_you-fortify-assets,Start with one person instead of asking for a complete risk inventory. Use initials rather than saving names.,10,10,30,13,0
+who_is_after_you-fortify-split,Separating identities can require dedicated hardware. The opening names that cost before setup.,13,13,33,18,0
+who_is_after_you-reclaim-tier-drill,"Risk ratings work as a discussion. Compare one disagreement at a time, or revisit alone tomorrow.",15,15,34,19,0
+quiet_lines-recon-what-leaks,The recording check points iPhone users to Voice Memos in iCloud. Most of this exercise is a privacy review.,17,17,35,20,0
+quiet_lines-fortify-signal,Signal now covers number visibility as well as locking the screen. Start in the profile menu.,17,17,32,17,0
+quiet_lines-reclaim-habits,Compare the safety numbers with the other person before marking the chat verified.,13,13,34,19,0
+quiet_lines-fortify-work-inbox,This inbox requires a physical key and separate recovery arrangements. Warn before creating the account.,16,16,32,17,0
+quiet_lines-reclaim-aliases,Mobile email apps may lack export. Wait for safe storage and verify the archive before any deletion.,10,10,31,15,0
+quiet_lines-fortify-recordings,Check consent first. Verify an encrypted recording plays before removing the source copy.,9,9,34,19,0
+quiet_lines-fortify-state,A separate phone and number are required. Stop before reusing an everyday phone.,11,11,32,16,0
+the_meet-recon-what-you-carry,Check one calendar at a time. The bag and expense review takes place offline.,9,9,35,19,0
+the_meet-fortify-plan,Plan first. The highest risk option precludes carrying a live phone guide.,22,22,33,18,0
+the_meet-reclaim-meet-day,Rehearse before departure. The guide cannot keep playing after shutdown.,14,14,35,20,0
+the_meet-reclaim-tabletop,The practice needs a friend and a die. The first card assigns roles separately.,12,12,33,18,0
+the_meet-fortify-dead-drop,Opening transferred files requires separate equipment. No personal phone should be used to inspect them.,19,19,34,19,0
+the_meet-reclaim-drop-day,Read in advance because the physical handoff takes place without the phone.,11,11,34,19,0
+the_meet-reclaim-scout-drill,This is a partner walk on paper. Agree on the return time separately.,13,13,34,19,0
+the_meet-fortify-onionshare,Receiving files requires a separate computer. Make this clear before installing anything.,23,23,42,20,0
+the_meet-reclaim-securedrop-test,Use only an approved testing destination. A live tip line should not receive unsolicited tests.,11,11,34,18,0
+the_meet-fortify-leaked-files,The first instruction warns against opening unknown files here. The remaining workflow needs expert equipment.,25,25,33,18,0
+the_crossing-recon-device-list,Device inventory can be planned on a phone. Include wearables even when there is no laptop.,12,12,34,19,0
+the_crossing-fortify-travel-device,A reset risks losing the only copy. The opening requires spare hardware and a backup check.,19,19,35,20,0
+the_crossing-reclaim-desk-drill,Rehearse truthful answers before travel. Seek local advice for actual border decisions.,21,21,34,19,0
+the_crossing-recon-unlock-law,Replace an unspecified legal annex with advice for the destination and stops.,12,12,35,20,0
+the_crossing-fortify-transit,Start by locking the phone to see what a stranger sees. Bag checks are separate.,16,16,35,20,0
+the_crossing-reclaim-return-home,Leave the travel device off. Read instructions and check accounts on a separate trusted device.,23,23,35,20,0
+hostile_ground-recon-vpn,Identify the VPN provider first. The audit check is a browser search for an independent review.,10,10,34,18,0
+hostile_ground-fortify-protest-kit,The phone can guide packing but a paper map and physical supplies are required.,19,19,34,19,0
+hostile_ground-reclaim-hostile-wifi,A single phone can use mobile data directly without tethering a laptop.,13,13,31,16,0
+hostile_ground-reclaim-tor,No official iPhone Tor Browser. The opening flags this before asking for setup.,11,11,35,20,0
+hostile_ground-fortify-protest-phone,Confirm the passcode works before disabling face or fingerprint unlock.,11,11,35,20,0
+hostile_ground-reclaim-protest-moments,Use a practice script in advance. Local law and circumstances can change what is appropriate.,17,17,32,17,0
+lockdown-recon-device-record,Start with one phone. Support may need to confirm the encryption status.,12,12,34,19,0
+lockdown-fortify-hardware-keys,Two compatible physical keys are required. Test both before removing other access.,14,14,34,19,0
+lockdown-reclaim-doxx-drill,Practice capturing a dated screenshot. Separate emergency preparation from a live response.,14,14,35,20,0
+lockdown-fortify-doxx-scrub,Website ownership is conditional. The user can ask the domain provider to protect contact details.,10,10,34,19,0
+lockdown-fortify-device-baseline,A backup test should never require erasing the only working phone.,11,11,34,17,0
+lockdown-reclaim-account-checkup,Start with signed-in devices on one account. Review each alert separately.,12,12,33,18,0
+lockdown-recon-platform-map,The research can start in a browser. Wait for secure storage before downloading personal archives.,8,8,36,18,0
+lockdown-fortify-platform-plan,Court notices require legal help. Stop changes and preserve records.,15,15,33,18,0
+lockdown-recon-social-graph,Use a stranger’s view of the public profile. Work through one network at a time.,9,9,34,14,0
+lockdown-fortify-social-graph,"Check friends, followers and following separately. Identity separation may need dedicated devices.",13,13,34,19,0
+the_door-recon-ready,Start with phone encryption. Laptop checks are conditional.,10,10,35,18,0
+the_door-fortify-kit,Emergency numbers belong on paper too. An eSIM has no physical card to eject.,13,13,39,20,0
+the_door-reclaim-script,The phone cannot read aloud while powered off. Rehearse from paper before an emergency.,25,25,35,20,0
+the_door-reclaim-warrant,Use a sample document and a local lawyer for practice. Begin with the signature.,16,16,34,19,0
+the_door-reclaim-household,This is a household rehearsal. Start with another person at home.,9,9,30,15,0
+the_door-reclaim-seizure,Review before switching off. A physical SIM tray is optional and should never be forced.,10,10,34,18,0
+the_door-reclaim-after-seizure,The seized phone is unavailable or unsafe. Begin on a trusted replacement.,30,30,33,18,0
+burn_protocol-recon-exposure,Name one helper first. A second helper is a fallback.,8,8,35,20,0
+burn_protocol-fortify-trigger,The schedule and escalation plan require a trusted person and an offline copy.,23,23,35,20,0
+burn_protocol-reclaim-first-hour,Record the time and warning on paper. Use a separate device in a real incident.,16,16,34,19,0
+burn_protocol-fortify-compelled,Automatic erase carries a data loss risk. Defer to specialist support and spare equipment.,17,17,36,20,0
+burn_protocol-reclaim-clean-up,Preserve evidence first. Do not change passwords on a potentially compromised phone.,20,20,34,19,0
+burn_protocol-reclaim-after-hour,A trusted separate device is needed if spyware is suspected. Coordinate notices with professionals.,18,18,33,18,0
+burn_protocol-reclaim-burn-day,The team rehearsal uses test accounts. No real contacts should be alerted for a drill.,13,13,33,18,0
+burn_protocol-fortify-source-start,Start with public work history before saving sensitive contact details.,19,19,35,20,0
+burn_protocol-reclaim-source-habits,Agree one contact method. This routine needs cooperation from the other person.,10,10,33,18,0
+burn_protocol-fortify-source-end,Review retention with the source and a lawyer before deleting any work.,16,16,33,18,0
+burn_protocol-reclaim-source-drill,This is a three-session group exercise. Use a fictional story and participants.,14,14,34,19,0
+the_crew-recon-weakest-link,A teammate checks their own passcode privately. The reviewer never needs to see it.,13,13,35,20,0
+the_crew-fortify-rules,Assign one type of information to its intended readers at a time.,12,12,29,14,0
+the_crew-reclaim-surfaces,Closing documents and hiding message previews are separate from starting the call.,7,7,33,18,0
+the_crew-fortify-paper-trail,Mobile file views can hide author details. Ask the editor for a desktop check if needed.,9,9,33,18,0
+the_crew-fortify-raid-plan,Inventory office computers separately from paper and shared storage. Legal planning needs the team.,13,13,34,19,0
+the_crew-fortify-state-tier,Dedicated equipment and counsel are required. Personal phones are unsuitable for the shared repository.,11,11,33,18,0
+the_crew-reclaim-hold-the-line,Ask for identifying details in pairs. Request a written demand separately.,15,15,35,20,0
+the_crew-reclaim-brinkmanship,The exercise requires multiple players and a die. Choose a leader first.,15,15,32,17,0
+the_crew-reclaim-long-game,Begin with one working relationship. Keep sensitive details out of any written record.,10,10,35,20,0
+the_crew-fortify-fallback,Start by agreeing a meeting place with one person. Practice before a communications failure.,21,21,35,20,0
+the_crew-reclaim-fieldwork,Read before turning off phones. Bring paper and a partner for the walk.,13,13,32,17,0
+osint-sieve-photo-intel,Use a public photo only. Check Info or Details locally instead of uploading private location data.,10,10,35,18,0
+osint-sieve-behavioral,Review posting times and restaurant visits separately to spot patterns in a daily routine.,9,9,32,18,0
+osint-sieve-social-graph,Start with the friends list from a stranger’s perspective. Other people control their own tagged posts.,8,8,32,19,0
+osint-sieve-cross-platform,"On mobile, choose a public profile image using the camera icon. A breach search only needs email.",7,7,35,16,0
+osint-sieve-breadcrumbs,Inspect screenshots locally for Wi-Fi names without opening a third-party lookup.,13,13,33,20,0
+password_manager-recon-report,iPhone starts in Passwords. Android uses Password Checkup with a Chrome menu instead of an internal browser URL.,5,6,45,18,0
+password_manager-fortify-burst,Reuse the phone password report. Work on one flagged login at a time.,11,12,46,18,0
+gmail-fortify-2fa-upgrade,Gmail can use a passkey on this phone. Skip the authenticator instructions once it works.,11,11,36,14,0
+outlook-fortify-2fa-upgrade,Outlook uses Microsoft’s sign-in methods. A manual setup key avoids scanning this screen.,11,11,36,14,0
+icloud-fortify-2fa-upgrade,iCloud requires two physical keys and an iPhone for the illustrated route.,6,6,30,14,0
+yahoo-fortify-2fa-upgrade,Yahoo methods vary by account. Use a manual key only when offered.,11,11,36,14,0
+protonmail-fortify-2fa-upgrade,Proton starts in Account and password. The authenticator instructions explain app switching.,11,11,36,14,0
+apple_id-fortify-2fa-upgrade,Apple security keys require compatible equipment. Keep trusted devices signed in.,6,6,30,12,0
+google-fortify-2fa-upgrade,Google’s passkey path uses the phone lock. Test it before removing text sign-in.,11,11,36,14,0
+microsoft-fortify-2fa-upgrade,Check which methods Microsoft offers first. Keep an existing signed-in session for recovery.,11,11,36,14,0
+facebook-fortify-2fa-upgrade,Choose the Facebook account in Accounts Center before choosing the verification method.,11,11,36,14,0
+primary_bank-fortify-2fa-upgrade,Start in the bank’s own app. Available methods depend on the bank.,11,11,52,14,0
+gmail-fortify-2fa-backup,Gmail backup codes can be copied to paper without a printer or spare device.,6,6,35,13,0
+google-fortify-2fa-backup,Google backup codes must remain accessible if the phone is lost.,6,6,35,13,0
+outlook-fortify-2fa-backup,Look for Microsoft recovery codes under Advanced security options for Outlook.,6,6,35,13,0
+microsoft-fortify-2fa-backup,A second device is optional for the recovery code check. Keep the paper separate.,6,6,35,13,0
+apple_id-fortify-2fa-backup,Apple Account recovery uses a trusted contact on iPhone. Wait for acceptance before reporting success.,6,6,31,13,0
+icloud-fortify-2fa-backup,iCloud uses the same iPhone recovery contact as the Apple Account. No new recovery key required.,6,6,31,13,0
+protonmail-fortify-2fa-backup,Check Proton’s two-factor recovery codes. Only record codes the service offers.,6,6,35,13,0
+yahoo-fortify-2fa-backup,Yahoo may rely on a recovery email. Verify access without the current phone.,6,6,35,13,0
+primary_bank-fortify-2fa-backup,Bank recovery options differ. Use the official app and save codes only if offered.,6,6,52,13,0

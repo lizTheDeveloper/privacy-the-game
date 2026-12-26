@@ -7,12 +7,12 @@ before,opened,611,59,84,192,160,2,476
 before,report,445,65,86,132,0,0,0
 before,setup,91,55,59,59,0,31,0
 before,step,4841,43,82,206,160,5,1132
-after,all,8503,26,35,56,20,0,0
+after,all,8792,26.0,35,58,20,0,0
 after,answer,119,27,32,40,0,0,0
-after,briefing,388,24.0,29,33,16,0,0
+after,briefing,388,24.0,30,36,16,0,0
 after,checklist,15,27,34,34,0,0,0
 after,finish,384,19.0,21,22,8,0,0
-after,opened,611,26,33,43,20,0,0
+after,opened,600,26.0,31,43,20,0,0
 after,report,445,27,35,40,0,0,0
-after,setup,91,26,31,31,0,0,0
-after,step,6450,27.0,36,56,20,0,0
+after,setup,95,26,31,31,0,0,0
+after,step,6746,26.0,36,58,20,0,0

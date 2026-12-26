@@ -92,9 +92,9 @@ function questionLabel(label) {
 // Share the same short labels between the card and its recording. Account
 // lists depend on this player's settings and never enter the voice catalogue.
 function cardCopy(mission, q, state, recheck) {
-  const label = shortQuestionLabel(mission, q) || reportLabel(q);
+  const label = shortQuestionLabel(mission, q) || reportLabel(q, mission.id);
   const options = questionOptions(q, state).filter(o => !recheck || !isSkipOption(o))
-    .map(o => ({ ...o, text: reportChoice(o.text) }));
+    .map(o => ({ ...o, text: reportChoice(o.text, mission.id, o.value) }));
   const lines = q.multi ? [label, REPORT_PROMPTS.accounts] : [label, ...options.map(o => o.text)];
   return { label, options, lines };
 }

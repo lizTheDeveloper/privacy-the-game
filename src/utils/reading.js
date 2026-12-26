@@ -1,3 +1,6 @@
+import { forPhone } from './phone.js';
+import { PHONE_LEADS } from '../data/phone-leads.js';
+import { phoneStepsFor } from '../data/phone-routes.js';
 // Reading levels, device filtering and step-by-step progress for a mission.
 //
 // Liz (2026-11-13): most Americans read at literacy Level 2 or 3 and multi-step tasks lose a
@@ -88,8 +91,7 @@ export function plainWords(text) {
 // The one plain line under a mission's name in Simple mode (data/mission-simple.js, else
 // data/mission-leads.js); '' for a mission with neither (an account the player added).
 export function simpleLead(mission) {
-  if (mission?.id === 'quiet_lines-reclaim-habits') return 'Make your Signal calls safer.';
-  if (mission?.id === 'password_manager-fortify-burst') return 'Let’s fix one password at a time.';
+  if (PHONE_LEADS[mission?.id]) return PHONE_LEADS[mission.id];
   return mission.simple?.lead || mission.lead || '';
 }
 
@@ -198,10 +200,18 @@ import { stepKey } from './step-key.js';
 // The steps this player sees, in order: the Simplest ones where the mission has them, minus
 // steps for devices the player said they don't have.
 export function visibleSteps(mission, state, level = readLevel(state)) {
-  const all = level === 'simplest' && mission.simple?.steps?.length ? mission.simple.steps : missionSteps(mission, state) || [];
+  // A saved phone + computer pairing can outlive the user's computer.
+  const simple = level === 'simplest';
+  const phoneOnly = simple && gearChoice(state, 'computer') === 'none';
+  const profile = phoneOnly ? { ...state, passwordPlaces: [] } : state;
+  const original = simple && mission.simple?.steps?.length ? mission.simple.steps : missionSteps(mission, profile) || [];
+  const phone = gearChoice(state, 'phone');
+  const all = simple ? phoneStepsFor(mission, original, phone).map(st => forPhone(st, phone)) : original;
+  const hasOtherSteps = phoneOnly && mission.id !== 'device_security-fortify-computer' && all.some(step => gearTag(step)?.group !== 'computer');
   const asked = Object.fromEntries(gearQuestions(all).map((q) => [q.group, q.options]));
   return all.filter((st) => {
     const tag = gearTag(st);
+    if (hasOtherSteps && tag?.group === 'computer') return false;
     if (!tag || !asked[tag.group]) return true;
     const choice = gearChoice(state, tag.group);
     // A remembered answer this mission has no steps for (an Apple Watch, here only Fitbit and

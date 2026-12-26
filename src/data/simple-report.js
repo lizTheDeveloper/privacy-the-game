@@ -91,12 +91,30 @@ const choices = new Map([
   ['Saved my recovery codes (no second device yet)', 'Recovery codes only'],
 ]);
 
-export function reportLabel(q) {
+// Shared report templates sometimes refer to a different task. Keep saved values stable.
+const specific = {
+  'cashapp-fortify-password': ['Did you secure your Cash App PIN?', { 'reset-password': 'Yes, new PIN', 'already-strong': 'Already secure' }],
+  'irs-reclaim-verify': ['Did you check your IRS records?', { tightened: 'Yes', 'already-tight': 'Already checked' }],
+  'ai_meta-optout': ['Did you review what Meta can see?', { 'opted-out': 'Yes' }],
+  'ai_reddit-optout': ['Did you review your Reddit privacy settings?', { 'opted-out': 'Yes' }],
+  'ai_apple-optout': ['Did you check Siri sharing?', { 'opted-out': 'Yes' }],
+};
+
+function specificReport(id) {
+  if (/^car_.*-reclaim-delete$/.test(id)) return ['Did you ask to delete your data?', { 'opted-out': 'Yes', partial: 'Partly done' }];
+  if (/^(apple_id|icloud)-fortify-2fa-backup$/.test(id)) return ['Did your recovery contact accept?', { 'added-backup': 'Yes', 'codes-saved': 'I already saved recovery codes', later: 'Not yet' }];
+  return specific[id];
+}
+
+export function reportLabel(q, id) {
+  if (specificReport(id)) return specificReport(id)[0];
   if (q.id === 'pw_status') return 'What did your password manager report?';
   return labels.get(q.label) || q.label;
 }
 
-export function reportChoice(text) {
+export function reportChoice(text, id, value) {
+  const local = specificReport(id)?.[1][value];
+  if (local) return local;
   if (/^Yes — it’s my .+ address$/.test(text)) return 'Yes';
   if (/^Couldn['’]t check right now$/.test(text)) return 'Couldn’t check';
   if (/^I(?:['’]ll| will) come back to this$/.test(text)) return 'Later';

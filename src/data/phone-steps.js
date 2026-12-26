@@ -12,8 +12,9 @@ export const PHONE_STEPS = {
     "Follow one check at a time."
   ],
   "Open Accounts Center (Facebook → Settings & privacy → Settings → Accounts Center)": [
-    "In Facebook, open Settings & privacy.",
-    "Tap Settings, then Accounts Center."
+    "Open Facebook. Tap Menu.",
+    "Tap Settings & privacy, then Settings.",
+    "Open Accounts Center."
   ],
   "Look at who is signed in. Coinbase: the account activity page lists Active sessions and Confirmed devices. Kraken: your name → Security → Overview → Active sessions. Other exchanges: look in the security settings.": [
     "Check who’s signed in. Use your exchange’s steps.",
@@ -38,14 +39,14 @@ export const PHONE_STEPS = {
     "Use the official state link there. It usually ends in .gov."
   ],
   "Open the Instagram app → ☰ → Settings and privacy → Accounts Center → Password and security": [
-    "Open Instagram. Tap ☰.",
-    "Tap Settings and privacy, then Accounts Center.",
+    "Open Instagram. Tap your profile.",
+    "Tap ☰. Open Accounts Center.",
     "Tap Password and security."
   ],
   "Open Instagram → ☰ → Settings and privacy → \"Account privacy\" -- set to Private if you want only followers to see your posts": [
-    "Open Instagram. Tap ☰.",
-    "Tap Settings and privacy, then Account privacy.",
-    "Want only followers to see posts? Choose Private."
+    "Open Instagram. Tap your profile.",
+    "Tap ☰. Find Account privacy.",
+    "For followers only, choose Private."
   ],
   "Open X → Settings and privacy → Security and account access → Apps and sessions → Connected apps": [
     "Open X. Tap Settings and privacy.",
@@ -65,12 +66,13 @@ export const PHONE_STEPS = {
     "Tap Ads personalization. Turn off Personalized ads."
   ],
   "Open WhatsApp → Settings → Account → Two-Step Verification": [
-    "Open WhatsApp. Tap Settings.",
-    "Tap Account, then Two-Step Verification."
+    "Open WhatsApp. On Android, tap ⋮.",
+    "Tap Settings, then Account.",
+    "Tap Two-step verification."
   ],
   "Open Signal → tap your profile icon → Settings → Account": [
     "Open Signal. Tap your profile picture.",
-    "Tap Settings, then Account."
+    "Open Account in Settings."
   ],
   "Open Telegram → Settings → Privacy and Security → Two-Step Verification": [
     "Open Telegram. Tap Settings.",
@@ -83,8 +85,9 @@ export const PHONE_STEPS = {
     "For a Slack-built app, tap the pencil, then Remove."
   ],
   "For each sensitive file (ID scans, tax returns, contracts): right-click → Share → General access → Restricted": [
-    "For each sensitive file, right-click it. Choose Share.",
-    "Under General access, choose Restricted."
+    "Beside a sensitive file, tap the three dots, then Manage access.",
+    "Tap General access. Choose Restricted.",
+    "If Save appears, tap it."
   ],
   "Go to Settings → \"Developer settings\" → \"Personal access tokens\" → revoke any old tokens with broad scopes": [
     "Open Settings, then Developer settings.",
@@ -103,12 +106,13 @@ export const PHONE_STEPS = {
   "Export your data now — it takes time to generate: Settings → Accounts Center → Your information and permissions → Export your information": [
     "Open Settings, then Accounts Center.",
     "Tap Your information and permissions, then Export your information.",
-    "The export can take time."
+    "Request your copy. When it’s ready, save it somewhere private."
   ],
   "Export your data: Settings & privacy → Settings → Accounts Center → Your information and permissions → Export your information": [
     "Open Settings & privacy, then Settings.",
-    "Open Accounts Center, then Your information and permissions.",
-    "Tap Export your information."
+    "Tap Accounts Center, then Your information and permissions.",
+    "Tap Export your information. Request your copy.",
+    "When it’s ready, save it somewhere private."
   ],
   "Check what the Temu app can reach. iPhone: Settings → Apps → Temu (on older iOS, scroll down Settings to Temu). Android: Settings → Apps → Temu → Permissions. Switch off anything a shop doesn’t need: contacts, precise location, microphone, full photo access.": [
     "Open Settings. Tap Apps.",
@@ -212,24 +216,25 @@ export const PHONE_STEPS = {
     "On Android, tap Ads, then Delete advertising ID."
   ],
   "Log out of ALL real accounts -- email, social media, banking, everything. On iPhone: Settings → [Your Name] → scroll down to see signed-in apps. On Android: Settings → Accounts.": [
-    "Sign out of personal accounts, including email, social apps and banking.",
+    "Sign out of personal accounts one app at a time.",
     "On iPhone, open Settings. Tap your name to check devices.",
     "On Android, open Settings, then Accounts."
   ],
   "Clear browser: Safari → Settings → Clear History and Website Data. Chrome → Settings → Privacy → Clear browsing data (all time, everything). Make sure saved passwords are cleared too.": [
-    "Before clearing data, make sure you can sign back in.",
-    "In Safari settings, choose Clear History and Website Data.",
-    "In Chrome, open Settings, then Privacy.",
-    "In Chrome, choose Clear browsing data, then All time.",
-    "Check what will be erased, including synced passwords, before confirming."
+    "Check backup access first. Clearing synced data can affect other devices.",
+    "On iPhone, find Safari in Settings. Choose Clear History and Website Data.",
+    "In Chrome, open its menu. Choose Delete browsing data.",
+    "Check what will be removed, including any synced passwords.",
+    "Clear local browsing data only when safe."
   ],
   "Take in the supply chain: public records → brokers → aggregators → banks, insurers, landlords, law enforcement": [
     "Public records reach data brokers. Other companies combine those records.",
     "Banks, insurers, landlords and law enforcement may use them."
   ],
   "Alexa app → More → Alexa Privacy → Review Voice History": [
-    "Open the Alexa app. Tap More.",
-    "Tap Alexa Privacy, then Review Voice History."
+    "Open Alexa. Tap More.",
+    "Tap Alexa Privacy, then Review Voice History.",
+    "Play a recording to hear what Alexa saved."
   ],
   "Alexa app → More → Alexa Privacy → Manage Your Alexa Data": [
     "Open the Alexa app. Tap More.",
@@ -253,7 +258,7 @@ export const PHONE_STEPS = {
     "Choose General, then System.",
     "Open Additional Settings, then LivePlus.",
     "Turn off LivePlus.",
-    "Return to Settings. Choose General.",
+    "Return to All Settings. Choose General.",
     "Select System, then User Agreements.",
     "Uncheck Viewing Information. On 2022 or newer TVs, also uncheck Who.Where.What?"
   ],
@@ -329,10 +334,9 @@ export const PHONE_STEPS = {
     "On iPhone, install Cloudflare’s 1.1.1.1 app for encrypted lookups."
   ],
   "Encrypted, browser: Firefox: Settings > Privacy & Security > DNS over HTTPS > Increased or Max Protection. Chrome: Settings > Privacy and security > Security > Use secure DNS": [
-    "In Firefox, open Settings, then Privacy & Security.",
-    "For DNS over HTTPS, choose Increased or Max Protection.",
-    "In Chrome, open Settings, then Privacy and security.",
-    "In Chrome, select Security. Turn on Use secure DNS."
+    "On Android Chrome, open Settings, then Privacy and security.",
+    "If offered, open Use secure DNS. Turn it on.",
+    "If your browser lacks encrypted DNS, use the phone setting instead."
   ],
   "Plain, whole network: in your router settings, change the DNS servers to Quad9 (9.9.9.9, 149.112.112.112) or Cloudflare (1.1.1.1, 1.0.0.1). This changes who answers, not who can see: the lookups still travel unencrypted, so your ISP can still read them": [
     "This changes who answers. Your provider can still read these lookups.",
@@ -387,7 +391,8 @@ export const PHONE_STEPS = {
   ],
   "AT&T: sign in at att.com/privacychoices and opt out of Personalized and Personalized Plus (opting in to Plus cancels an earlier Personalized opt-out, so check both), plus any sharing or selling of your information": [
     "Sign in at att.com/privacychoices.",
-    "Opt out of Personalized Plus, then Personalized. Check both.",
+    "Opt out of Personalized Plus, then Personalized.",
+    "Check both are off. Plus can cancel an earlier opt-out.",
     "Opt out of sharing or selling your information."
   ],
   "Fitbit: open the Fitbit app → your profile → Manage connected apps → revoke any you don’t use": [
@@ -434,8 +439,8 @@ export const PHONE_STEPS = {
     "On Android, use a trusted tool to remove location details before sharing."
   ],
   "Firefox: Settings > Privacy & Security > Enhanced Tracking Protection > select 'Strict'. This blocks known fingerprinting scripts and cross-site cookies.": [
-    "In Firefox, open Settings, then Privacy & Security.",
-    "Under Enhanced Tracking Protection, choose Strict."
+    "On Firefox for Android, open Settings. Find Enhanced Tracking Protection.",
+    "Choose Strict if available. Some sites may work differently."
   ],
   "iPhone: install Cloudflare’s 1.1.1.1 app, which encrypts lookups on Wi-Fi and cellular. Typing Quad9’s 9.9.9.9 and 149.112.112.112 (or Cloudflare’s 1.1.1.1 and 1.0.0.1) into Settings > Wi-Fi > (i) > Configure DNS changes who answers, not who can see: those lookups stay unencrypted": [
     "On iPhone, install Cloudflare’s 1.1.1.1 app for encrypted lookups.",
@@ -447,25 +452,15 @@ export const PHONE_STEPS = {
     "Use dns.quad9.net for Quad9 or one.one.one.one for Cloudflare."
   ],
   "Mac: the 1.1.1.1 app (Cloudflare WARP) encrypts lookups for the whole Mac. Adding 9.9.9.9 and 149.112.112.112 (Quad9) or 1.1.1.1 and 1.0.0.1 (Cloudflare) under System Settings > Network > Details > DNS changes who answers, not who can see.": [
-    "On Mac, Cloudflare’s 1.1.1.1 app encrypts lookups.",
-    "Changing only DNS addresses leaves lookups unencrypted."
+    "Phone only? Use the phone instructions above. Mac DNS addresses alone won’t encrypt lookups."
   ],
   "Windows 11: Settings > Network & Internet > your connection > DNS server assignment > Manual > enter 9.9.9.9 (Preferred) and 149.112.112.112 (Alternate) for Quad9, or 1.1.1.1 and 1.0.0.1 for Cloudflare, and set DNS over HTTPS to On. Without that setting (and on Windows 10) it's a plain change of who answers, not who can see.": [
-    "On Windows 11, open Settings, then Network & Internet.",
-    "Select your connection, then DNS server assignment.",
-    "Choose Manual. Use one pair below.",
-    "For Quad9, enter 9.9.9.9 as preferred and 149.112.112.112 as alternate.",
-    "For Cloudflare, enter 1.1.1.1 as preferred and 1.0.0.1 as alternate.",
-    "Turn on DNS over HTTPS. Otherwise lookups stay unencrypted.",
-    "On Windows 10, this setting alone won’t encrypt lookups."
+    "Phone only? Skip Windows settings. DNS addresses alone don’t encrypt lookups."
   ],
   "Firefox: Settings > Privacy & Security > scroll to bottom > DNS over HTTPS > select 'Max Protection', choose Custom and enter https://dns.quad9.net/dns-query for Quad9 (or pick Cloudflare from the list). Chrome: Settings > Privacy and security > Security > Use secure DNS.": [
-    "In Firefox, open Settings, then Privacy & Security.",
-    "Under DNS over HTTPS, choose Max Protection.",
-    "In Firefox, select Cloudflare or choose Custom for Quad9.",
-    "For Quad9 in Firefox, enter https://dns.quad9.net/dns-query.",
-    "In Chrome, open Settings, then Privacy and security.",
-    "In Chrome, select Security. Turn on Use secure DNS."
+    "On Android Chrome, open Settings. Choose Privacy and security.",
+    "If available, open Use secure DNS. Turn it on.",
+    "Other mobile browser? Keep your phone’s encrypted DNS enabled."
   ],
   "Agree the order to try channels after the main one fails, like Signal → Wire → an agreed paper-mail address → physical drop.": [
     "Agree on which backup channel to try first.",
@@ -509,11 +504,11 @@ export const PHONE_STEPS = {
   ],
   "For any loyalty program not listed: look for a link called \"Do Not Sell or Share My Personal Information\", \"Your Privacy Choices\" or \"Your California Privacy Choices\" (California's rules allow any of those labels).": [
     "Look for “Your Privacy Choices” or “Your California Privacy Choices”.",
-    "It may say “Do Not Sell or Share My Personal Information”."
+    "If offered, choose “Do Not Sell or Share My Personal Information”."
   ],
   "If there's no obvious delete option: search '[company name] delete my account' and open only a result on the company's own domain (skip ads and sponsored results), or send a deletion request to the privacy contact listed in their privacy policy.": [
-    "No delete option? Find the company’s own privacy policy. Avoid sponsored links.",
-    "Use the privacy contact there to request deletion."
+    "Missing the button? Find the company’s own privacy policy. Avoid sponsored links.",
+    "Find the privacy contact. Wait until you’ve used your points before requesting deletion."
   ],
   "For any card not listed: search '[your card issuer] privacy opt out' and open only a result on your issuer's own domain (skip ads and sponsored results), or call the number on the back of your card and ask for their privacy department.": [
     "For other cards, call the number on the back.",
@@ -534,7 +529,9 @@ export const PHONE_STEPS = {
     "Check location history. Clear any history you no longer want."
   ],
   "Review \"Sign in with Apple\" — revoke access for apps you no longer use": [
-    "Open Sign in with Apple. Remove access for unused apps."
+    "Open Sign in with Apple.",
+    "Before removing unused apps, make sure you have another way to sign in.",
+    "Remove access for apps you no longer use."
   ],
   "Also open Google’s own “Password Checkup”. Sign in if it asks. It shows which of your saved passwords got out, so you can change them.": [
     "Open Google Password Checkup. Sign in if needed.",
@@ -552,8 +549,7 @@ export const PHONE_STEPS = {
     "Next to 2-step verification, choose Set up."
   ],
   "In Venmo’s privacy settings, set who can see your payments to Private, and check your friends list": [
-    "In Venmo privacy settings, set payments to Private.",
-    "Check your friends list."
+    "In Venmo privacy settings, set payments to Private."
   ],
   "Go to API Keys -- revoke any you didn't create or no longer use": [
     "Open API Keys. Check which ones you created.",
@@ -612,12 +608,17 @@ export const PHONE_STEPS = {
     "Sign out any sessions you don’t recognize."
   ],
   "Choose \"Authentication app.\" Scan the QR code with your authenticator app. Enter the 6-digit code to confirm": [
-    "Choose Authentication app. Scan the code with your authenticator.",
-    "Enter the six-digit code to confirm."
+    "Choose Authentication app.",
+    "On one phone, choose a setup key if offered. Keep it private.",
+    "In your authenticator app, add an account using that key.",
+    "Only see a QR code? Scan it from another screen or finish later.",
+    "Return to X. Enter the six-digit code from your authenticator."
   ],
   "Open your authenticator app, scan the QR code, enter the 6-digit code to confirm": [
-    "Open your authenticator app. Scan the QR code.",
-    "Enter the six-digit code to confirm."
+    "On one phone, choose a setup key if offered. Keep it private.",
+    "In your authenticator app, add an account using that key.",
+    "Only see a QR code? Scan it from another screen or finish later.",
+    "Return to TikTok. Enter the six-digit code from your authenticator."
   ],
   "Tap Turn on, choose a 6-digit PIN and enter it twice": [
     "Tap Turn on. Choose a six-digit PIN.",
@@ -638,8 +639,8 @@ export const PHONE_STEPS = {
     "Paste it into the new password box."
   ],
   "IMPORTANT: Click \"Download Backup Codes\" and save them in your password manager. Losing these + your authenticator = permanent lockout": [
-    "Losing your codes and authenticator could lock you out permanently.",
-    "Choose Download Backup Codes. Save them in your password manager."
+    "Losing both your backup codes and your authenticator could lock you out permanently.",
+    "Tap Download Backup Codes. Save them in your password manager."
   ],
   "If direct password: go to your-workspace.slack.com/account/settings and change your password -- generate a random 20+ character password in your password manager": [
     "Use a Slack password? Open your workspace’s account settings.",
@@ -670,16 +671,20 @@ export const PHONE_STEPS = {
     "Save the password. Paste it into the new password box."
   ],
   "Choose an authenticator app if offered, scan the QR code, and enter the code to confirm": [
-    "Choose an authenticator app if offered. Scan the QR code.",
-    "Enter the code to confirm."
+    "Choose an authenticator app if available.",
+    "On one phone, look for a manual setup key. Keep it private.",
+    "Add the key to your authenticator app.",
+    "If another screen shows the QR code, you can scan it instead.",
+    "Enter the authenticator code to confirm."
   ],
   "Open your password manager's password health or audit feature (1Password: Watchtower, Bitwarden: Reports, LastPass: Security Dashboard)": [
     "Open your password manager’s security report.",
     "It may say Watchtower, Reports or Security Dashboard."
   ],
   "For any that show 'reused\" or \"weak\": click the account, open the service's settings, and generate a new unique password": [
-    "For a weak or reused password, choose the account. Open its settings.",
-    "Generate a new password just for this account."
+    "Open an account with a weak or reused password. Find its password settings.",
+    "Generate a unique password. Save it in your password manager.",
+    "Confirm the password change on that account."
   ],
   "Check your Close Friends list: Settings > Close Friends. Is everyone on it still someone you trust with private stories?": [
     "Open Settings, then Close Friends.",
@@ -734,8 +739,8 @@ export const PHONE_STEPS = {
     "California residents can also call 1-866-221-9291."
   ],
   "Visit the NAI opt-out page -- use its links to members' own opt-outs, or add its Global Privacy Control extension in Chrome": [
-    "Open NAI’s opt-out page. Use a member’s opt-out link.",
-    "Chrome users can instead install NAI’s Global Privacy Control extension."
+    "Open NAI’s opt-out page. Choose one company’s opt-out link.",
+    "Repeat for other companies you use."
   ],
   "Opt out of Gravy Analytics (it now does business as Unacast) -- use its Opt Out & Do Not Sell form. An FTC order also limits its use of sensitive location data": [
     "Gravy Analytics now uses the name Unacast.",
@@ -750,27 +755,23 @@ export const PHONE_STEPS = {
     "Tap the info button. Check for a map."
   ],
   "Desktop: Right-click any photo file > Properties (Windows) or Get Info (Mac). On Windows, go to the Details tab and look for GPS Latitude/Longitude. On Mac, click 'More Info' in the Inspector.": [
-    "On a computer, right-click a photo.",
-    "On Windows, choose Properties, then Details.",
-    "On Windows, look for GPS Latitude and Longitude.",
-    "On Mac, choose Get Info, then More Info."
+    "Phone only? The photo’s map is enough. You can skip the computer check."
   ],
   "Check your wallet (physical cards), your phone (Apple Wallet, Google Pay, store apps), and your email (search for 'rewards,' 'points,' 'member').": [
     "Check for rewards cards in your wallet and phone apps.",
     "Search your email for rewards, points or member."
   ],
   "Go through your loyalty program list from the audit mission. For each one you haven't used in 6+ months, log in and look for 'Delete Account,' 'Close Account,' or 'Deactivate.'": [
-    "Find a loyalty program you haven’t used in six months.",
-    "Sign in.",
-    "Look for Delete Account, Close Account or Deactivate."
+    "Choose one account unused for six months. Sign in.",
+    "Find Delete Account, Close Account or Deactivate. Don’t confirm yet."
   ],
   "For each one found: log in and check for outstanding balances. Pay off and close any you don't actively use.": [
-    "Sign in to each account. Check the balance.",
-    "For unused accounts, pay any amount due before closing them."
+    "Sign in to one unused account. Check its balance.",
+    "Before closing, settle any amount you owe through the official service."
   ],
   "American Express: log in to your account, call the number on the back of your card, or call 1 (855) AXP-PRIV to review whether Amex can share certain data with its business partners": [
-    "For American Express, sign in or call the number on your card.",
-    "Check whether Amex can share your data with business partners."
+    "Sign in to American Express or call the number on your card.",
+    "Ask to limit information sharing with business partners."
   ],
   "State tier: give an outside contact your itinerary, the time you expect to clear inspection, and what to do if you don't check in.": [
     "Give a trusted contact your itinerary and expected inspection time.",
@@ -870,16 +871,16 @@ export const PHONE_STEPS = {
     "Report them promptly. US deadlines can depend on the statement date."
   ],
   "Robinhood customers: your Have I Been Pwned results may show “Robinhood” (2021). Robinhood said that breach exposed email addresses, and names for some customers.": [
-    "Check your Have I Been Pwned results for Robinhood’s 2021 breach.",
-    "It exposed emails and some names."
+    "Use Robinhood? Check your leak results for “Robinhood” from 2021.",
+    "That leak included email addresses and some names."
   ],
   "A new PIN is issued every year. Because you got yours online, get each new one online too (sign in in January): the IRS doesn't mail it to people who opted in online": [
     "Online IRS PINs change yearly. The IRS won’t mail yours.",
     "Sign in each January to get the new PIN."
   ],
   "Reddit’s help describes an account activity page that shows recent IP addresses and can log out all your sessions. Reddit doesn’t give the menu path, so look for it in your account settings.": [
-    "Look in Reddit account settings for account activity.",
-    "That page shows recent internet addresses and can end all sessions."
+    "Open Reddit’s account activity page in your browser.",
+    "Check recent internet addresses. You can sign out all sessions there."
   ],
   "Filter for streaming and entertainment accounts: Netflix, Spotify, Disney+, Hulu, YouTube, HBO Max, Apple TV+": [
     "Filter for streaming accounts like Netflix, Spotify and YouTube."
@@ -900,7 +901,7 @@ export const PHONE_STEPS = {
     "Blocking third-party cookies may stop some opt-outs."
   ],
   "Smart Driver ended in April 2024, and a 2026 FTC order bars GM from sharing driving data with consumer reporting agencies for 5 years. The reports above show anything shared before then.": [
-    "Smart Driver ended in April 2024. Check earlier sharing in the reports above.",
+    "GM’s Smart Driver ended in April 2024. Earlier sharing may appear in reports.",
     "A 2026 FTC order restricts GM’s sharing with consumer reporting agencies for five years."
   ],
   "Click 'Submit Request' -- 23andMe deletes your account and data, except what its lab must keep by law: your genetic information, date of birth and sex (lab regulations such as CLIA)": [
@@ -917,9 +918,7 @@ export const PHONE_STEPS = {
     "Check which results are accounts you opened."
   ],
   "List everything worth protecting: source identities, drafts, location data, your social graph, family, devices, accounts, physical archives.": [
-    "List people and relationships worth protecting, including family and sources.",
-    "Add drafts, location data and physical records.",
-    "Add devices and accounts."
+    "Think of people whose safety depends on you. Use initials in private notes."
   ],
   "For each one, name who wants to interfere: an industry, an agency, a company, a faction, a government.": [
     "For each item, name who might interfere."
@@ -1014,8 +1013,8 @@ export const PHONE_STEPS = {
     "Is this the same email address as your Outlook?"
   ],
   "Note: some smart devices need to be on the same network as your phone for initial setup -- set them up on main, then move them to the IoT network": [
-    "Some devices need your phone’s network during setup.",
-    "If needed, set up there first. Then switch to the smart device network."
+    "If setup needs your phone nearby, temporarily join the same Wi-Fi.",
+    "After setup, keep gadgets on guest Wi-Fi. Return your phone to the main network."
   ],
   "Pick your tier: Low (a routine visit, in a country whose courts would enforce your rights), Mid (tied to your work) or State (the knock may lead to detention).": [
     "Pick Low for routine visits where courts protect your rights.",
@@ -1041,7 +1040,8 @@ export const PHONE_STEPS = {
     "If available, set up a separate guest profile or decoy unlock."
   ],
   "If you've shared photos on blogs, forums, or messaging apps (not just social media), check if they still have EXIF data: upload one to an EXIF viewer": [
-    "Check shared photos for hidden location data using a local EXIF viewer."
+    "Open a shared photo on your phone. Tap Info or Details.",
+    "Look for a location. Keep private photos off upload sites."
   ],
   "This website does not show the very old Yahoo break-ins. If you had Yahoo back then, think of what was in that old account as already out.": [
     "Older Yahoo leaks aren’t listed here. Treat that old information as exposed."
@@ -1151,12 +1151,11 @@ export const PHONE_STEPS = {
     "Avoid storing it in the account controlling the device."
   ],
   "Check your followers/following list. On a public account, this reveals who you know. Can someone identify your family, partner, or coworkers from the list?": [
-    "Check your public follower and following lists.",
-    "Can strangers identify your family or coworkers?"
+    "Open your public friends list. Can a stranger spot your family?"
   ],
   "Print a sheet with each bureau's login name and any PIN, and store it with your backup codes (not on your phone or computer)": [
-    "Print each bureau’s login and PIN. Store them with your backup codes.",
-    "Keep this sheet off your phone and computer."
+    "Write a private paper backup of each login and any PIN.",
+    "Store it with your backup codes. Don’t photograph it."
   ],
   "PrivateEye: it now passes searches on to partner sites and has no removal form of its own (checked October 2026). Nothing to submit there": [
     "PrivateEye now redirects to other sites. It has no removal form."
@@ -1205,13 +1204,14 @@ export const PHONE_STEPS = {
     "Include only notes apps you’d be willing to hand over."
   ],
   "Check you have one or two people you trust to be your outside contact, not with you and reachable when you'd need them.": [
-    "Identify one or two trusted people available to help from elsewhere."
+    "Choose a trusted person who could call for help.",
+    "Pick a backup person if possible."
   ],
   "Pick one place for source notes: an offline encrypted notebook, an air-gapped notes file, or a paper notebook that lives in one drawer.": [
     "Pick one secure place for source notes, like an encrypted offline file."
   ],
   "Search your recent screenshots — any showing WiFi network names? An SSID can be looked up on WiGLE to find your physical location.": [
-    "Check screenshots for Wi-Fi names. They may reveal your location."
+    "Open a screenshot you shared. Can you see your Wi-Fi name?"
   ],
   "If SSO: ensure the identity provider (Google, Okta) has a unique password and 2FA (you may have done this in The Master Keys)": [
     "Using single sign-on? Check that account’s password is unique and two-step sign-in works."
@@ -1260,12 +1260,12 @@ export const PHONE_STEPS = {
     "In Venmo privacy settings, check who sees payments and your friends list."
   ],
   "Request your Verisk report and look for Driving Data. Verisk’s driving-data exchange shut down in April 2024, so it shows past data": [
-    "Request your Verisk report. Look for Driving Data.",
-    "This exchange closed in April 2024. The data is historical."
+    "Request your Verisk report.",
+    "When it arrives, check Driving Data. The exchange closed in April 2024."
   ],
   "For each device, check: does it have an app? What permissions does that app have? When did you last update its firmware?": [
-    "For each device, find its app. Check its permissions.",
-    "When did you last update the device software?"
+    "Open one device’s app. Check permissions.",
+    "Check when its software was last updated."
   ],
   "While you're in that list, look at which other apps have \"Allowed all the time.\" Weather apps are rarely the only ones": [
     "Check which other apps have location access all the time."
@@ -1275,7 +1275,8 @@ export const PHONE_STEPS = {
     "On Android, try Firefox or Brave."
   ],
   "Install Signal from your platform's official store, on the device tied to this identity (on Android you can verify the APK signature).": [
-    "Install Signal from the official store on this identity’s device."
+    "Download Signal from your phone’s app store.",
+    "Open Signal. Tap your profile picture."
   ],
   "For group calls, skip every dial-in number: use Signal group calls, or Jitsi Meet with a strong room name and no dial-in.": [
     "Use Signal group calls or Jitsi Meet without dial-in numbers.",
@@ -1308,8 +1309,8 @@ export const PHONE_STEPS = {
     "Don’t connect the travel device to a home device."
   ],
   "Write down exactly what you saw, on paper: 'Login from unfamiliar location at time T from IP P, flagged by provider notification.'": [
-    "Write the exact warning on paper, including time and location.",
-    "Include the internet address and who reported it."
+    "Write the warning on paper. Include the time.",
+    "Include the IP address if shown."
   ],
   "Ask your lawyer whether legal process caused it: a subpoena to a provider, an NSL (National Security Letter), or a foreign equivalent.": [
     "Ask your lawyer whether a legal demand caused this."
@@ -1324,7 +1325,8 @@ export const PHONE_STEPS = {
     "Could they reveal your time zone, work schedule or sleeping hours?"
   ],
   "Try it in a private/incognito window too. Notice that the fingerprint is nearly identical -- private browsing doesn't change your browser's configuration.": [
-    "Try a private window. Compare the browser fingerprints."
+    "Optional: open the same test in a private tab.",
+    "Run it again. Compare the results."
   ],
   "Score one more: will it break its own laws? Yes, no, or sometimes (many states will against one group and not another).": [
     "Would the adversary break its own laws? Choose yes, no or sometimes."
@@ -1406,7 +1408,8 @@ export const PHONE_STEPS = {
     "Check privacy and marketing preferences. Opt out of marketing sharing."
   ],
   "Set it up with an authenticator app or a security key — save the recovery codes Proton gives you somewhere safe": [
-    "Choose an authenticator app or security key. Save Proton’s recovery codes safely."
+    "Choose an authenticator app or security key.",
+    "Save Proton’s recovery codes somewhere safe."
   ],
   "In the TikTok app, open Settings and privacy, then its security section (Security & permissions on recent versions), then Manage devices": [
     "In TikTok, open Settings and privacy, then Security & permissions.",
@@ -1498,13 +1501,14 @@ export const PHONE_STEPS = {
     "Its opt-out page no longer works."
   ],
   "Driver Feedback ended in April 2024. It sent driving data to Verisk, so the Verisk report shows anything shared before then.": [
-    "Driver Feedback ended in April 2024. Check earlier sharing in your Verisk report."
+    "Honda ended Driver Feedback in April 2024. Earlier sharing may appear in your Verisk report.",
+    "Check your Honda app’s privacy settings for other sharing."
   ],
   "T-Mobile: Under Advertising and analytics turn off each toggle (such as \"Use my data to make ads more relevant to me\").": [
     "Under T-Mobile Advertising and analytics, turn off the options listed."
   ],
   "If a link can't be removed (like a payment app tying two identities), treat the two as merged and re-tier them.": [
-    "Can’t unlink two identities? Treat them as one. Reassess their risk."
+    "If two names can’t be separated, treat them as one. Recheck the risk."
   ],
   "Mid: pay for its things through a separate trail (a prepaid card, or a business card not linked to your name).": [
     "At Mid tier, use a separate payment method unlinked to your name."
@@ -1522,8 +1526,8 @@ export const PHONE_STEPS = {
     "Could a document’s layout identify the source? Publish a rescan or transcript instead."
   ],
   "Wipe the travel laptop and phone, and reinstall the system from a verified image (a reset in place is not enough).": [
-    "Wipe the travel laptop and phone only after preserving needed data.",
-    "Reinstall each system from a verified image. A reset isn’t enough."
+    "Stop before erasing anything. Check your backups with a trusted technician.",
+    "Only reset the dedicated travel devices with help."
   ],
   "Leave at home: source notes, other contact lists, your work laptop, and your daily phone if you have a field phone.": [
     "Leave source notes, extra contact lists and your work laptop at home.",
@@ -1561,8 +1565,7 @@ export const PHONE_STEPS = {
     "Search for Venmo."
   ],
   "Open the security report where your passwords are saved (your phone, browser or password manager) and search for Cash App": [
-    "Open the security report where you save passwords.",
-    "Search for Cash App."
+    "In your password report, search for Cash App. It normally uses sign-in codes."
   ],
   "Open the security report where your passwords are saved (your phone, browser or password manager) and search for your exchange": [
     "Open the security report where you save passwords.",

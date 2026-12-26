@@ -2,13 +2,21 @@
 
 | Measure | Before | After |
 | --- | ---: | ---: |
-| Sampled states | 6,908 | 8,503 |
+| Sampled states | 6,908 | 8,792 |
 | Median visible words | 47 | 26 |
 | 95th percentile | 86 | 35 |
-| Longest screen in words | 206 | 56 |
+| Longest screen in words | 206 | 58 |
 | Longest instruction in words | 160 | 20 |
 | Multiple question groups | 82 | 0 |
 | More than two action signals | 1,671 | 0 |
+
+## Individual phone review
+
+[Read all 388 review notes](phone-review.csv). Each row records a finding, change or prerequisite for one mission. The two phone columns count available instruction lines with no computer, Apple Passwords on iPhone and Google Password Manager on Android. This includes alternative paths, optional instructions and steps behind a prerequisite. It excludes setup, answer and report screens. A nonzero line count does not mean a phone can complete the mission alone.
+
+The browser sample below measures the entire rendered screen separately. We reviewed the app's instructions and did not sign in to providers, submit requests, test hardware, or verify every provider menu. Specialist exercises can still need a partner, legal advice or another device.
+
+![Android guidance, prerequisites and report questions](phone-review.png)
 
 ![Instagram, setup and password report examples](samples.png)
 

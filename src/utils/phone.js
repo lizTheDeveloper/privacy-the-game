@@ -1,3 +1,4 @@
+import { PHONE_SPECIFIC } from '../data/phone-specific.js';
 import { PHONE_STEPS } from '../data/phone-steps.js';
 import { PHONE_PATHS } from '../data/phone-paths.js';
 import { stepKey } from './step-key.js';
@@ -51,7 +52,10 @@ function passwordParts(text) {
 }
 
 export function phoneParts(step) {
+  if (step.phoneLines) return step.phoneLines;
   const text = step.text.trim();
+  const reviewed = PHONE_SPECIFIC[text];
+  if (Array.isArray(reviewed)) return reviewed;
   if (text.startsWith('Agree when to ask for it:')) return [
     'Agree to ask for the code if family calls for money.',
     'No code? Hang up. Call back on a number you already know.',
@@ -80,4 +84,16 @@ export function movePhone(state, id, key, index) {
   const prev = state.stepProgress?.[id] || {};
   const phone = { key, index };
   return { ...state, stepProgress: { ...state.stepProgress, [id]: { ...prev, phone, at: new Date().toISOString() } } };
+}
+
+// Only remove a platform line when a matching alternative exists on this
+// step. An instruction about a relative's phone still belongs on both.
+export function forPhone(step, phone) {
+  if (phone !== 'android' && phone !== 'iphone') return step;
+  const lines = phoneParts(step);
+  const platform = line => /^(?:On )?iPhone[,:]|^For protection against fingerprinting on iPhone/.test(line) ? 'iphone'
+    : /^(?:On )?Android[,:]|^Firefox for Android:/.test(line) ? 'android' : null;
+  if (!lines.some(line => platform(line) === phone)) return step;
+  const selected = lines.filter(line => !platform(line) || platform(line) === phone);
+  return selected.length === lines.length ? step : { ...step, phoneLines: selected };
 }

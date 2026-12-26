@@ -1,3 +1,4 @@
+import { PHONE_CHOICE } from '../data/phone-routes.js';
 import { phoneParts, phonePosition } from '../utils/phone.js';
 import { reportChoice, reportLabel } from '../data/simple-report.js';
 import { findMission } from '../data/custom-missions.js';
@@ -536,11 +537,13 @@ function compactBriefingPage(p) {
   const setupSkipped = state?.stepProgress?.[mission.id]?.setup === 'skipped';
   const placeAsk = simple && many && !setupSkipped ? '' : passwordPlaceAsk(state, mission);
   if (simple && many) {
+    const defer = /^(device_security-fortify-computer|border_prep-reclaim-travel-device|smart_|the_meet-|the_crossing-|quiet_lines-|who_is_after_you-|hostile_ground-|lockdown-|the_door-|burn_protocol-|the_crew-|(?:apple_id|icloud)-fortify-2fa-)/.test(mission.id);
+    const later = `<a class="focus-notnow" href="#/district/${districtId}${targetTab}">${defer ? 'Not now' : 'NOT NOW'}</a>`;
     const body = `
       ${focusTitle('', mission.simpleTitle || titleBottom)}
       <p class="focus-lead" data-intel>${intel}</p>
       ${fillBar({ key: `steps:${mission.id}`, done: progress.handled, total: n, label: `${n} steps` })}
-      <div class="focus-actions">${primary}${notMineButton(state, mission, '#/next')}</div>
+      <div class="focus-actions">${primary}${notMineButton(state, mission, '#/next')}${defer ? later : ''}</div>
       <details class="focus-steps-peek"><summary>Details</summary>
         ${why ? `<details class="brief-why" data-why><summary>Why it matters</summary><div class="focus-why">${why}</div></details>` : ''}
         ${p.extras}${scoutBubble(scoutLine)}
@@ -548,7 +551,7 @@ function compactBriefingPage(p) {
         <details><summary>See the steps</summary><ol style="overflow-wrap: anywhere;">${stepList}</ol></details>
         ${accountSite(mission, missionStepList, goUrl)}${placeAsk}
         ${canSayAlready(mission) ? alreadyButton(mission, true) : ''}
-        <a class="focus-notnow" href="#/district/${districtId}${targetTab}">NOT NOW</a>
+        ${defer ? '' : later}
         ${storySection(loreData)}
       </details>`;
     return pageShell(state, p, body, 'brief-simple', simpleTop({ href: `#/district/${districtId}${targetTab}` }),
@@ -807,7 +810,9 @@ function setupCard(state, mission, allSteps) {
   if (state?.stepProgress?.[mission.id]?.setup === 'skipped') return '';
   const skip = `<button class="walk-link focus-setup-skip" data-action="setup-skip" data-mission="${mission.id}">Show all steps</button>`;
   const questions = gearQuestions(allSteps);
-  if (missionNeedsDevices(mission, questions) && !devicesAnswered(state)) return devicesAsk(state, true) + skip;
+  const onlyPhone = PHONE_CHOICE.has(mission.id) || (!mission.stepsByManager && questions.some(q => q.group === 'phone') && !questions.some(q => q.group === 'computer'));
+  if (onlyPhone && !state.gear?.phone) return devicesAsk(state, true) + skip;
+  if (!onlyPhone && missionNeedsDevices(mission, questions) && !devicesAnswered(state)) return devicesAsk(state, true) + skip;
   const unanswered = questions.filter((q) => !state?.gear?.[q.group]);
   const place = mission.stepsByManager && !state?.passwordManager ? passwordPlaceAsk(state, mission) : '';
   if (!place && !unanswered.length) return '';
@@ -931,6 +936,7 @@ function phoneCard(p, step, opened, sends, bank) {
   const label = !last ? 'Next' : sends ? 'DONE &#10003; SEND TO SCOUT' : 'DONE &#10003;';
   const button = opened || index
     ? `<button class="${pending ? 'btn-secondary' : 'btn-primary'} focus-go focus-done" data-action="${action}" data-mission="${id}" data-step="${key}"${sends && last ? ' data-sends' : ''}>${label}</button>` : '';
+  const passkey = index === step.passkeyChoice;
   const site = stepSite(steps, current, p.account);
   const next = steps[current + 1];
   const following = next && !next.url && !next.elsewhere ? phoneParts(next)[0] : '';
@@ -949,7 +955,8 @@ function phoneCard(p, step, opened, sends, bank) {
         ${question ? answers : (index ? '' : placeChip(steps, current)) + stepCardText(mission, piece, simple)}
         ${preview}
         ${!index ? bank + modeSwitch(state, step) : ''}
-        ${button}
+        ${passkey ? `<button class="btn-primary focus-go" data-action="step-done" data-mission="${id}" data-step="${key}">Passkey ready</button>
+          <button class="btn-secondary focus-go" data-action="phone-next" data-mission="${id}">Use an app instead</button>` : button}
         <div class="simple-pills">
           <button class="simple-pill" data-action="step-stuck" data-mission="${id}" data-step="${key}" aria-expanded="false" aria-controls="stuck-${key}"><span aria-hidden="true">?</span> Help</button>
           ${floating}

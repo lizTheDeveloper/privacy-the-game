@@ -1,9 +1,7 @@
 // Keep the original step as the lookup key so a changed instruction cannot reuse stale wording.
 export const PHONE_PATHS = {
   "Open your Apple Account and sign in (or on iPhone: Settings → your name, then scroll down)": [
-    "Sign in to your Apple Account.",
-    "On iPhone, open Settings and tap your name.",
-    "On iPhone, scroll down."
+    "Sign in at account.apple.com."
   ],
   "Sign in to your Proton account → Settings → All settings": [
     "Sign in to Proton.",
@@ -18,9 +16,9 @@ export const PHONE_PATHS = {
     "Choose “Two-Factor Authentication”. It may say “Extra Security” or “Login Verification”."
   ],
   "On the PayPal website: Settings → Security → Manage your logins. Remove devices you don’t know. (The PayPal app doesn’t have this page.)": [
-    "On PayPal’s website, open Settings → Security.",
-    "Choose “Manage your logins”.",
-    "Remove devices you don’t recognize."
+    "Open PayPal’s website in your browser. The app lacks this page.",
+    "If needed, open Settings, then Security.",
+    "Choose Manage your logins. Remove unfamiliar devices."
   ],
   "Settings → Payments → Automatic payments (some accounts call it “Subscriptions and saved businesses”). Cancel any you don’t recognize.": [
     "Settings → Payments",
@@ -82,9 +80,9 @@ export const PHONE_PATHS = {
     "Choose “Only you”."
   ],
   "Under \"Visibility\" → \"Profile discovery using email\" and \"phone number\" → set to \"No one\" or \"1st-degree connections\"": [
-    "Visibility → Profile discovery using email",
+    "Tap Visibility, then Profile discovery using email.",
     "Choose “No one” or “1st-degree connections”.",
-    "Repeat for phone number."
+    "Open profile discovery by phone. Choose the same limit."
   ],
   "Under \"Data privacy\" → \"Manage your data and activity\" → limit ad-related data sharing": [
     "Data privacy → Manage your data and activity",
@@ -95,8 +93,8 @@ export const PHONE_PATHS = {
     "Android: ⋮ → Linked devices."
   ],
   "Open WhatsApp → Settings → Privacy": [
-    "Open WhatsApp.",
-    "Settings → Privacy"
+    "Open WhatsApp. On Android, tap ⋮.",
+    "Tap Settings, then Privacy."
   ],
   "Android: tap your profile picture → Linked devices. iPhone: Settings → Linked devices": [
     "Android: tap your profile → Linked devices.",
@@ -107,8 +105,11 @@ export const PHONE_PATHS = {
     "Remove apps you no longer use."
   ],
   "Scroll to \"Two-Factor Authentication\" → click \"Enable\" → scan the QR code with your authenticator app": [
-    "Find “Two-Factor Authentication”. Tap “Enable”.",
-    "Scan the QR code with your authenticator app."
+    "Find Two-Factor Authentication. Tap Enable.",
+    "On one phone, choose a setup key if offered. Keep it private.",
+    "In your authenticator app, add an account using that key.",
+    "Only see a QR code? Scan it from another screen or finish later.",
+    "Return to Discord. Enter your authenticator code if asked."
   ],
   "User Settings → Data & Privacy → turn off \"Use data to improve Discord\" and \"Use data to personalize my Discord experience\"": [
     "User Settings → Data & Privacy",
@@ -116,34 +117,40 @@ export const PHONE_PATHS = {
     "Turn off “Use data to personalize my Discord experience”."
   ],
   "Scroll to \"Two-factor authentication\" → click \"Enable\" → scan the QR code with your authenticator app": [
-    "Find “Two-factor authentication”. Tap “Enable”.",
-    "Scan the QR code with your authenticator app."
+    "Find Two-factor authentication. Tap Enable.",
+    "Using one phone? Look for a setup key instead of scanning.",
+    "Enter that key in your authenticator app. Keep it private.",
+    "If you have another screen, you can scan its code instead.",
+    "Enter the app’s code on the original site."
   ],
   "Enable 2FA: go to your-workspace.slack.com/account/settings → \"Two-Factor Authentication\" → set up with authenticator app": [
-    "Open your Slack workspace’s account settings.",
-    "Choose “Two-Factor Authentication”.",
-    "Set it up with your authenticator app."
+    "Using a Slack password? Open your Slack account settings in a browser.",
+    "Choose Two-Factor Authentication.",
+    "For one phone, use the setup key if available. Keep it private.",
+    "Add Slack to your authenticator. Enter its code in Slack."
   ],
   "In Slack on your desktop, click your workspace name in the sidebar → Tools & settings → Manage apps, then select Installed Apps": [
-    "In desktop Slack, click your workspace name.",
-    "Tools & settings → Manage apps",
-    "Choose Installed Apps."
+    "In your phone browser, sign in to your Slack workspace.",
+    "Open your workspace’s app directory. Look for Manage."
   ],
   "Dropbox → Settings → Security.": [
-    "Open Dropbox.",
-    "Settings → Security"
+    "Open Dropbox in your phone browser.",
+    "Open Settings, then Security."
   ],
   "Under \"Devices\" → review every linked device → click the X to unlink any you don't use or recognize": [
     "Under Devices, check each linked device.",
-    "Click X for devices you don’t use or recognize."
+    "Tap the X beside an unfamiliar or unused device."
   ],
   "Enable \"Two-step verification\" → choose \"Use a mobile app\" → scan the QR code with your authenticator": [
-    "Turn on “Two-step verification”. Choose “Use a mobile app”.",
-    "Scan the QR code with your authenticator app."
+    "Turn on Two-step verification. Choose Use a mobile app.",
+    "On one phone, choose manual setup if available.",
+    "Enter the setup key in your authenticator. Keep it private.",
+    "With a second screen, scan its code instead.",
+    "Enter your authenticator code in Dropbox."
   ],
   "For each repo: go to \"Security\" tab → \"Secret scanning alerts\" → review any flagged secrets": [
-    "In each repo, open Security → Secret scanning alerts.",
-    "Review any flagged secrets."
+    "In each repository, tap Security, then Secret scanning alerts.",
+    "Check any alerts. Missing Security? Ask the repository owner."
   ],
   "Enable \"Push protection\" in repo settings → Code security → to block future secrets from being pushed": [
     "In repo settings, open Code security.",
@@ -171,12 +178,13 @@ export const PHONE_PATHS = {
     "Choose “View As”. What can a stranger see?"
   ],
   "Request your archive: Settings > Your Account > Download an archive of your data": [
-    "Settings → Your Account",
-    "Choose “Download an archive of your data”."
+    "Open Settings, then Your Account.",
+    "Choose Download an archive of your data. Request a copy.",
+    "Save the archive somewhere private when it’s ready."
   ],
   "View your profile as others see it: Profile > eye icon > 'View as' (or open in incognito).": [
-    "Profile → Eye icon",
-    "Choose “View as”."
+    "Open your LinkedIn profile. Look for View as.",
+    "If missing, check your public profile in a signed-out browser."
   ],
   "Download your data: Settings > Data privacy > Get a copy of your data": [
     "Settings → Data privacy",
@@ -191,9 +199,8 @@ export const PHONE_PATHS = {
     "Tap Permission Manager."
   ],
   "Global Privacy Control -- Firefox: Settings → Privacy & Security → check \"Tell websites not to sell or share my data.\" Brave: already on by default. Chrome: install the Privacy Badger extension from the Chrome Web Store.": [
-    "Firefox: Settings → Privacy & Security",
-    "Firefox: check “Tell websites not to sell or share my data.”",
-    "Brave already does this. In Chrome, install Privacy Badger from the Chrome Web Store."
+    "On your phone, use a browser with Global Privacy Control, such as Brave.",
+    "In Brave, this protection is on by default."
   ],
   "Google: myaccount.google.com/security → under \"How you sign in to Google,\" open Recovery email → add the clean email": [
     "Open myaccount.google.com/security.",
@@ -201,8 +208,9 @@ export const PHONE_PATHS = {
     "Add the clean email."
   ],
   "On iPhone, check how many apps can track you: Settings → Privacy & Security → Tracking": [
-    "iPhone: Settings → Privacy & Security",
-    "Tap Tracking. How many apps can track you?"
+    "On iPhone, open Settings, then Privacy & Security.",
+    "On iPhone, tap Tracking. Count apps allowed to track you.",
+    "On Android, check advertising controls under Settings."
   ],
   "Apple: read Apple’s page on App Tracking Transparency. Then on your iPhone, open Settings → Privacy & Security → Tracking and turn off any app you don’t want tracking you": [
     "Read Apple’s page on App Tracking Transparency.",
@@ -211,12 +219,16 @@ export const PHONE_PATHS = {
     "Turn off tracking for apps you choose."
   ],
   "Go to your phone's Location Services settings (iOS: Settings → Privacy & Security → Location Services)": [
-    "On iPhone, open Settings → Privacy & Security.",
-    "Open Location Services on your phone."
+    "On iPhone, open Settings, then Privacy & Security.",
+    "On iPhone, tap Location Services.",
+    "On Android, open Settings, then Location.",
+    "On Android, tap App location permissions. Names vary by phone."
   ],
   "Open Settings → Privacy & Security → Location Services on your phone": [
-    "Open Settings → Privacy & Security.",
-    "Tap Location Services."
+    "On iPhone, open Settings, then Privacy & Security.",
+    "On iPhone, tap Location Services.",
+    "On Android, open Settings, then Location.",
+    "On Android, tap App location permissions. Names vary by phone."
   ],
   "Instagram: Settings → Account privacy → turn on “Private account”": [
     "Instagram: Settings → Account privacy",
@@ -231,8 +243,8 @@ export const PHONE_PATHS = {
     "Uncheck “Include voice and audio activity”."
   ],
   "Google: myactivity.google.com > Activity Controls > set auto-delete to 3 months": [
-    "Open myactivity.google.com → Activity Controls.",
-    "Set auto-delete to 3 months."
+    "For Google speakers, open myactivity.google.com. Choose Activity Controls.",
+    "Set auto-delete to three months if available."
   ],
   "Ring: open the Ring app → Menu → Control Center": [
     "Open the Ring app.",
@@ -258,8 +270,8 @@ export const PHONE_PATHS = {
     "Remove access for third-party apps."
   ],
   "Garmin: Garmin Connect settings → Profile & Privacy → set sharing to the minimum": [
-    "Garmin Connect: Settings → Profile & Privacy",
-    "Choose the least sharing."
+    "In Garmin Connect settings, tap Profile & Privacy.",
+    "Choose the least sharing available."
   ],
   "Garmin: Account > Data Management > Export Your Data": [
     "Garmin: Account → Data Management",
@@ -274,8 +286,7 @@ export const PHONE_PATHS = {
     "Choose View."
   ],
   "Apple Photos: Open the Photos app on Mac or iPhone > Albums > Places. This is the same thing -- a map of everywhere your photos were taken.": [
-    "Open Apple Photos on Mac or iPhone.",
-    "Albums → Places shows where you took photos."
+    "On iPhone, open Photos. Find the map under Places or Pinned Collections."
   ],
   "Google Photos: Settings > Sharing > check that partner sharing and shared libraries aren't exposing location data to people you didn't intend.": [
     "Google Photos: Settings → Sharing",
@@ -286,24 +297,25 @@ export const PHONE_PATHS = {
     "Account → Privacy Settings"
   ],
   "Firefox advanced: In the address bar, type about:config > search 'privacy.resistFingerprinting' > set to true. This makes Firefox report generic values for timezone, screen size, and fonts.": [
-    "Firefox advanced: type about:config into the address bar.",
-    "Search for privacy.resistFingerprinting. Set it to true."
+    "On a phone, skip advanced browser flags. Keep tracking protection on."
   ],
   "Signal settings → Privacy → Screen Lock: on (it's separate from your phone's passcode).": [
-    "Signal settings → Privacy",
+    "In Signal settings, tap Privacy.",
+    "Tap Phone Number. Set “Who can see my number” to Nobody.",
+    "Go back to Privacy.",
     "Turn on Screen Lock."
   ],
   "Signal settings → Privacy → Disappearing Messages: 1 day for routine chats.": [
-    "Signal settings → Privacy",
-    "Set Disappearing Messages to one day for routine chats."
+    "In Signal settings, tap Privacy.",
+    "Choose the default disappearing message timer. Select one day."
   ],
   "Signal settings → Profile → Username: set one, where available, so contacts don't need your number.": [
-    "Signal settings → Profile",
-    "Set a Username if available."
+    "In Signal settings, tap your profile.",
+    "Choose a username if available."
   ],
   "Signal settings → Privacy → Link Previews: off.": [
-    "Signal settings → Privacy",
-    "Turn off Link Previews."
+    "Go back to Signal settings. Tap Chats.",
+    "Turn off link previews if available."
   ],
   "With each sensitive contact: open the chat → contact name → View Safety Number.": [
     "For each sensitive contact, open the chat. Tap their name.",

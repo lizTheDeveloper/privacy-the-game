@@ -1,3 +1,5 @@
+import { PHONE_LEADS } from '../src/data/phone-leads.js';
+import { phoneStepsFor } from '../src/data/phone-routes.js';
 import { phoneParts } from '../src/utils/phone.js';
 import { REPORT_PROMPTS, reportChoice, reportLabel } from '../src/data/simple-report.js';
 // The lines Scout has a recorded voice for (Liz 2026-11-17). Writes collective/voice-lines.json:
@@ -50,7 +52,7 @@ export function collectVoiceLines() {
     'Was your email leaked?', 'Tap Start.', 'Tap Keep going.');
   for (const m of MISSIONS) {
     if (m.legacy) continue;
-    texts.push(m.lead, m.simple?.lead, m.briefing, m.simple?.scout);
+    texts.push(PHONE_LEADS[m.id], m.lead, m.simple?.lead, m.briefing, m.simple?.scout);
     for (const st of SETUP_STATES) texts.push(...setupSay(st, m));
     strings(m.scoutDialog, texts);
     const steps = [...(m.steps || []), ...(m.simple?.steps || []), ...Object.values(m.stepsByManager || {}).flat(), ...Object.values(m.reportSteps || {}).flat()];
@@ -58,6 +60,9 @@ export function collectVoiceLines() {
     // link: the device questions can take out a step in between).
     for (const list of [m.steps, m.simple?.steps, ...Object.values(m.stepsByManager || {}), ...Object.values(m.reportSteps || {})]) {
       (list || []).forEach((st, i) => { if (!st.url && list.slice(0, i).some((x) => x.url)) texts.push(previewText(st)); });
+    }
+    for (const phone of ['iphone', 'android']) {
+      for (const st of phoneStepsFor(m, steps, phone)) texts.push(...(st.phoneLines || []));
     }
     for (const st of steps) {
       texts.push(st.text, ...phoneParts(st));
@@ -67,8 +72,8 @@ export function collectVoiceLines() {
     }
     for (const q of m.debriefQs || []) {
       // Simple's report cards ask in the step cards' words where they stand alone.
-      texts.push(q.label, shortQuestionLabel(m, q), reportLabel(q), q.hint, q.scout);
-      for (const o of q.options || []) texts.push(o.text, reportChoice(o.text));
+      texts.push(q.label, shortQuestionLabel(m, q), reportLabel(q, m.id), q.hint, q.scout);
+      for (const o of q.options || []) texts.push(o.text, reportChoice(o.text, m.id, o.value));
     }
   }
   for (const v of Object.values(DIALOGUE)) if (typeof v !== 'function') strings(v, texts);
