@@ -2,6 +2,10 @@
 
 Reclaim City's releases. Versions before 7.13.0 are described in their pull requests and commit messages (`git log`).
 
+## 7.50.2 (2026-12-13): Mission links checked
+
+- **Extended Sweep: Phone & People Lookup:** SpyDialer's consumer page (`/consumers/`) now redirects to a "Do Not Sell/Right to Opt-out" form, and there is no listing search to start from. You give your name and email, open the link SpyDialer emails you, and fill in the opt-out form to match your record. The step now links `spydialer.com/optout` and says that. Its new line is not recorded yet, so Read it to me says it in the browser's voice until `scripts/warm-voice.sh` runs. (From the 2026-12-13 scheduled link audit.)
+
 ## 7.50.1 (2026-12-20): Whitepages opt-out step matches the page
 
 From the 2026-12-20 scheduled mission link audit. All 188 web step URLs across 406 missions were loaded in headless Chromium and screenshotted.
