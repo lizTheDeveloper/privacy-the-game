@@ -21,13 +21,14 @@ describe('Simple mode and Advanced mode', () => {
     expect(hud).not.toContain('Full intel');
   });
 
-  it('PLAY asks which mode, and picking one starts the game in it', () => {
+  it('The welcome screen asks which mode, and picking one starts the game in it', () => {
     const welcome = app.slice(app.indexOf('function modeChoice()'), app.indexOf('function renderWelcome()'));
-    expect(welcome).toContain('How do you want to play?');
+    expect(welcome).toContain('Read Simple mode aloud');
     expect(welcome).toMatch(/class="btn-primary mode-pick" data-action="begin-game" data-level="simplest">Simple mode/);
     expect(welcome).toMatch(/class="btn-secondary mode-pick" data-action="begin-game" data-level="full">Advanced mode/);
     const handler = app.slice(app.indexOf("} else if (action === 'begin-game') {"), app.indexOf("} else if (action === 'whoami-open') {"));
-    expect(handler).toMatch(/if \(!el\.dataset\.level\) \{\s*choosingMode = true;/);
+    expect(app).toContain('${modeChoice()}');
+    expect(handler).toContain('setReadAloud(state, true)');
     expect(handler).toContain('state = setReadLevel(state, el.dataset.level);');
     expect(handler.indexOf('setReadLevel')).toBeLessThan(handler.indexOf('started = true'));
   });
@@ -88,11 +89,11 @@ describe('the step cards already told Scout', () => {
     expect(app).toMatch(/progressFor\(state, id, visibleSteps\(mission, state\)\)\.current === -1 && fileFromSteps\(mission\)\) return;/);
   });
 
-  it('a Simple OPEN says how to get back', async () => {
+  it('a Simple OPEN includes a floating guide', async () => {
     const { renderBriefing } = await import('../src/screens/briefing.js');
     const { markMissionStarted } = await import('../src/state.js');
     const h = renderBriefing(markMissionStarted(setReadLevel(createInitialState(), 'simplest'), 'gmail-recon-breach'), 'gmail-recon-breach');
     expect(h).toContain('target="_blank"');
-    expect(h).toContain('tap <b>Back</b> to come back here.');
+    expect(h).toContain('data-action="float-guide"');
   });
 });

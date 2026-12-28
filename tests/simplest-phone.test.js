@@ -2,12 +2,12 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { renderBriefing } from '../src/screens/briefing.js';
 import { createInitialState, markMissionStarted } from '../src/state.js';
 import { MISSIONS } from '../src/data/missions.js';
-import { setReadLevel, visibleSteps, stepKey, markStep } from '../src/utils/reading.js';
+import { setStepAnswer, setReadLevel, visibleSteps, stepKey, markStep } from '../src/utils/reading.js';
 import { markOpened, clearOpened } from '../src/utils/opened-steps.js';
 
 // Simplest on a phone (Liz 2026-11-17): a big Back at the top left, one thing to do at a time,
 // DONE only after the step's site is open, and every step says which site it happens on.
-const ID = 'gmail-recon-breach';
+const ID = 'yahoo-recon-breach';
 const mission = MISSIONS.find((m) => m.id === ID);
 const started = (level) => markMissionStarted(setReadLevel(createInitialState(), level), ID);
 const steps = (s) => visibleSteps(mission, s);
@@ -70,5 +70,61 @@ describe('Full intel keeps its step screen', () => {
     expect(html).not.toContain('brief-simple');
     // The step says "Open haveibeenpwned.com", so its button just says OPEN.
     expect(html).toMatch(/class="btn-secondary focus-open"[^>]*>OPEN &#8599;/);
+  });
+});
+
+describe('Simple shared addresses', () => {
+  for (const account of ['google', 'microsoft', 'apple_id']) {
+    for (const check of ['login', 'breach']) {
+      const id = account + '-recon-' + check;
+      it(id + ' asks once and waits to ask about a different address', () => {
+        const state = markMissionStarted(setReadLevel(createInitialState(), 'simplest'), id);
+        const question = MISSIONS.find(m => m.id === id).debriefQs[0];
+        const page = value => renderBriefing(setStepAnswer(state, id, question.id, value), id);
+        expect(page(null).match(/<legend>/g)).toHaveLength(1);
+        expect(page(question.options[0].value)).toContain('data-action="file-from-steps"');
+        expect(page('different-address')).toContain('data-action="step-done"');
+        expect(page('different-address').match(/<legend>/g)).toHaveLength(1);
+      });
+    }
+  }
+});
+
+describe('Simple email checks', () => {
+  const gmail = 'gmail-recon-breach';
+  const render = answers => {
+    let s = markMissionStarted(setReadLevel(createInitialState(), 'simplest'), gmail);
+    const m = MISSIONS.find(mission => mission.id === gmail);
+    markOpened(gmail, stepKey(visibleSteps(m, s)[0]));
+    for (const [key, value] of Object.entries(answers)) s = setStepAnswer(s, gmail, key, value);
+    return renderBriefing(s, gmail);
+  };
+
+  it('only asks one question at a time and never treats No as a breach count', () => {
+    for (const [answers, question] of [
+      [{}, 'Did you see “Good news”?'],
+      [{ 'finding:yes': 'yes' }, 'How many breaches?'],
+      [{ finding: '3plus-breaches' }, 'Did you see “Passwords”?'],
+    ]) {
+      const html = render(answers);
+      expect(html.match(/<legend>.*?<\/legend>/g)).toEqual([`<legend>${question}</legend>`]);
+      expect(html).not.toContain('data-action="file-from-steps"');
+    }
+  });
+
+  it('reserves Not sure for the password question', () => {
+    for (const answers of [{}, { 'finding:yes': 'yes' }]) {
+      const html = render(answers);
+      expect(html).not.toMatch(/not sure/i);
+      expect(html).toMatch(/<summary>Help<\/summary>[\s\S]*I couldn’t check/);
+      expect(html.match(/class="focus-ask-opt"/g)).toHaveLength(2);
+    }
+    expect(render({ finding: '1-2-breaches' })).toContain('Not sure');
+  });
+
+  it('offers Save after a complete answer or an explicit skip', () => {
+    for (const finding of ['no-breaches', 'skip']) {
+      expect(render({ finding })).toContain('data-action="file-from-steps"');
+    }
   });
 });
