@@ -15,6 +15,7 @@ const HIBP = 'https://haveibeenpwned.com';
 // (Google's own Password Checkup, Yahoo's old break-ins).
 function leakCheck(name, { first = [], extra = [] } = {}) {
   return {
+    quickCheck: !first.length && !extra.length,
     lead: `See if a business lost your ${name} email address to someone who broke in.`,
     steps: [
       ...first,

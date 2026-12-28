@@ -196,7 +196,7 @@ export const TRAIL_MISSIONS = [
     briefing: "The most effective privacy move is the simplest: close accounts you don't use. Every dormant loyalty account is a database entry that can be breached, sold, or subpoenaed. If you haven't used a rewards program in a year, the points aren't worth the data exposure. Close it. The data already collected stays in their systems, but no new data flows in.",
     steps: [
       { text: "Go through your loyalty program list from the audit mission. For each one you haven't used in 6+ months, log in and look for 'Delete Account,' 'Close Account,' or 'Deactivate.'" },
-      { text: "If there's no obvious delete option: search '[company name] delete my account', or send a deletion request to the privacy contact listed in their privacy policy." },
+      { text: "If there's no obvious delete option: search '[company name] delete my account' and open only a result on the company's own domain (skip ads and sponsored results), or send a deletion request to the privacy contact listed in their privacy policy." },
       { text: "Before deleting: redeem any points or rewards you've accumulated. They disappear with the account." },
       { text: "After deleting: unsubscribe from their emails and remove any physical cards from your wallet or phone." },
     ],
@@ -277,7 +277,7 @@ export const TRAIL_MISSIONS = [
       { text: "Capital One: sign in and review its privacy choices to limit sharing", url: "https://www.capitalone.com/privacy/" },
       { text: "American Express: log in to your account, call the number on the back of your card, or call 1 (855) AXP-PRIV to review whether Amex can share certain data with its business partners", url: "https://www.americanexpress.com/us/privacy-center/" },
       { text: "Bank of America: sign in and review its privacy and ad choices", url: "https://www.bankofamerica.com/privacy/consumer-privacy-notice.go" },
-      { text: "For any card not listed: search '[your card issuer] privacy opt out' or call the number on the back of your card and ask for their privacy department.", elsewhere: true },
+      { text: "For any card not listed: search '[your card issuer] privacy opt out' and open only a result on your issuer's own domain (skip ads and sponsored results), or call the number on the back of your card and ask for their privacy department.", elsewhere: true },
     ],
     debriefQs: TRAIL_DEBRIEF,
     scoutDialog: {

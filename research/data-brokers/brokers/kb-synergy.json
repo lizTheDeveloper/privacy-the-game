@@ -16,8 +16,8 @@
   "optOut": {
     "method": "web-form",
     "url": "https://hiy.ywv.mybluehost.me/website_8088244e/privacy-policy-ccpa-do-not-sell-my-information/",
-    "status": "verified",
-    "verifiedAt": "2026-10-31"
+    "status": "blocked",
+    "verifiedAt": "2026-12-19"
   },
   "size": {
     "known": false,

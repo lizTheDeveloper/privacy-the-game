@@ -4,6 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { MISSIONS } from '../src/data/missions.js';
+import { registrableDomain } from '../research/data-brokers/build/check-urls.js';
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/verified-urls.json', import.meta.url), 'utf8'));
 
@@ -118,5 +119,46 @@ describe('verified step URLs', () => {
     ];
     const urls = [...stepUrls().keys()].map((u) => `${u}"`);
     for (const d of dead) expect(urls.filter((u) => u.includes(d)), d).toEqual([]);
+  });
+  // Security check (2026-12-19, after players reported a phishing site met during a
+  // mission): where each URL ENDS after redirects is recorded, and a step link may not
+  // end on another organisation unless crossDomain names that host and says why.
+  // Offline here; `node scripts/check-verified-urls.mjs` re-checks it live.
+  describe('where each link ends up', () => {
+    const PARKING = /(^|\.)(hugedomains|sedo|afternic|dan|godaddy|bodis|parkingcrew|sedoparking|above|undeveloped)\.(com|co)$|^(bit\.ly|t\.co|tinyurl\.com|goo\.gl|ow\.ly|is\.gd|rb\.gy|cutt\.ly)$/;
+    const web = (u) => /^https?:\/\//.test(u);
+    it('every step URL has a recorded final host', () => {
+      expect(fixture.finalHostChecked).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      const missing = [...stepUrls().keys()].filter((u) => web(u) && !Object.hasOwn(fixture.finalHost, u));
+      expect(missing).toEqual([]);
+    });
+    it('no URL in the allowlist ends on a different organisation, unless crossDomain names it', () => {
+      const moved = [];
+      for (const [url, host] of Object.entries(fixture.finalHost)) {
+        if (registrableDomain(url) === registrableDomain(`https://${host}`)) continue;
+        const ok = fixture.crossDomain?.[url];
+        if (!ok || ok.to !== host || typeof ok.why !== 'string' || ok.why.length < 10) moved.push(`${url} -> ${host}`);
+      }
+      expect(moved).toEqual([]);
+    });
+    it('crossDomain has no stale entries', () => {
+      for (const [url, v] of Object.entries(fixture.crossDomain || {})) {
+        expect(fixture.finalHost[url], url).toBe(v.to);
+        expect(registrableDomain(url), url).not.toBe(registrableDomain(`https://${v.to}`));
+      }
+    });
+    it('no link ends on a URL shortener or a parked-domain marketplace', () => {
+      const bad = Object.entries(fixture.finalHost).filter(([, h]) => PARKING.test(h)).map(([u, h]) => `${u} -> ${h}`);
+      expect(bad).toEqual([]);
+    });
+    it('every finalHost key is an allowlist URL, and no step sends players to a search engine', () => {
+      for (const u of Object.keys(fixture.finalHost)) expect(Object.hasOwn(fixture.urls, u), u).toBe(true);
+      for (const u of stepUrls().keys()) expect(u, 'a step must link the real site, not a search').not.toMatch(/^https?:\/\/(www\.)?(google|bing|duckduckgo|yahoo)\.[a-z.]+\/search/);
+    });
+    it('the DMV step links USAGov, not a search the player runs', () => {
+      const m = MISSIONS.find((x) => x.id === 'state_dmv-recon-claim');
+      expect(m.steps.some((s) => s.url === 'https://www.usa.gov/state-motor-vehicle-services')).toBe(true);
+      expect(m.steps.map((s) => s.text).join(' ')).not.toMatch(/Search "\[your state\] DMV/);
+    });
   });
 });

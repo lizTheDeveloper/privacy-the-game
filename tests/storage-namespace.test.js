@@ -13,12 +13,13 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { bootApp } from './helpers/app-harness.mjs';
-import { LEGACY_OPTOUT_KEYS } from '../src/utils/legacy-optouts.js';
+import { LEGACY_OPTOUT_KEYS, LEGACY_SAVE_KEYS } from '../src/utils/legacy-optouts.js';
 
 const KEY_PREFIX = 'rc.';
 const FOREIGN_KEYS_ALLOWED = new Set(['umami.disabled']);
 const namespaced = (k) => k.startsWith(KEY_PREFIX) || FOREIGN_KEYS_ALLOWED.has(k);
-const LEGACY = new Set(Object.keys(LEGACY_OPTOUT_KEYS));
+// The save and pod keys are carried over by the same file (migrateLegacySave), read the same way.
+const LEGACY = new Set([...Object.keys(LEGACY_OPTOUT_KEYS), ...Object.keys(LEGACY_SAVE_KEYS)]);
 const LEGACY_FILES = new Set(['src/utils/legacy-optouts.js', 'src/index.html']);
 
 function walk(dir) {

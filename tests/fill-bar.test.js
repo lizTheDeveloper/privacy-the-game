@@ -77,6 +77,7 @@ describe('the bar on the step screens', () => {
   const text = (html) => html.replace(/<[^>]*>/g, ' ');
 
   it('Simple step mode shows a big bar and no "Step X of Y" anywhere on the screen', () => {
+    const MISSION = 'yahoo-recon-breach';
     clearOpened();
     const s = markMissionStarted(setReadLevel(createInitialState(), 'simplest'), MISSION);
     markOpened(MISSION, stepKey(visibleSteps(findMission(s, MISSION), s)[0]));

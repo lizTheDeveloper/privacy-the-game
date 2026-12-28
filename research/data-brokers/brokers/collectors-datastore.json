@@ -16,8 +16,8 @@
   "optOut": {
     "method": "web-form",
     "url": "https://www.fanalyticsiq.com/privacy-policy",
-    "status": "verified",
-    "verifiedAt": "2026-10-31"
+    "status": "blocked",
+    "verifiedAt": "2026-12-19"
   },
   "size": {
     "known": false,

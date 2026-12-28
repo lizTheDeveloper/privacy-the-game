@@ -691,7 +691,7 @@ export const VAULT_CAPITOL_MISSIONS = [
     title: 'Claim Your DMV Account',
     briefing: `Your driver's license number is in more databases than you think -- every landlord application, car rental, background check, and bar that scanned your ID made a copy. If your state's DMV has an online account, open it to check the address on your record. If it offers alerts about changes to your record, turn them on. Alerts are what catch a duplicate license or an address change.`,
     steps: [
-      { text: 'Search "[your state] DMV online account" in your browser' },
+      { text: `Open USAGov's list of state motor vehicle services and pick your state. Its link is your state's official DMV site, usually ending in .gov. Don't use a search ad or a link from a text. Fake DMV sites are common, and they ask for a phone number, a payment or a license scan. Treat any text with a DMV payment link as a scam.`, url: 'https://www.usa.gov/state-motor-vehicle-services' },
       { text: `Create an account if you don't have one` },
       { text: 'If you do: log in and verify your address and license status' },
       { text: `Check for duplicate license requests or address changes you didn't make, and turn on alerts if your state offers them` },

@@ -37,6 +37,10 @@ const SETUP_STATES = [SIMPLE, setGear(setGear(SIMPLE, 'phone', 'iphone'), 'compu
 export function collectVoiceLines() {
   const texts = [];
   texts.push(...PM_BURST_STEPS);
+  texts.push('Tap Open website.', 'Type your email.', 'Tap “Check”.', 'Never enter your password.',
+    'Did you see “Good news”?', 'Yes or no.', 'Yes, no, or not sure.', 'Tap Save.', 'Tap Continue.',
+    'How many breaches?', 'One or two, or three or more.', 'Did you see “Passwords”?',
+    'Was your email leaked?', 'Tap Start.', 'Tap Keep going.');
   for (const m of MISSIONS) {
     if (m.legacy) continue;
     texts.push(m.lead, m.simple?.lead, m.briefing, m.simple?.scout);

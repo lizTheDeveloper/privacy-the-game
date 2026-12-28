@@ -3,6 +3,7 @@ import { ACCOUNTS } from './data/accounts.js';
 import { OPT_IN_DISTRICTS } from './data/districts.js';
 import { migrateBrokenAnswers } from './utils/migrate-answers.js';
 import { cleanBrokerState } from './utils/broker-state.js';
+import { migrateLegacySave } from './utils/legacy-optouts.js';
 
 export const STATE_VERSION = 1;
 
@@ -38,6 +39,7 @@ export function createInitialState() {
 
 export function loadState(storage = defaultStorage()) {
   if (!storage) return createInitialState();
+  migrateLegacySave(storage);
   try {
     const raw = storage.getItem(STORAGE_KEY);
     if (!raw) return createInitialState();
@@ -77,6 +79,7 @@ export function loadState(storage = defaultStorage()) {
 
 export function hasSavedState(storage = defaultStorage()) {
   if (!storage) return false;
+  migrateLegacySave(storage);
   try {
     const raw = storage.getItem(STORAGE_KEY);
     if (!raw) return false;

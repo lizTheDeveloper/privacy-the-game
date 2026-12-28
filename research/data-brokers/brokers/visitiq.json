@@ -16,8 +16,8 @@
   "optOut": {
     "method": "web-form",
     "url": "https://visitiq.io/opt-out/",
-    "status": "verified",
-    "verifiedAt": "2026-10-31"
+    "status": "dead",
+    "verifiedAt": "2026-12-19"
   },
   "size": {
     "known": false,

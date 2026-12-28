@@ -2,9 +2,39 @@
 
 Reclaim City's releases. Versions before 7.13.0 are described in their pull requests and commit messages (`git log`).
 
-## 7.49.5 (2026-12-13): Mission links checked
+## 7.50.2 (2026-12-13): Mission links checked
 
 - **Extended Sweep: Phone & People Lookup:** SpyDialer's consumer page (`/consumers/`) now redirects to a "Do Not Sell/Right to Opt-out" form, and there is no listing search to start from. You give your name and email, open the link SpyDialer emails you, and fill in the opt-out form to match your record. The step now links `spydialer.com/optout` and says that. Its new line is not recorded yet, so Read it to me says it in the browser's voice until `scripts/warm-voice.sh` runs. (From the 2026-12-13 scheduled link audit.)
+
+## 7.50.1 (2026-12-20): Whitepages opt-out step matches the page
+
+From the 2026-12-20 scheduled mission link audit. All 188 web step URLs across 406 missions were loaded in headless Chromium and screenshotted.
+
+- **Whitepages (The Big Purge: Web Form Brokers).** The suppression page no longer has a name search: step 1 of 5 asks you to paste the web address of your listing. The step now says to search your name on whitepages.com, copy your listing's address and paste it on the opt-out page. The URL is unchanged.
+- **Checked, no change needed.** Every other step URL loaded on its own site or the provider's sign-in page; none links to `#`. `node scripts/check-verified-urls.mjs`: 558 of 564 end on their recorded organisation, 6 timed out (wikileaks.org, philzimmermann.com, an Amex header overflow) and none moved.
+
+## 7.50.0 (2026-12-25): Simple mode on a phone
+
+- Simple mode starts straight from the welcome screen, with Read aloud there and on the next mission card.
+- A short email check for Gmail, Outlook, iCloud and ProtonMail, with an optional floating guide ("Type your email. Tap Check.") and yes/no follow-ups; only the password question offers Not sure. Six shared-address checks now ask once. (#582)
+
+## 7.49.6 (2026-12-19): A DMV step that sent players to a search engine, and a link guard
+
+Two players reported a phishing site while doing missions: "a recon-mission link led to a phishing site" and "the DMV site was a phishing site and they now have my phone number". All 1,578 outbound URLs the game can show were checked live (redirect chain, status, title, registrar dates where odd). None of them ends on a phishing, parked, shortened or lookalike host.
+
+- **The likely cause, fixed.** The only mission that said "search for your state's DMV" and gave no link was Claim Your DMV Account. Fake DMV sites buy search ads for exactly that search. The step now links USAGov's list of state motor vehicle services, and says official DMV sites usually end in .gov and that a text with a payment link is a scam. Two other steps that told players to search (delete a loyalty account, find a card issuer's privacy page) now say to open only a result on the company's own domain and skip ads.
+- **Dead broker pages no longer offered.** Five opt-out pages now answer 404 (getrev.ai, leidosiq.com, onaudience.com, visitiq.io, tripwiredata.com, which shows a Framer "site not found" page) and three fail TLS (fanalyticsiq.com, peoplefindersdaas.com, a bluehost test address). They are marked dead or blocked, so the Big Check and star cards show "No working opt-out page" for them.
+- **Guard.** `tests/fixtures/verified-urls.json` records the host each URL ends on (`finalHost`) and the few that legitimately end elsewhere (`crossDomain`, with a reason). `tests/recon-phase3-urls.test.js` fails if a step URL has no recorded final host, ends on another organisation, ends on a shortener or a domain-for-sale host, or the DMV step goes back to a search. `node scripts/check-verified-urls.mjs` re-checks every URL live and exits 1 if any final host moved.
+- **Not changed.** Example lookalike domains that Scout names as fakes (google-security.com, google-security-alert.com, paypa1.com) are real registered domains; they are never links, only text.
+
+## 7.49.5 (2026-12-19): The "send to scout" loop, and saves lost in 7.49.4
+
+Two things players kept reporting through in-game feedback.
+
+- **The loop.** Answering "Couldn't check" (or any "I'll come back" answer) and tapping SEND TO SCOUT files the mission as skipped and returns to the district. The step ticks and step answers stayed, so START opened the same SEND IT TO SCOUT card with the same answers, which filed the same skip again, saying nothing. Simple mode's What's next did the same ("You did all the steps. Now tell Scout what you found."), and its card said "Sent to Scout". A skipped filing now clears that mission's step progress, so the next START begins at step 1, and Scout says "Noted. I've kept this one open." (Simple mode: "Saved for later".) The skip itself, and everything it records (a 2FA "later", a password-need), is unchanged.
+- **Lost progress.** 7.49.4 moved the save from `reclaim-city-state` to `rc.state` and said old saves were abandoned. Players came back to 0%. The old key was never deleted, so the city is still in their browser: on load it is copied to `rc.state` (and `reclaim-city.pod` to `rc.pod`), and the old key is removed only after the new one reads back the same. `rc.state` is replaced only while untouched, so progress made since the rename is kept. A save that can't be read is left where it is.
+- **Not changed, and why.** The nightly collective job only deletes Umami rows on the server (`purge.sql`, `purge_mig.sql`); nothing in it can reach a browser's save. Browsers that drop storage (in-app browsers, private windows) are already warned by `components/browser-warning.js`.
+- **Tests.** `tests/scout-skip-loop.test.js` (fails without the fix) and `tests/legacy-save.test.js` (fails without the migration). `tests/storage-namespace.test.js` now allows the two old save keys to be read and removed by the migration only.
 
 ## 7.49.4 (2026-12-09): Everything the game keeps is named rc.
 

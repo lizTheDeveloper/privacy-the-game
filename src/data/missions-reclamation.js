@@ -298,7 +298,7 @@ export const RECLAMATION_MISSIONS = [
       { text: "Spokeo: search your name on spokeo.com and copy the web address of the page about you", url: "https://www.spokeo.com" },
       { text: "Spokeo: on the opt-out page, paste that web address with your email and tap “Opt Out”", url: "https://www.spokeo.com/optout" },
       { text: "Spokeo: tap the link in the email Spokeo sends you", elsewhere: true },
-      { text: "Whitepages: Go to suppression requests, search your name, find your listing, request removal", url: "https://www.whitepages.com/suppression-requests" },
+      { text: "Whitepages: search your name on whitepages.com, copy the web address of your listing, and paste it on the opt-out page", url: "https://www.whitepages.com/suppression-requests" },
       { text: "BeenVerified: Go to their opt-out FAQ, follow the steps to search and remove", url: "https://www.beenverified.com/faq/opt-out/" },
     ],
     debriefQs: OPTOUT_DEBRIEF,

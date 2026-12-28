@@ -24,6 +24,8 @@ Two names are outside the namespace on purpose:
 - `umami.disabled` (localStorage) is Umami's own switch. Turning sharing off sets it so a tracker already loaded stops at once. Umami reads that name, so it can't be renamed.
 - `{ type: 'mg:ready', game: 'reclaim-city' }` is the campus cabinet's postMessage protocol (`src/utils/cabinet.js`); campus depends on it.
 
+**A save from before 7.49.4 is carried over (7.49.5).** 7.49.4 started every player at 0%: the save moved from `reclaim-city-state` to `rc.state` and the old one was left behind. On load, `reclaim-city-state` (and `reclaim-city.pod`) are copied to their `rc.` names and the old key is removed only once the new one reads back the same. `rc.state` is replaced only while it is untouched (nothing filed, started or ticked); progress made after the rename is never overwritten. (`src/utils/legacy-optouts.js`, `migrateLegacySave`.)
+
 **Opt-outs from before 7.49.4 are kept.** Game state under the old names (`reclaim-city-state`, `reclaim-city.*`, `reclaim_*`, `rc-opened-steps`) is not carried over. The four privacy opt-outs are: `reclaim-city.analytics-off`, `reclaim-city.gone-ghost`, `reclaim-city.opted-out-at` and `reclaim-city.opted-out-nonce` are moved to their `rc.` names before analytics or error reporting can start (`src/utils/legacy-optouts.js`, and the same steps inline in `index.html`'s analytics loader). A ghost from before comes across with sharing off. Until an old key is moved, it still counts as opted out. These are the only old names the game reads, and it never writes them.
 
 `tests/storage-namespace.test.js` fails on any storage key, `*_KEY` constant or BroadcastChannel name outside `rc.`, and on a played session that writes one. `tests/sw-cache-scope.test.js` covers the caches.

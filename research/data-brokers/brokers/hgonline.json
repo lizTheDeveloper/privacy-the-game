@@ -14,8 +14,8 @@
   "optOut": {
     "method": "web-form",
     "url": "https://www.tripwiredata.com/texas-data-broker-notice",
-    "status": "verified",
-    "verifiedAt": "2026-10-31"
+    "status": "dead",
+    "verifiedAt": "2026-12-19"
   },
   "size": {
     "known": false,
