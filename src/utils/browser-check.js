@@ -36,6 +36,24 @@ export function platformOf(ua = '') {
   return 'other';
 }
 
+// What the player is holding, for copy that names it: 'phone', 'computer', or 'device' (a
+// tablet). A user agent that says neither keeps 'phone', the words as written.
+export function deviceKind(ua = '', touchPoints = 0) {
+  if (/iPhone|iPod|Android.*Mobile/.test(ua)) return 'phone';
+  // An iPad asks for desktop sites as a Mac; only the touch points tell.
+  if (/iPad|Android/.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1)) return 'device';
+  return /Windows|Macintosh|X11|CrOS/.test(ua) ? 'computer' : 'phone';
+}
+
+// "this phone" said on a computer (the phone copy of 7.50 is shown there too). Losing or doing
+// without it means the player's phone, wherever they are reading this.
+export function deviceWords(text, kind = deviceKind(globalThis.navigator?.userAgent, globalThis.navigator?.maxTouchPoints)) {
+  if (kind === 'phone') return String(text ?? '');
+  return String(text ?? '')
+    .replace(/\b(lose|without) this phone\b/g, '$1 your phone')
+    .replace(/\b([Tt])his phone\b/g, `$1his ${kind}`);
+}
+
 // The app whose built-in browser this is: { id, name }, or null for a real browser.
 // `standalone`: the game was added to the home screen, which keeps its own storage
 // (an iOS home-screen app's user agent can lack the Safari token too).

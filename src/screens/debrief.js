@@ -153,9 +153,12 @@ function shownValue(q, value) {
   return 'Not recorded';
 }
 
-function completedGroup(q, stored, state) {
+function completedGroup(q, stored, state, missionId) {
   const value = stored[q.id];
-  const options = questionOptions(q, state);
+  // Simple reads a filed report back without the game's words ("Yes, secured"), as it was asked.
+  const simple = readLevel(state) === 'simplest';
+  const jargon = (text) => simple && /\bsecured\b|\balready secure\b|\byou secure\b/i.test(text);
+  const options = questionOptions(q, state).map((o) => (jargon(o.text) ? { ...o, text: reportChoice(o.text, missionId, o.value) } : o));
   const optFor = (v) => options.find((o) => o.value === v) || (ACCOUNTS[v] ? { value: v, text: ACCOUNTS[v].name } : null);
   const opts = Array.isArray(value) ? value.map(optFor).filter(Boolean) : [optFor(value)].filter(Boolean);
   const row = opts.length
@@ -165,7 +168,7 @@ function completedGroup(q, stored, state) {
        </div>`;
   return `
   <div style="margin-bottom: 28px;">
-    ${questionLabel(q.label)}
+    ${questionLabel(jargon(q.label) ? reportLabel(q, missionId) : q.label)}
     ${row}
   </div>`;
 }
@@ -187,12 +190,12 @@ function completedQuestions(mission, stored, state) {
     stored = { ...stored, changed: 'more', changed_more: Number(stored.changed) };
   }
   return (mission.filedQs || mission.debriefQs).map((q) => {
-    if (stored[q.id] !== undefined) return completedGroup(q, stored, state);
-    if (q.legacy && stored[q.legacy.id] !== undefined) return completedGroup(q.legacy, stored, state);
+    if (stored[q.id] !== undefined) return completedGroup(q, stored, state, mission.id);
+    if (q.legacy && stored[q.legacy.id] !== undefined) return completedGroup(q.legacy, stored, state, mission.id);
     // Asked only since a later release (X4's "same address?"): a save filed
     // before it never answered it.
     if (q.showIf || q.addedLater) return '';
-    return completedGroup(q, stored, state);
+    return completedGroup(q, stored, state, mission.id);
   }).join('');
 }
 

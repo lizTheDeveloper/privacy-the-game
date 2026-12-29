@@ -87,7 +87,7 @@ describe('promise 4: old saves keep district %, gates, buildings, picker', () =>
     s = rec(s, legacy.id, { finding: 'no-breaches' });
     expect(calcDistrictProgress(s, districtId).completed).toBeGreaterThan(0);
     const html = renderDistrict(s, districtId);
-    expect(html).not.toMatch(/INVENTORY SURVEY/);
+    expect(html).not.toMatch(/INVENTORY SURVEY|WHICH DO YOU HAVE\?/);
   });
 
   it('legacy and new both filed count once: percent, completed and integrity equal "new only"', () => {

@@ -63,10 +63,15 @@ describe('the finder asks one thing at a time', () => {
     expect(renderPasswordFinder(s)).toContain('Good news: those two share.');
   });
 
-  it('nothing saved: start saving in the place they looked', () => {
-    const s = answer({}, ['where', 'computer'], ['browser', 'edge'], ['browserSaw', 'empty']);
-    expect(finderResult(s.passwordFinder).start).toBe('edge');
-    expect(renderPasswordFinder(s)).toContain('data-action="finder-done" data-pm="edge">OK, SAVE THEM THERE &#10003;</button>');
+  it('nothing found is recorded like "I don’t save passwords", with a way to change it', () => {
+    for (const saw of ['empty', 'lost']) {
+      const s = answer({}, ['where', 'computer'], ['browser', 'edge'], ['browserSaw', saw]);
+      const html = renderPasswordFinder(s);
+      expect(html).toContain('data-action="finder-done" data-pm="none">OK &#10003;</button>');
+      expect(html).toContain('Phones often save passwords without asking. You can change this if you find them later.');
+      expect(html).toContain('data-action="finder-back">Change my answer</button>');
+      expect(html).not.toContain('data-pm="edge"');
+    }
   });
 
   it('a password app is asked by name', () => {

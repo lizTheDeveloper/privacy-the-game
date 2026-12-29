@@ -1,12 +1,16 @@
 import { renderHud } from '../components/hud.js';
 import { renderScout } from '../components/scout.js';
 import { PASSWORD_MANAGERS } from '../data/missions-passwords.js';
-import { FINDER_QUESTIONS, BROWSER_HELP, PLACES, SAW, finderCard, finderResult, finderOptions, withDevices } from '../data/password-finder.js';
+import { FINDER_QUESTIONS, BROWSER_HELP, PLACES, SAW, finderCard, finderResult, finderOptions, withDevices, NO_REPORT_LINE } from '../data/password-finder.js';
 import { saveNote } from '../components/browser-warning.js';
+import { topTools } from '../components/top-tools.js';
+import { readLevel } from '../utils/reading.js';
+import { htmlLines } from '../utils/voice-line.js';
 
 // "Where are my passwords?" (#/passwords): one card at a time (data/password-finder.js).
 // from: the mission it was opened from, to go back to when it's done.
 
+const INTRO = 'Let’s find where your passwords are saved. I’ll ask one thing at a time.';
 const hostOf = (url) => new URL(url).host;
 const managerName = (v) => PASSWORD_MANAGERS.find((pm) => pm.value === v)?.text || v;
 const attr = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -78,13 +82,19 @@ function resultCard(answers, gear) {
       <p class="finder-look">When you change a password, save the new one there.</p>
       ${useButton(r.managers[0], 'THAT’S MY PLACE &#10003;')}`;
   }
-  const lost = f.phoneSaw === 'lost' || f.browserSaw === 'lost';
+  // Nothing found is recorded like "I don't save passwords" (Liz's campaign, 2026-12-29): the
+  // steps must not send them back to an app where they just found nothing.
   return `<div class="next-label">NOTHING SAVED YET</div>
       <h1 class="finder-q">We didn’t find saved passwords.</h1>
-      <p class="finder-look">That’s OK. ${r.start ? `Let’s start saving them in ${PLACES[f.phone || f.browser].name}.` : ''} It can make strong passwords and remember them for you.</p>
-      ${lost ? '<p class="finder-look">Couldn’t find it? Tap Back and look again, or ask someone you trust to look with you.</p>' : ''}
-      ${r.start ? useButton(r.start, 'OK, SAVE THEM THERE &#10003;') : ''}
-      <button type="button" class="btn-secondary finder-use" data-action="finder-done" data-pm="none">I don’t save passwords, or I write them down</button>`;
+      <p class="finder-look">${NO_REPORT_LINE}</p>
+      ${useButton('none', 'OK &#10003;')}
+      <button type="button" class="walk-link" data-action="finder-back">Change my answer</button>`;
+}
+
+// What Read it to me says: the card's own words, without its small label, the arrows, and the
+// come-back hint (which differs by touch and mouse).
+export function finderSay(body) {
+  return htmlLines(body.replace(/<div class="next-label">[\s\S]*?<\/div>|<p class="simple-tab-hint">[\s\S]*?<\/p>/g, '').replace(/&#\d+;/g, ''));
 }
 
 export function renderPasswordFinder(state, { from = null } = {}) {
@@ -96,10 +106,11 @@ export function renderPasswordFinder(state, { from = null } = {}) {
   const back = answered
     ? '<button class="simple-back" data-action="finder-back"><span aria-hidden="true">&#8249;</span> Back</button>'
     : `<a class="simple-back" href="${from ? `#/mission/${from}/briefing` : '#/next'}"><span aria-hidden="true">&#8249;</span> Back</a>`;
-  const intro = answered ? '' : renderScout('Let’s find where your passwords are saved. I’ll ask one thing at a time.', { feeling: 'thinkingA' });
+  const intro = answered ? '' : renderScout(INTRO, { feeling: 'thinkingA' });
+  const tools = topTools(state, readLevel(state), [...(answered ? [] : [INTRO]), ...finderSay(body)]);
   return `
   <div class="brief brief-focus brief-simple finder-page scanlines" data-finder="${card.kind}" ${from ? `data-from="${attr(from)}"` : ''} style="min-height: 100vh; display: flex; flex-direction: column; background: linear-gradient(180deg, #090B10 0%, #0d1018 40%, #121828 100%);">
-    ${renderHud(state, { nextLink: false })}
+    ${renderHud(state, { nextLink: false, tools })}
     <div class="focus-col">
       <div class="simple-top">${back}<div class="simple-count">Where are my passwords?</div></div>
       ${intro}

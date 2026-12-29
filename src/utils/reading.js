@@ -1,4 +1,5 @@
 import { forPhone } from './phone.js';
+import { deviceWords } from './browser-check.js';
 import { PHONE_LEADS } from '../data/phone-leads.js';
 import { phoneStepsFor } from '../data/phone-routes.js';
 // Reading levels, device filtering and step-by-step progress for a mission.
@@ -83,6 +84,15 @@ export function simpleTitle(mission) {
 // check. Advanced keeps the names as they are.
 export function plainWords(text) {
   return String(text ?? '')
+    .replace(/\bSecure Login:/g, 'Safer sign-in:')
+    .replace(/\bSecure & Lock:/g, 'Protect your account:')
+    .replace(/\bPrivacy Lockdown:/g, 'Privacy settings:')
+    .replace(/\bLockdown & Device (Check|Audit):/g, 'Protect your account and check devices:')
+    .replace(/\b(Full )?Lockdown:/g, 'Protect your account:')
+    .replace(/\bHarden Your (\w+)/g, 'Make Your $1 Safer')
+    .replace(/^Secure Your\b/, 'Protect Your')
+    .replace(/\bIntel Brief:/g, 'Learn about:')
+    .replace(/\bField opsec\b/g, 'Field safety')
     .replace(/\bPassword & Activity Recon:/g, 'Check password and activity:')
     .replace(/\bBreach Recon:/g, 'Check for leaks:')
     .replace(/\b(Password|Account|Claims) Recon:/g, (_, what) => `Check your ${what.toLowerCase()}:`)
@@ -98,7 +108,7 @@ export function plainWords(text) {
 // The one plain line under a mission's name in Simple mode (data/mission-simple.js, else
 // data/mission-leads.js); '' for a mission with neither (an account the player added).
 export function simpleLead(mission) {
-  if (PHONE_LEADS[mission?.id]) return PHONE_LEADS[mission.id];
+  if (PHONE_LEADS[mission?.id]) return deviceWords(PHONE_LEADS[mission.id]);
   return mission.simple?.lead || mission.lead || '';
 }
 
