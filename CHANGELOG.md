@@ -2,6 +2,10 @@
 
 Reclaim City's releases. Versions before 7.13.0 are described in their pull requests and commit messages (`git log`).
 
+## 7.51.1 (2026-12-29): The studio's new name
+
+- The start screen and the menu say Folkfork Studios, the studio's new name. The links go where they went before.
+
 ## 7.51.0 (2026-12-28): Simple mode on a phone, all missions
 
 - Simple mode shows short instructions and one question at a time on every built-in mission; full instructions stay available on demand. Back and reload keep your place.

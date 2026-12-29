@@ -4,14 +4,14 @@ import { renderHud, STUDIO_URL } from '../src/components/hud.js';
 
 const hudState = { streak: { current: 0 }, accounts: {}, missions: {}, vehicles: [] };
 
-describe('link home to Multiverse Games', () => {
+describe('link home to Folkfork Studios', () => {
   it('the HUD links to multiversegames.ai in a new tab, tagged as from the HUD', () => {
     const html = renderHud(hudState);
     expect(html).toContain(`href="${STUDIO_URL}hud"`);
     expect(STUDIO_URL.startsWith('https://multiversegames.ai/?')).toBe(true);
     expect(html).toMatch(/href="https:\/\/multiversegames\.ai\/[^"]*hud" target="_blank" rel="noopener"/);
     expect(html).toContain('data-studio-link="hud"');
-    expect(html).toContain('Reclaim City is by Multiverse Games');
+    expect(html).toContain('Reclaim City is by Folkfork Studios');
   });
 
   it('the welcome screen links home too', () => {

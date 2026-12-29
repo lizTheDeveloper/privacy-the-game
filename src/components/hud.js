@@ -64,7 +64,7 @@ function menuPanel(state) {
         <div class="hud-menu-modes" role="group" aria-label="Simple mode or Advanced mode"><div class="read-levels">${modes}</div></div>
         <button type="button" class="hud-menu-item" data-action="focus-music" aria-pressed="${playing}"><span aria-hidden="true">&#9835;</span> Focus music${playing ? ' (on)' : ''}</button>
         ${bugButtonHtml()}${money}
-        <a class="hud-menu-item hud-studio" href="${STUDIO_URL}hud" target="_blank" rel="noopener" data-studio-link="hud">Reclaim City is by Multiverse Games&nbsp;&#8599;</a>
+        <a class="hud-menu-item hud-studio" href="${STUDIO_URL}hud" target="_blank" rel="noopener" data-studio-link="hud">Reclaim City is by Folkfork Studios&nbsp;&#8599;</a>
       </div>`;
 }
 
