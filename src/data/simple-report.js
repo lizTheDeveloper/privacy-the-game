@@ -16,6 +16,8 @@ const labels = new Map([
 ]);
 
 const choices = new Map([
+  ['Yes, secured', 'Yes, done'],
+  ['Everything was already locked down', 'Everything was already safe'],
   ['Found in 1–2 breaches', '1 or 2'],
   ['Found in 3+ breaches', '3 or more'],
   ['No breaches found', 'None'],
@@ -57,6 +59,7 @@ const choices = new Map([
   ['Yes, changed to a new unique password', 'Yes, a new unique one'],
   ['It was already unique and strong', 'Already strong and unique'],
   ['It isn’t saved in a password manager', 'Not saved'],
+  ['I don’t save passwords, so there’s no report', 'I don’t save passwords'],
   ['Listed as leaked or compromised', 'Leaked or compromised'],
   ['Listed as reused', 'Reused'],
   ['No, they were all mine', 'No, all mine'],
@@ -93,7 +96,7 @@ const choices = new Map([
 
 // Shared report templates sometimes refer to a different task. Keep saved values stable.
 const specific = {
-  'cashapp-fortify-password': ['Did you secure your Cash App PIN?', { 'reset-password': 'Yes, new PIN', 'already-strong': 'Already secure' }],
+  'cashapp-fortify-password': ['Did you make your Cash App PIN safe?', { 'reset-password': 'Yes, new PIN', 'already-strong': 'Already safe' }],
   'irs-reclaim-verify': ['Did you check your IRS records?', { tightened: 'Yes', 'already-tight': 'Already checked' }],
   'ai_meta-optout': ['Did you review what Meta can see?', { 'opted-out': 'Yes' }],
   'ai_reddit-optout': ['Did you review your Reddit privacy settings?', { 'opted-out': 'Yes' }],
@@ -106,9 +109,15 @@ function specificReport(id) {
   return specific[id];
 }
 
-export function reportLabel(q, id) {
+// The place the player said their passwords are, by the name they'd see there.
+const PASSWORD_PLACE = {
+  apple: 'Apple’s Passwords app', google: 'Google’s Password Checkup', edge: 'Edge', firefox: 'Firefox',
+  '1password': '1Password', bitwarden: 'Bitwarden', proton: 'Proton Pass', dashlane: 'Dashlane', lastpass: 'LastPass',
+};
+
+export function reportLabel(q, id, manager) {
   if (specificReport(id)) return specificReport(id)[0];
-  if (q.id === 'pw_status') return 'What did your password manager report?';
+  if (q.id === 'pw_status') return `What did ${PASSWORD_PLACE[manager] || 'your saved-passwords list'} say?`;
   return labels.get(q.label) || q.label;
 }
 

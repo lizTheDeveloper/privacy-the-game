@@ -1,5 +1,5 @@
-import { movePhone } from './utils/phone.js';
-import { floatGuide, syncGuide } from './components/float-guide.js';
+import { movePhone, plainScreen } from './utils/phone.js';
+import { floatGuide, syncGuide, finishGuide } from './components/float-guide.js';
 import { isAnalyticsOff, setAnalyticsOff, getOptedOutAt, setOptedOutAt, getOptedOutNonce, newNonce } from './utils/analytics-pref.js';
 import { sendRestore, clearConfirmed } from './utils/restore-send.js';
 import { track, trackNow, trackPageview, trackThenStop, waitForTracker } from './utils/analytics.js';
@@ -9,14 +9,14 @@ import { fetchCollective, lookUpWhoami, shouldAutoWhoami, shouldAutoLoad } from 
 import { setChosenPod } from './utils/pod-pref.js';
 import { initRouter, navigate, parseRoute, tracksPageview, RENDER_CAUSE } from './router.js';
 import { setDistrictOn } from './utils/opt-in.js';
-import { localDay, hasSavedState, loadState, saveState, updateMission, updateStreak, streakAfterFiling, toggleAccount, markMissionStarted } from './state.js';
+import { localDay, hasSavedState, loadState, saveState, updateMission, updateStreak, streakAfterFiling, toggleAccount, markMissionStarted, resumeMission, answerHave } from './state.js';
 import { calcDistrictProgress, calcDistrictSecured, calcIntegrity, districtBreachedAddresses } from './utils/calc.js';
 import { missionDistrict } from './data/missions.js';
 import { findMission, isCustomMission, cleanCustomName } from './data/custom-missions.js';
 import { fileDebrief, applyRecheck, recheckWithChecklist, recordNotNeeded, missionEventData, visibleQuestions } from './utils/debrief.js';
 import { ensureBurst, startBurst } from './utils/bursts.js';
 import { applyCategoryAction } from './utils/pm-categories.js';
-import { isMissionDone } from './utils/mission-status.js';
+import { isMissionDone, accountHave } from './utils/mission-status.js';
 import { keyActivationTarget } from './utils/keyboard.js';
 import { ACCOUNTS } from './data/accounts.js';
 import { DISTRICTS } from './data/districts.js';
@@ -63,7 +63,7 @@ import { recordSignal, markOffered, OFFER_LINES } from './utils/reading-signals.
 import { stopSpeaking, sayNow, unlockAudio, audioUnlocked, prefetch } from './utils/read-aloud.js';
 import { playMusic, pauseMusic, isPlayingHere, toggleMusic, onMusicChange, nowPlayingText, showNowPlaying } from './utils/focus-music.js';
 import { stepKey } from './utils/reading.js';
-import { markOpened } from './utils/opened-steps.js';
+import { markOpened, markPageOpened } from './utils/opened-steps.js';
 import { renderStats } from './screens/stats.js';
 import { renderCityTogether, cityStats } from './screens/city-together.js';
 import { renderGhost, renderGhostDone, renderGhostEarly } from './screens/ghost.js';
@@ -111,6 +111,8 @@ let resetAnywayMission = null;
 let notMine = { hash: null, id: null };
 // Simple mode: the report just sent, shown on What's next (#/next) once it lands there.
 let justFiled = null;
+// The district whose survey DONE is asking "What about the ones you didn't tap?".
+let surveyRest = null;
 // Read it to me (the switch): the lines last read, so a re-draw of the same screen (an answer
 // picked) doesn't start Scout over; a new screen or step reads from the top.
 let lastSaid = null;
@@ -226,6 +228,7 @@ const screens = {
     notMine: notMine.hash === location.hash ? notMine.id : null,
     firstVisit: districtVisit?.id === id ? districtVisit.first : undefined,
     openLists,
+    surveyRest,
   }),
   passwords: ({ from }) => renderPasswordFinder(state, { from: from && findMission(state, from) ? from : null }),
   next: () => renderNext(state, { filed: justFiled, notMine: notMine.hash === location.hash ? notMine.id : null }),
@@ -436,7 +439,7 @@ function modeChoice() {
 function renderWelcome() {
   return `
   <div class="scanlines" style="min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 32px 24px;">
-    <img class="guide-mascot" src="assets/characters/scout_0.png" alt="">
+    <img class="guide-mascot" src="assets/characters/scout_0.png" alt="" width="100" height="100">
     <div class="welcome-logo" style="font-family: var(--font-logo);">RECLAIM CITY</div>
     <p class="guide-intro">Let’s make your accounts safer.</p>
     ${modeChoice()}
@@ -472,11 +475,14 @@ function autoRead() {
   if (Array.isArray(upcoming) && upcoming.length) setTimeout(() => prefetch(upcoming), 0);
 }
 
+// Simple mode says the trade's words in plain ones, on every screen (utils/phone.js plainScreen).
+const simpleWords = (html) => (readLevel(state) === 'simplest' ? plainScreen(html) : html);
+
 function render(route, cause = RENDER_CAUSE.REFRESH) {
   // A browser that won't keep the save says so: in full on the start page, a slim bar elsewhere.
   syncBrowserWarning({ start: !started, simple: readLevel(state) === 'simplest', compact: route.screen === 'briefing' });
   if (!started) {
-    app.innerHTML = renderWelcome();
+    app.innerHTML = simpleWords(renderWelcome());
     return;
   }
   if (shouldAutoLoad(route.screen, collectiveView.status)) loadCollective();
@@ -503,7 +509,8 @@ function render(route, cause = RENDER_CAUSE.REFRESH) {
     saintsFrom = saintsOrigin(route, lastRoute, saintsFrom);
     if (route.screen !== 'bank-notes') bankForm = {};
     lastRoute = route;
-    const renderFn = screens[route.screen] || screens.city;
+    const screen = screens[route.screen] || screens.city;
+    const renderFn = (params) => simpleWords(screen(params));
     if (tracksPageview(cause)) noteVisit(route);
     // The seal animation and Scout's line are in this render; remember they were seen
     // so a later re-render (a device add) does not replay them.
@@ -613,6 +620,7 @@ function startScreenVisit(route) {
     const arriving = !landingReaction.landed && route.screen === 'district' && route.params.id === landingReaction.districtId;
     landingReaction = arriving ? { ...landingReaction, landed: true } : null;
   }
+  if (surveyRest && !(route.screen === 'district' && route.params.id === surveyRest)) surveyRest = null;
   if (justFiled) justFiled = route.screen === 'next' ? { ...justFiled, landed: true } : justFiled.landed ? null : justFiled;
   if (route.screen === 'debrief' && twoFactorHugDue(state, route.params.id)) twoFactorHugShown = true;
 }
@@ -1220,6 +1228,7 @@ function submitDebrief(missionId) {
   const ticks = [...app.querySelectorAll('[data-broker-checklist] input[name="filed"]:checked')].map((el) => el.value);
   const withTicks = applyChecklistFiling(filed.state, missionId, filed.event?.status, ticks, localDay());
   setState(ensureBurst(streakAfterFiling(noteFirstTwoFactor(withTicks, mission, withTicks.missions[missionId]), filed.event)));
+  finishGuide();
   afterMissionRecorded(mission, filed.event);
 }
 
@@ -1230,6 +1239,7 @@ function fileFromSteps(mission) {
   const filed = answers && fileDebrief(state, mission, answers);
   if (!filed) return false;
   setState(ensureBurst(streakAfterFiling(noteFirstTwoFactor(filed.state, mission, filed.state.missions[mission.id]), filed.event)));
+  finishGuide();
   afterMissionRecorded(mission, filed.event);
   return true;
 }
@@ -1592,6 +1602,7 @@ app.addEventListener('click', async (e) => {
     // Save first: on phones the new tab can get this one reloaded.
     setState(markMissionStarted(state, el.dataset.mission));
     if (el.dataset.url) window.open(el.dataset.url, '_blank', 'noopener');
+    markPageOpened(el.dataset.mission, el.dataset.url);
     // A custom account's missions stay in this browser (data/custom-missions.js): no event.
     if (!isCustomMission(el.dataset.mission)) track('mission-started', { mission: el.dataset.mission, phase: mission?.phase });
     // More than one step: stay on the steps, so the player can tick them off as they go and
@@ -1764,6 +1775,7 @@ app.addEventListener('click', async (e) => {
     // just remember the start so the briefing offers "I did it" on return.
     // Simplest holds DONE back until the step's site has been opened (utils/opened-steps.js).
     if (el.dataset.step) markOpened(el.dataset.mission, el.dataset.step);
+    markPageOpened(el.dataset.mission, el.getAttribute?.('href'));
     if (readAloudOn(state)) {
       const guide = el.closest('[data-step-card]')?.querySelector('[data-action="float-guide"]');
       if (guide) sayNow(JSON.parse(guide.dataset.lines));
@@ -1846,6 +1858,29 @@ app.addEventListener('click', async (e) => {
   } else if (action === 'set-password-manager') {
     setState(setPasswordPlaces(state, [el.dataset.pm]));
     renderCurrentRoute();
+  } else if (action === 'resume-mission') {
+    // RESUME on a paused mission: picked up again, so it can be the next one again (state.js
+    // resumeMission). Local only. A link goes on to its briefing by itself; a button navigates.
+    const id = el.dataset.mission;
+    setState(resumeMission(state, id));
+    if (el.tagName !== 'A') {
+      const to = `#/mission/${id}/briefing`;
+      // From its own briefing (the filed report's "Resume: 4 steps for later"): draw it again.
+      if (location.hash === to) {
+        renderCurrentRoute();
+        window.scrollTo?.(0, 0);
+      } else navigate(to);
+    }
+  } else if (action === 'next-choose') {
+    // After a "Couldn't check" / "I'll come back": two or three real choices, never the paused one
+    // (next.js nextChoices). With nothing filed just now, the plain card.
+    justFiled = justFiled ? { ...justFiled, chose: 'another' } : null;
+    renderCurrentRoute();
+    app.querySelector('[data-next-choices] a, [data-next-card] .focus-go')?.focus?.({ preventScroll: true });
+  } else if (action === 'next-later') {
+    if (justFiled) justFiled = { ...justFiled, chose: 'later' };
+    renderCurrentRoute();
+    app.querySelector('[data-next-sent] .next-choice')?.focus?.({ preventScroll: true });
   } else if (action === 'not-mine') {
     const id = el.dataset.account;
     if (state.accounts[id]?.enabled) {
@@ -1856,6 +1891,46 @@ app.addEventListener('click', async (e) => {
     justFiled = null;
     if (location.hash === el.dataset.href) renderCurrentRoute();
     else location.hash = el.dataset.href;
+  } else if (action === 'survey-done') {
+    // DONE with accounts nobody tapped: ask once, never assume (district.js surveyRestAsk).
+    const id = el.dataset.district;
+    const left = Object.entries(ACCOUNTS).some(([aid, a]) => a.district === id && state.accounts[aid] && !accountHave(state, aid));
+    if (!left) return;
+    e.preventDefault?.();
+    surveyRest = id;
+    renderCurrentRoute();
+    app.querySelector('[data-survey-rest] button')?.focus?.({ preventScroll: true });
+  } else if (action === 'survey-rest') {
+    const id = el.dataset.district;
+    const have = el.dataset.value === 'no' ? 'no' : 'unsure';
+    let next = state;
+    for (const [aid, a] of Object.entries(ACCOUNTS)) {
+      if (a.district !== id || !next.accounts[aid] || accountHave(next, aid)) continue;
+      const was = Boolean(next.accounts[aid].enabled);
+      next = answerHave(next, aid, have);
+      if (Boolean(next.accounts[aid].enabled) !== was) track('account-toggled', { account: aid, enabled: !was });
+    }
+    surveyRest = null;
+    setState(next);
+    navigate(`#/district/${id}?tab=recon`);
+  } else if (action === 'survey-have' || action === 'survey-unsure') {
+    // "Which of these do you have?": a chip says yes, tapped again "don't have"; "I'm not sure about
+    // the rest" keeps the unanswered ones on the list as Needs a look. Only on/off is tracked.
+    const ids = action === 'survey-have'
+      ? [el.dataset.account]
+      : Object.entries(ACCOUNTS).filter(([id, a]) => a.district === el.dataset.district && state.accounts[id] && !accountHave(state, id)).map(([id]) => id);
+    let next = state;
+    for (const id of ids) {
+      if (!next.accounts[id]) continue;
+      const have = action === 'survey-unsure' ? 'unsure' : accountHave(next, id) === 'yes' ? 'no' : 'yes';
+      const was = Boolean(next.accounts[id].enabled);
+      next = answerHave(next, id, have);
+      if (Boolean(next.accounts[id].enabled) !== was) track('account-toggled', { account: id, enabled: !was });
+      if (next.accounts[id].enabled && notMine.id === id) notMine = { hash: null, id: null };
+    }
+    setState(next);
+    renderCurrentRoute();
+    if (action === 'survey-have') [...app.querySelectorAll(`[data-action="survey-have"][data-account="${CSS.escape(el.dataset.account)}"]`)].find((b) => b.offsetParent !== null)?.focus();
   } else if (action === 'toggle-account') {
     const id = el.dataset.account;
     if (state.accounts[id]) {

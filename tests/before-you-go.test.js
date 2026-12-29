@@ -79,7 +79,8 @@ describe('every step with a link says what to do there before its OPEN button', 
           if (level === 'simplest' && m.simple?.quickCheck) {
             expect(c).toMatch(/Type your email[\s\S]*Tap “Check”[\s\S]*simple-open/);
             expect(readLines(html)).toContain('Tap Open website.');
-            expect(c.match(/<li>/g)).toHaveLength(2);
+            expect(c.match(/<li>/g)).toHaveLength(3);
+            expect(c).toContain('Then come back to Reclaim City and tap what it said.');
             return;
           }
           if (level === 'simplest') {

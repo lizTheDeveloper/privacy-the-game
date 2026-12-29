@@ -29,7 +29,8 @@ describe('GO DO IT never opens nothing', () => {
     expect(fresh).toContain('data-action="start-mission"');
     expect(fresh).toContain('START &#9654;');
     expect(fresh).not.toContain('data-action="go-do-it"');
-    const again = renderBriefing({ ...s, startedMissions: { 'instagram-recon-service': '2026-10-31T00:00:00Z' } }, 'instagram-recon-service');
+    // Where the passwords are saved is answered first (tests/password-report-steps.test.js).
+    const again = renderBriefing({ ...s, gear: { phone: 'iphone', computer: 'windows' }, passwordManager: 'apple', startedMissions: { 'instagram-recon-service': '2026-10-31T00:00:00Z' } }, 'instagram-recon-service');
     // Started: one step at a time, with a way to report back and no GO DO IT AGAIN.
     expect(again).toContain('data-action="i-did-it"');
     expect(again).not.toContain('GO DO IT AGAIN');

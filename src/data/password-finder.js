@@ -6,6 +6,9 @@
 // The answers stay on this phone (state.passwordFinder); the place found becomes
 // state.passwordManager, the same answer as the password check's question.
 
+// Said wherever "no saved passwords" stands (the finder found none, or the player said so).
+export const NO_REPORT_LINE = 'Phones often save passwords without asking. You can change this if you find them later.';
+
 export const FINDER_QUESTIONS = {
   where: {
     ask: 'Where do you sign in to your accounts?',
@@ -93,7 +96,7 @@ export const PLACES = {
     manager: 'edge',
     name: 'Edge on your computer',
     short: 'Edge on your computer',
-    steps: ['In Edge, click the three dots (⋯) at the top right.', 'Click “Settings”.', 'Type “passwords” in the search box.', 'Click “Passwords”.'],
+    steps: ['In Edge, click the three dots (⋯) at the top right.', 'Click “Settings”.', 'Click “Passwords and autofill”.', 'Click “Microsoft Password Manager”.'],
   },
   firefox: {
     mine: 'Firefox on my computer',

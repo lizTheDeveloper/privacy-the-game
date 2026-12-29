@@ -57,7 +57,9 @@ describe('every string from the data that these screens draw reaches the page, a
 
   it("every survey: the district, Scout's welcome, every account; each row's question on desktop, a chip's name on a phone", () => {
     for (const d of DISTRICTS.filter((x) => x.type !== 'facility' && !x.hasGarage)) {
-      const s = { ...createInitialState(), customAccounts: { [d.id]: ['Old forum'] } };
+      // Advanced: its desktop rows carry each question (Simple mode draws the plain chips at every
+      // width since the 2026-12 persona replay, below).
+      const s = adv({ ...createInitialState(), customAccounts: { [d.id]: ['Old forum'] } });
       const html = renderDistrict(s, d.id, 'survey');
       const dialogue = DISTRICT_DIALOGUE[d.id] ?? {};
       const accounts = Object.entries(ACCOUNTS).filter(([, a]) => a.district === d.id);
@@ -183,11 +185,13 @@ describe('surveys: one question and a grid of chips on a phone', async () => {
     expect(surveyAsk((n) => `Do you own ${withArticle(n)} vehicle?`)).toBe('Which of these do you have?');
   });
 
-  it('every account is a chip: a button, pressed when on, its full question as its name', () => {
+  // Walkthrough 2026-12: nothing starts pressed (a chip is pressed once the player says yes), and a
+  // chip answers "Do you have it?" (survey-have) instead of flipping on/off.
+  it('every account is a chip: a button, pressed once answered yes, its full question as its name', () => {
     for (const d of surveyed) {
       const s = createInitialState();
       const html = renderDistrict(s, d.id, 'survey');
-      const grid = html.match(/<div class="phone-only survey-chips">([\s\S]*?)<\/div><!-- \/survey-chips -->/)?.[1] ?? '';
+      const grid = html.match(/<div class="(?:phone-only )?survey-chips">([\s\S]*?)<\/div><!-- \/survey-chips -->/)?.[1] ?? '';
       expect(grid, d.id).not.toBe('');
       expect(norm(grid)).toContain(surveyAsk(d.surveyQuestion || haveAccount));
       const ids = Object.entries(ACCOUNTS).filter(([, a]) => a.district === d.id).map(([id]) => id);
@@ -197,13 +201,16 @@ describe('surveys: one question and a grid of chips on a phone', async () => {
           expect(grid, `${d.id}/${id}`).toMatch(new RegExp(`<button type="button" class="survey-chip survey-chip--soon" disabled>[^<]*${name.replace(/[()]/g, '\\$&')}`));
           continue;
         }
-        const chip = grid.match(new RegExp(`<button type="button" class="survey-chip[^"]*" data-action="toggle-account" data-account="${id}" aria-pressed="(true|false)" aria-label="([^"]*)">`));
+        const chip = grid.match(new RegExp(`<button type="button" class="survey-chip[^"]*" data-action="survey-have" data-account="${id}" aria-pressed="(true|false)" aria-label="([^"]*)">`));
         expect(chip, `${d.id}/${id}`).toBeTruthy();
-        expect(chip[1]).toBe(String(!!s.accounts[id].enabled));
+        expect(chip[1]).toBe('false');
         expect(decode(chip[2])).toBe((d.surveyQuestion || haveAccount)(name));
       }
-      // Desktop keeps its rows.
-      expect(html).toContain('<div class="desktop-only survey-rows">');
+      // Simple mode (the default): the plain chips at every width, no desktop rows with their tags
+      // (2026-12 persona replay). Advanced keeps its rows.
+      expect(html).toContain('<div class="survey-chips">');
+      expect(html).not.toContain('survey-rows');
+      expect(renderDistrict(adv(createInitialState()), d.id, 'survey')).toContain('<div class="desktop-only survey-rows">');
     }
   });
 

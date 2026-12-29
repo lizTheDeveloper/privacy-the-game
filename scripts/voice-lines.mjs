@@ -1,6 +1,6 @@
 import { PHONE_LEADS } from '../src/data/phone-leads.js';
 import { phoneStepsFor } from '../src/data/phone-routes.js';
-import { phoneParts } from '../src/utils/phone.js';
+import { phoneParts, plainJargon } from '../src/utils/phone.js';
 import { REPORT_PROMPTS, reportChoice, reportLabel } from '../src/data/simple-report.js';
 // The lines Scout has a recorded voice for (Liz 2026-11-17). Writes collective/voice-lines.json:
 // { id: text } for every line of the game's own words that "Read it to me" can read. The voice
@@ -14,6 +14,9 @@ import { MISSIONS } from '../src/data/missions.js';
 import * as DIALOGUE from '../src/data/dialogue.js';
 import { DEBRIEF_GREETINGS } from '../src/screens/debrief.js';
 import { shortQuestionLabel, setupSay } from '../src/screens/briefing.js';
+import { renderPasswordFinder } from '../src/screens/password-finder.js';
+import { deviceWords } from '../src/utils/browser-check.js';
+import { PLACES, NO_REPORT_LINE } from '../src/data/password-finder.js';
 import { PM_BURST_STEPS } from '../src/utils/debrief.js';
 import { createInitialState } from '../src/state.js';
 import { setReadLevel, setGear } from '../src/utils/reading.js';
@@ -50,8 +53,23 @@ export function collectVoiceLines() {
     'Did you see “Good news”?', 'Yes or no.', 'Yes, no, or not sure.', 'Tap Save.', 'Tap Continue.',
     'How many breaches?', 'One or two, or three or more.', 'Did you see “Passwords”?',
     'Was your email leaked?', 'Tap Start.', 'Tap Keep going.');
+  // "Where are my passwords?": its questions and its "go and look" cards. A result card says
+  // what the player has, so the browser reads it.
+  const browser = (b) => ({ where: 'computer', browser: b });
+  const finder = [{}, { where: 'phone' }, { where: 'computer' }, { where: 'app' }, browser('unknown'),
+    ...Object.keys(PLACES).map((p) => (['iphone', 'android'].includes(p) ? { where: 'phone', phone: p } : browser(p)))];
+  for (const passwordFinder of finder) {
+    const html = renderPasswordFinder({ ...SIMPLE, passwordFinder });
+    const said = /data-say-lines="([^"]*)"/.exec(html)[1];
+    texts.push(...JSON.parse(said.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&amp;/g, '&')));
+  }
+  texts.push(NO_REPORT_LINE);
   for (const m of MISSIONS) {
     if (m.legacy) continue;
+    // The same lines as a computer or a tablet says them.
+    for (const line of [PHONE_LEADS[m.id], ...[...(m.steps || []), ...(m.simple?.steps || [])].flatMap((st) => phoneParts(st))]) {
+      if (/\bthis phone\b/i.test(line || '')) texts.push(deviceWords(line, 'computer'), deviceWords(line, 'device'));
+    }
     texts.push(PHONE_LEADS[m.id], m.lead, m.simple?.lead, m.briefing, m.simple?.scout);
     for (const st of SETUP_STATES) texts.push(...setupSay(st, m));
     strings(m.scoutDialog, texts);
@@ -81,6 +99,8 @@ export function collectVoiceLines() {
   texts.push('Follow the steps above and report back when you’re done.', 'Report back — what did you find?');
   // A link step's "before you go" (components/site-preview.js); its steps are the steps' own words.
   texts.push(WHEN_OPENS, COME_BACK, COME_BACK_MORE);
+  // As Simple mode words them on screen (utils/phone.js plainScreen).
+  texts.push(...texts.filter((t) => typeof t === 'string').map(plainJargon));
   const lines = {};
   for (const t of texts) {
     if (typeof t !== 'string') continue;

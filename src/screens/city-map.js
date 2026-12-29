@@ -1,10 +1,10 @@
 import { DISTRICTS } from '../data/districts.js';
 import { activeDistricts } from '../utils/opt-in.js';
-import { missionsInProgress, visibleSteps, progressFor, progressLabel } from '../utils/reading.js';
+import { missionsInProgress, visibleSteps, progressFor, progressLabel, allHandledLine } from '../utils/reading.js';
 import { findMission } from '../data/custom-missions.js';
 import { MISSIONS, missionDistrict } from '../data/missions.js';
 import { calcDistrictSecured, calcIntegrity, isCoreMission } from '../utils/calc.js';
-import { isMissionDone, isMissionDoneIn, isMissionInPlay } from '../utils/mission-status.js';
+import { isMissionDone, isMissionDoneIn, isMissionInPlay, isPaused, isFiledForNow, allStepsForLater } from '../utils/mission-status.js';
 import { currentBurst, isHeldBack, returnPacingLine, PM_BURST_ID } from '../utils/bursts.js';
 import { renderHud } from '../components/hud.js';
 import { nextUp, simpleTitle } from './next.js';
@@ -131,18 +131,22 @@ const STREAMS = [
 
 const PHASE_ORDER = ['recon', 'fortify', 'reclaim'];
 
+// A paused mission ("Couldn't check", "I'll come back") is never offered again as the next one
+// until the player taps RESUME (the walkthrough's loop: Apple ID's "couldn't check" came straight
+// back as Next). It waits under Paused (next.js), with its own RESUME.
 export function nextAvailableMission(state) {
+  const waiting = (m) => isPaused(state.missions?.[m.id]) || (state.stepProgress?.[m.id] && allStepsForLater(state, m));
   // Password resets come in bursts: the current burst first, the rest wait.
   for (const id of currentBurst(state)) {
     const m = MISSIONS.find((x) => x.id === id);
-    if (m && isMissionInPlay(state, m) && !isMissionDone(state.missions[m.id])) return m;
+    if (m && isMissionInPlay(state, m) && !isMissionDone(state.missions[m.id]) && !waiting(m)) return m;
   }
   for (const phase of PHASE_ORDER) {
-    const mission = MISSIONS.find((m) => m.phase === phase && isCoreMission(m) && isMissionInPlay(state, m) && !isMissionDoneIn(state, m) && !isHeldBack(state, m));
+    const mission = MISSIONS.find((m) => m.phase === phase && isCoreMission(m) && isMissionInPlay(state, m) && !isMissionDoneIn(state, m) && !waiting(m) && !isHeldBack(state, m));
     if (mission) return mission;
   }
   for (const phase of PHASE_ORDER) {
-    const mission = MISSIONS.find((m) => m.phase === phase && m.optional && isMissionInPlay(state, m) && !isMissionDoneIn(state, m));
+    const mission = MISSIONS.find((m) => m.phase === phase && m.optional && isMissionInPlay(state, m) && !isMissionDoneIn(state, m) && !waiting(m));
     if (mission) return mission;
   }
   return null;
@@ -923,12 +927,13 @@ export function renderCityMap(state, { collective, whoami, arrival, welcomeBack 
 
 // "You were on step 3 of 5 of Lock Down Fitness Data." for the newest mission with ticked steps.
 export function resumeLine(state) {
-  for (const id of missionsInProgress(state, (rec) => Boolean(rec?.status))) {
+  for (const id of missionsInProgress(state, isFiledForNow)) {
     const m = findMission(state, id);
     if (!m) continue;
     const p = progressFor(state, id, visibleSteps(m, state));
     if (!p.handled) continue;
-    const where = p.current === -1 ? 'All its steps are done — just file the report.' : `You were on ${progressLabel(p).toLowerCase()}.`;
+    const allDone = allHandledLine(p) === 'All steps done';
+    const where = p.current === -1 ? (allDone ? 'All its steps are done — just file the report.' : `${allHandledLine(p)} — tell Scout what you found so far.`) : `You were on ${progressLabel(p).toLowerCase()}.`;
     return { id, text: `Pick up where you left off: <strong class="say-name">${m.title}</strong>. ${where}` };
   }
   return null;

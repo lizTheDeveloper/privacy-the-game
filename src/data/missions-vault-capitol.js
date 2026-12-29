@@ -595,7 +595,7 @@ export const VAULT_CAPITOL_MISSIONS = [
     steps: [
       { text: 'Log into my Social Security', url: 'https://www.ssa.gov/myaccount/' },
       { text: "Note whether your account uses Login.gov or ID.me" },
-      { text: "Go to that provider's security settings and change the password (use password manager)" },
+      { text: "Go to that provider's security settings and change the password (use password manager)", elsewhere: true },
       { text: "Turn on two-factor there -- an authenticator app if the provider offers one" },
       { text: `Optional: in myE-Verify (USCIS), turn on Self Lock so your SSN can't be used to confirm a new job without you` },
     ],

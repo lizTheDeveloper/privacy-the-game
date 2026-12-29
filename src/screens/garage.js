@@ -109,7 +109,7 @@ export function renderVehicleCard(state, vehicle, index, { confirmRemove = false
     const bState = getBuildingState(state, mfr.id);
     secured = isSecured(bState);
     picture = renderBuilding(mfr.id, bState, 64);
-    if (secured) status = badge('SECURED', '198,255,0', '#C6FF00');
+    if (secured) status = badge(readLevel(state) === 'simplest' ? 'CHECKED AND FIXED' : 'SECURED', '198,255,0', '#C6FF00');
     else {
       // How far along, as a bar that fills: "1 of 3 opt-outs".
       const { done, total } = carOptOuts(state, mfr);

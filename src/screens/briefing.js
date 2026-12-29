@@ -1,5 +1,5 @@
 import { PHONE_CHOICE } from '../data/phone-routes.js';
-import { phoneParts, phonePosition } from '../utils/phone.js';
+import { phoneParts, phonePosition, plainStep } from '../utils/phone.js';
 import { reportChoice, reportLabel } from '../data/simple-report.js';
 import { findMission } from '../data/custom-missions.js';
 import { ACCOUNTS } from '../data/accounts.js';
@@ -7,7 +7,9 @@ import { DISTRICTS } from '../data/districts.js';
 import { renderHud } from '../components/hud.js';
 import { DISTRICT_DIALOGUE, PASSWORD_DIALOGUE } from '../data/dialogue.js';
 import { missionDistrict, MISSIONS } from '../data/missions.js';
-import { isMissionDoneIn } from '../utils/mission-status.js';
+import { isMissionDoneIn, worthCelebrating, countsLine } from '../utils/mission-status.js';
+import { stateBadge } from '../components/state-badge.js';
+import { resumeButton, resumeLabel } from './next.js';
 import { esc } from './stats.js';
 import { missionSteps, questionOptions, showIfMatches } from '../utils/debrief.js';
 import { isPasswordMission, passwordResetNeed, notNeededReasons, emailBreachRecord, isPmFlagged, passwordReconNotes, reopenReasonLine, PM_MISSION_ID } from '../utils/password-need.js';
@@ -18,13 +20,14 @@ import { deck, splitWords, countWords } from '../components/deck.js';
 import { renderBankStep, renderBankLine } from '../components/bank-notes.js';
 import { missionUsesBankNotes, bankStepIndex } from '../utils/bank-notes.js';
 import { briefingLore } from '../utils/lore.js';
-import { readLevel, readLevelChosen, intelFor, visibleSteps, gearQuestions, progressFor, stepMarks, stepKey as stepKeyOf, canSayAlready, stepAnswers, readAloudOn, READ_LEVELS, READ_LEVEL_LABELS } from '../utils/reading.js';
+import { NO_REPORT_LINE } from '../data/password-finder.js';
+import { readLevel, readLevelChosen, intelFor, visibleSteps, gearQuestions, progressFor, stepMarks, stepKey as stepKeyOf, canSayAlready, stepAnswers, readAloudOn, plainWords, READ_LEVELS, READ_LEVEL_LABELS, allHandledLine } from '../utils/reading.js';
 import { topTools } from '../components/top-tools.js';
 import { walkStepRow, walkProgress, gearAsk, passwordPlaceAsk, missionTrail, pathChips, helpPanel, devicesAsk, devicesAnswered, missionNeedsDevices, placeChip, placeSay } from '../components/walkthrough.js';
 import { plainText } from '../utils/readability.js';
 import { htmlLines } from '../utils/voice-line.js';
 import { FIELD_KIT_URL, FIELD_CLASS_URL, FIELD_PLAYBOOK_TITLES } from '../data/missions-field-shared.js';
-import { wasOpened } from '../utils/opened-steps.js';
+import { wasOpened, pageWasOpened } from '../utils/opened-steps.js';
 import { notMineLabel } from '../data/not-mine.js';
 import { fillBar } from '../components/fill-bar.js';
 import { confetti } from '../components/celebrate.js';
@@ -77,7 +80,12 @@ export function renderBriefing(state, missionId, opts = {}) {
   const bankNotesHere = missionUsesBankNotes(mission) && !noResetFor(state, mission, opts);
   const bankAt = bankNotesHere ? bankStepIndex(missionStepList) : -1;
   // Once a step is ticked, GO DO IT AGAIN opens the next step's link when it has one.
-  const goUrl = missionStepList[progress.current]?.url || missionStepList.find((s) => s.url)?.url || account?.securityUrl || '';
+  // A password report is never on the account's own site, and the account's other steps are
+  // never on the report's.
+  const here = missionStepList[progress.current];
+  // Once something is ticked, the button opens the current step's own link (stepLink).
+  const opening = here?.report && missionStepList.length === 1 ? here.url || '' : here?.url || here?.page || missionStepList.find((s) => s.url && !s.report)?.url || account?.securityUrl || '';
+  const goUrl = progress.handled && here && !here.report ? stepLink(missionStepList, progress.current, account) : opening;
   const noReset = isPasswordMission(mission) && !opts.resetAnyway
     && passwordResetNeed(state, mission.accountId) === 'not-needed';
   const noResetFiled = noReset && state.missions[mission.id]?.status === 'not-needed';
@@ -85,7 +93,8 @@ export function renderBriefing(state, missionId, opts = {}) {
 
   const colon = mission.title.lastIndexOf(':');
   const titleTop = colon > -1 ? mission.title.slice(0, colon) : '';
-  const titleBottom = colon > -1 ? mission.title.slice(colon + 1).trim() : mission.title;
+  const fullName = colon > -1 ? mission.title.slice(colon + 1).trim() : mission.title;
+  const titleBottom = readLevel(state) === 'simplest' ? plainWords(fullName) : fullName;
 
   // A step's row; `notes` lets a phone slide carry only the first note (the rest get slides).
   // The next step to do is lit with DONE, Help and Read it to me (components/walkthrough.js).
@@ -95,7 +104,7 @@ export function renderBriefing(state, missionId, opts = {}) {
     mission, step, index: i, notes, stepNote,
     mark: marks[stepKeyOf(step)],
     current: !noReset && i === progress.current && missionStepList.length > 1,
-    site: stepSite(missionStepList, i, account),
+    site: stepLink(missionStepList, i, account),
     ask: stepAsk(state, mission, step),
     lead: placeChip(missionStepList, i, { changesOnly: true }),
     extra: (i === bankAt ? renderBankStep(state, mission) : '') + modeSwitch(state, step, { primary: false }),
@@ -383,7 +392,7 @@ function sharesNote(state, mission) {
   const rows = shared.map((m) => {
     const done = isMissionDoneIn(state, m);
     const where = DISTRICTS.find((d) => d.id === missionDistrict(m))?.name || '';
-    return `<li><a href="#/mission/${m.id}/briefing" style="color: var(--cyan);">${done ? '&#10003; ' : ''}${esc(m.title)}</a> <span style="color: var(--text-dim);">(${esc(where)})</span></li>`;
+    return `<li><a href="#/mission/${m.id}/briefing" style="color: var(--cyan);">${done ? '&#10003; ' : ''}${esc(readLevel(state) === 'simplest' ? plainWords(m.title) : m.title)}</a> <span style="color: var(--text-dim);">(${esc(where)})</span></li>`;
   }).join('');
   return `<div data-shares style="margin: 0 0 20px; padding: 12px 14px; border-left: 2px solid var(--cyan); background: rgba(0,229,255,0.04);">
     <div style="font-family: var(--font-mono); font-size: 11px; letter-spacing: 1px; color: var(--cyan); margin-bottom: 6px;">ALREADY IN RECLAIM CITY &mdash; PART OF THIS JOB</div>
@@ -521,7 +530,7 @@ function compactBriefingPage(p) {
   const n = missionStepList.length;
   const many = n > 1;
   // The steps, each with its own site, so the briefing always has somewhere to go.
-  const stepList = missionStepList.map((st) => `<li>${pathText(st.text)}${st.url ? ` <a href="${st.url}" target="_blank" rel="noopener" data-action="mission-step" data-mission="${mission.id}">${hostOf(st.url)} &#8599;</a>` : ''}</li>`).join('');
+  const stepList = missionStepList.map((st) => `<li>${pathText(level === 'simplest' ? plainStep(st.text) : st.text)}${st.url ? ` <a href="${st.url}" target="_blank" rel="noopener" data-action="mission-step" data-mission="${mission.id}">${hostOf(st.url)} &#8599;</a>` : ''}</li>`).join('');
   // One step: it is shown, and GO DO IT works as it always has. Several: START opens step mode.
   const primary = started && !many
     ? `<a class="btn-primary focus-go" href="#/mission/${mission.id}/debrief" data-action="i-did-it" data-mission="${mission.id}">I DID IT &#10003;</a>`
@@ -535,7 +544,8 @@ function compactBriefingPage(p) {
   // start" card after START (setupCard), and the step screens say what was picked. Here it would
   // be the same question twice, right above START. Kept when that card was skipped.
   const setupSkipped = state?.stepProgress?.[mission.id]?.setup === 'skipped';
-  const placeAsk = simple && many && !setupSkipped ? '' : passwordPlaceAsk(state, mission);
+  // A lone "no report" step says it itself, with its own Change.
+  const placeAsk = (simple && many && !setupSkipped) || (!many && missionStepList[0]?.none) ? '' : passwordPlaceAsk(state, mission);
   if (simple && many) {
     const defer = /^(device_security-fortify-computer|border_prep-reclaim-travel-device|smart_|the_meet-|the_crossing-|quiet_lines-|who_is_after_you-|hostile_ground-|lockdown-|the_door-|burn_protocol-|the_crew-|(?:apple_id|icloud)-fortify-2fa-)/.test(mission.id);
     const later = `<a class="focus-notnow" href="#/district/${districtId}${targetTab}">${defer ? 'Not now' : 'NOT NOW'}</a>`;
@@ -606,16 +616,38 @@ function accountSite(mission, steps, goUrl) {
   return `<a class="btn-secondary focus-open" href="${goUrl}" target="_blank" rel="noopener" data-action="mission-step" data-mission="${mission.id}">OPEN ${hostOf(goUrl).toUpperCase()} &#8599;</a>`;
 }
 
-// The page a step happens on: its own link, else the last link before it, else the
-// account's security page ("Enter your Gmail address" happens on haveibeenpwned.com).
-// A step that happens elsewhere (an app, the phone's Settings) moves the player off that site, so
-// the steps after it aren't on it either.
-function stepSite(steps, i, account) {
-  if (steps[i]?.elsewhere) return '';
-  if (steps[i]?.url) return steps[i].url;
-  const before = [...steps.slice(0, i)].reverse().find((st) => st.url || st.elsewhere);
-  if (before) return before.elsewhere ? '' : before.url;
-  return account?.securityUrl || '';
+// A step's OPEN link: its own page (`url`, or `page` for a step done on the card). A step with
+// neither carries on where the one before left the player, so it keeps that link exactly (front
+// page or address book, "Look for devices you don't recognize" is on the page already open). A
+// step that names a new destination gets only the site's front page: never another step's page,
+// which sent "Check your saved cards" to Amazon's address book. A step that happens elsewhere (an
+// app, the phone's Settings) moves the player off that site, so the steps after it get no link. A
+// password report step is on the report's site, or in an app, never the account's (nor the reverse).
+const NEW_PLACE = /^(?:(?:also|then|next|now|separately)[,:]? )?(?:open|go to|visit|(?:tap|click) (?:on )?(?:your )?(?:account|settings)\b)/i;
+
+export function stepLink(steps, i, account = null) {
+  const step = steps[i];
+  if (!step) return '';
+  if (step.url || step.page) return step.url || step.page;
+  if (step.elsewhere) return '';
+  const inReport = Boolean(step.report);
+  let j = i - 1;
+  while (j >= 0 && !(Boolean(steps[j].report) === inReport
+    && (steps[j].url || steps[j].page || steps[j].elsewhere || NEW_PLACE.test(steps[j].text)))) j -= 1;
+  // Nothing before it: the account's own page, which is the mission's (what GO DO IT opens).
+  if (j < 0) return inReport ? '' : account?.securityUrl || '';
+  const link = steps[j].elsewhere ? '' : stepLink(steps, j, account);
+  return NEW_PLACE.test(step.text) ? siteHome(link) : link;
+}
+
+// A form service many companies share: its front page is nobody's site, so no link there.
+const SHARED_FORM_HOSTS = ['privacyportal.onetrust.com'];
+
+function siteHome(url) {
+  try {
+    const u = new URL(url);
+    return !u.protocol.startsWith('http') || SHARED_FORM_HOSTS.includes(u.hostname) ? '' : `${u.origin}/`;
+  } catch { return ''; }
 }
 
 // A step's report question, right on the step, in as few words as it can be:
@@ -695,7 +727,7 @@ function stepAsk(state, mission, step, sends = false, direct = false, phone = fa
     const choices = questionOptions(q, state);
     const later = choices.find(o => o.severity === 'skip');
     const main = choices.filter(o => o !== later);
-    const title = reportLabel(q);
+    const title = reportLabel(q, mission.id, state.passwordManager);
     const options = main.map(o => btn(q.id, o.value, reportChoice(o.text), value === o.value));
     parts.push(group(q.id, title, options));
     if (later) parts.push(`<details${value === later.value ? ' open' : ''}><summary>Can’t check?</summary>${btn(q.id, later.value, 'Try later', value === later.value)}</details>`);
@@ -757,10 +789,14 @@ function stepCardText(mission, step, simple = null, preview = null) {
     : big ? open('btn-primary focus-go focus-open simple-open', `OPEN THE WEBSITE &#8599;<span class="simple-host">${hostOf(step.url)}</span>`) + BACK_HINT
     : open('simple-pill simple-again', '<span aria-hidden="true">&#8599;</span> Open the website again');
   const where = simple?.where && !step.url
-    ? `<a class="simple-where" href="${simple.where}" target="_blank" rel="noopener" data-action="mission-step" data-mission="${mission.id}" data-step="${key}"><span aria-hidden="true">&#8599;</span> Open <b>${hostOf(simple.where)}</b> again</a>${BACK_HINT}`
+    ? `<a class="simple-where" href="${simple.where}" target="_blank" rel="noopener" data-action="mission-step" data-mission="${mission.id}" data-step="${key}"><span aria-hidden="true">&#8599;</span> Open <b>${hostOf(simple.where)}</b>${pageWasOpened(mission.id, simple.where) ? ' again' : ''}</a>${BACK_HINT}`
     : '';
   const notes = (step.note || []).map((n) => `<details class="focus-note"${n.open ? ' open' : ''}><summary>${n.label}</summary><p>${n.text}</p></details>`).join('');
-  return `<div class="focus-step-text">${pathText(step.text)}</div>${where}${step.url ? sitePreviewHtml(preview, { simple: Boolean(simple) }) : ''}${link}${notes}`;
+  // No password report to open (data/missions-passwords.js): say why this can change, and how.
+  const none = step.none
+    ? `<p class="focus-step-none" data-no-report>${NO_REPORT_LINE} <button type="button" class="walk-link" data-action="set-password-manager" data-pm="">Change</button></p>`
+    : '';
+  return `<div class="focus-step-text">${pathText(simple ? plainStep(step.text) : step.text)}</div>${none}${where}${step.url ? sitePreviewHtml(preview, { simple: Boolean(simple) }) : ''}${link}${notes}`;
 }
 
 // A step that turns a reading mode on (step.mode; Thanksgiving with Grandma's "Show Grandma Simple
@@ -785,17 +821,9 @@ function namesSite(step) {
   return /^open\b/.test(t) && t.includes(hostOf(step.url).toLowerCase());
 }
 
-// The site an earlier step opened, for a Simplest step without a link of its own. Only a
-// step's own link counts: the account's security page would name the wrong place.
-function simpleWhere(steps, i) {
-  if (steps[i]?.elsewhere) return '';
-  const before = [...steps.slice(0, i)].reverse().find((st) => st.url || st.elsewhere);
-  return before?.elsewhere ? '' : before?.url || '';
-}
-
 // What Read it to me reads for a step: its words, and any note shown open on its card.
 function stepSay(step) {
-  return [step.text, ...(step.note || []).filter((n) => n.open).flatMap((n) => [n.label, n.text])];
+  return [step.text, ...(step.none ? [NO_REPORT_LINE] : []), ...(step.note || []).filter((n) => n.open).flatMap((n) => [n.label, n.text])];
 }
 
 // What a Simple mission asks before its first step: the player's devices (once, for a mission
@@ -810,6 +838,10 @@ function setupCard(state, mission, allSteps) {
   if (state?.stepProgress?.[mission.id]?.setup === 'skipped') return '';
   const skip = `<button class="walk-link focus-setup-skip" data-action="setup-skip" data-mission="${mission.id}">Show all steps</button>`;
   const questions = gearQuestions(allSteps);
+  // A trip to the password report already behind the player: nothing left to ask about it.
+  const marks = stepMarks(state, mission.id);
+  const trip = allSteps.filter((st) => st.report);
+  if (trip.length && trip.every((st) => marks[stepKeyOf(st)])) return '';
   const onlyPhone = PHONE_CHOICE.has(mission.id) || (!mission.stepsByManager && questions.some(q => q.group === 'phone') && !questions.some(q => q.group === 'computer'));
   if (onlyPhone && !state.gear?.phone) return devicesAsk(state, true) + skip;
   if (!onlyPhone && missionNeedsDevices(mission, questions) && !devicesAnswered(state)) return devicesAsk(state, true) + skip;
@@ -844,12 +876,14 @@ function quickCheckPage(p) {
   const answers = stepAnswers(state, id);
   const opened = wasOpened(id, key) || Boolean(answers.finding || answers['finding:yes']);
   const lines = ['Type your email.', 'Tap “Check”.'];
-  const instructions = `<ol>${lines.map(line => `<li>${line}</li>`).join('')}</ol>`;
+  // The way back, on the card and in the floating window (data-after: shown, not read aloud).
+  const after = 'Scroll down to see your answer. Then come back to Reclaim City and tap what it said.';
+  const instructions = `<ol>${[...lines, after].map(line => `<li>${line}</li>`).join('')}</ol>`;
   const result = stepAsk(state, mission, steps[2], true, true);
   const ready = stepReportAnswers(state, mission);
   const link = `href="${steps[0].url}" target="_blank" rel="noopener" data-action="mission-step" data-mission="${id}" data-step="${key}"`;
   const body = `<div class="focus-card guide-card" data-step-card data-step-key="${key}">
-    <div class="guide-heading"><img src="assets/characters/scout_0.png" alt="">${p.titleBottom}</div>
+    <div class="guide-heading"><img src="assets/characters/scout_0.png" alt="" width="52" height="52">${p.titleBottom}</div>
     ${opened ? `${result}
       ${answers.finding === 'skip' ? '<p>Try again later.</p>' : ''}
       ${ready ? `<button class="btn-primary focus-go" data-action="file-from-steps" data-mission="${id}">Save</button>` : ''}
@@ -859,7 +893,7 @@ function quickCheckPage(p) {
       ${instructions}
       <p class="guide-safe">Never enter your password.</p>
       <a class="btn-primary focus-go focus-open simple-open" ${link}>Open website<span class="simple-host">haveibeenpwned.com</span></a>
-      <button hidden class="simple-pill" data-action="float-guide" data-lines="${attrEsc(JSON.stringify(lines))}">Float steps</button>
+      <button hidden class="simple-pill" data-action="float-guide" data-lines="${attrEsc(JSON.stringify(lines))}" data-after="${after}">Float steps</button>
       <p role="status"></p>`}
     <details><summary>${opened ? 'Help' : 'Why?'}</summary>
       <p>${opened ? '“Good news” means no leaks were found.' : 'This site checks your email against lists of stolen information.'}</p>
@@ -879,6 +913,17 @@ function quickCheckPage(p) {
 }
 
 // Ask once. A different address needs its own check, so don't ask about its result yet.
+// The head of the all-handled card: "ALL 4 STEPS DONE ✓" only when all four were done; else what
+// they came to, each with its icon ("1 done ✓ · 3 for later ⏸").
+function allDoneHead(progress) {
+  const c = progress.counts || { done: progress.done, paused: progress.skipped, na: 0, look: 0 };
+  if (c.done === progress.total) {
+    return `<div class="focus-card-head">ALL ${progress.total} STEPS DONE &#10003;</div>`;
+  }
+  const parts = ['done', 'paused', 'na', 'look'].filter((k) => c[k]).map((k) => stateBadge(k, { word: countsLine({ [k]: c[k] }) }));
+  return `<div class="focus-card-head focus-card-head--counts" data-step-counts>${parts.join(' ')}</div>`;
+}
+
 function sharedAddressPage(p, step) {
   const { mission, state, level } = p;
   const { q, answers } = askOf(state, mission, step);
@@ -889,7 +934,7 @@ function sharedAddressPage(p, step) {
       data-action="step-answer" data-mission="${mission.id}" data-question="${q.id}" data-value="${attrEsc(o.value)}"
       aria-pressed="${value === o.value}">${shortText(o.text)}</button>`).join('');
   const body = `<div class="focus-card guide-card" data-step-card data-step-key="${key}">
-    <div class="guide-heading"><img src="assets/characters/scout_0.png" alt="">${p.titleBottom}</div>
+    <div class="guide-heading"><img src="assets/characters/scout_0.png" alt="" width="52" height="52">${p.titleBottom}</div>
     <fieldset class="focus-ask-q"><legend>${q.label}</legend><div class="focus-ask-opts">${choices}</div></fieldset>
 
     ${value === 'skip' ? '<p>Try again later.</p>' : ''}
@@ -915,9 +960,11 @@ function phoneCard(p, step, opened, sends, bank) {
   const question = Boolean(ask && last);
   const text = parts[index];
   const linked = step.url && index === 0;
-  const where = simpleWhere(steps, current);
-  const simple = { opened, where: index ? step.url || where : where };
-  const piece = { ...step, text, key, url: linked ? step.url : '', note: index ? [] : step.note };
+  // `pages`: a step split into several cards on a phone, each with its own page.
+  const own = step.pages?.[index];
+  const where = own || stepLink(steps, current);
+  const simple = { opened, where: index ? own || step.url || where : where };
+  const piece = { ...step, text, key, url: linked ? step.url : '', note: index ? [] : step.note, none: !index && step.none };
   if (piece.note?.length && /^(Now update |Agree when to ask)/.test(step.text)) {
     piece.note = piece.note.map(note => ({ ...note, open: false }));
   }
@@ -929,7 +976,7 @@ function phoneCard(p, step, opened, sends, bank) {
     ];
   }
   const info = !question && index === 0 && parts.join(' ') !== step.text
-    ? `<details class="focus-note"><summary>Full instructions</summary><p>${pathText(step.text)}</p></details>` : '';
+    ? `<details class="focus-note"><summary>Full instructions</summary><p>${pathText(plainStep(step.text))}</p></details>` : '';
   const answers = question ? stepAsk(state, mission, step, sends, false, true) : '';
   const pending = question && !ask.done;
   const action = last ? 'step-done' : 'phone-next';
@@ -937,7 +984,7 @@ function phoneCard(p, step, opened, sends, bank) {
   const button = opened || index
     ? `<button class="${pending ? 'btn-secondary' : 'btn-primary'} focus-go focus-done" data-action="${action}" data-mission="${id}" data-step="${key}"${sends && last ? ' data-sends' : ''}>${label}</button>` : '';
   const passkey = index === step.passkeyChoice;
-  const site = stepSite(steps, current, p.account);
+  const site = own || stepLink(steps, current, p.account);
   const next = steps[current + 1];
   const following = next && !next.url && !next.elsewhere ? phoneParts(next)[0] : '';
   // A link can be the whole task. Float the first instruction at the destination
@@ -946,7 +993,9 @@ function phoneCard(p, step, opened, sends, bank) {
   const hint = openOnly && !question ? (parts[1] || (!ask && following) || text) : text;
   const preview = openOnly && !opened && hint !== text
     ? `<details class="focus-note" data-phone-preview><summary>Once there</summary><p>${pathText(hint)}</p></details>` : '';
-  const floating = !question && !step.mode ? `<button hidden class="simple-pill" data-action="float-guide" data-lines="${attrEsc(JSON.stringify([plainText(hint)]))}">Float steps</button><p role="status"></p>` : '';
+  const comeBack = hostOf(step.url || where) === 'haveibeenpwned.com'
+    ? 'Scroll down to see your answer. Then come back to Reclaim City.' : 'Then come back to Reclaim City.';
+  const floating = !question && !step.mode ? `<button hidden class="simple-pill" data-action="float-guide" data-lines="${attrEsc(JSON.stringify([plainText(hint)]))}" data-after="${comeBack}">Float steps</button><p role="status"></p>` : '';
   const say = question ? htmlLines(answers.replace(/<details[\s\S]*?<\/details>|<button class="walk-link"[\s\S]*?<\/button>/g, '').replace(/&#10003;/g, '')) : [
     ...(index ? [] : placeSay(steps, current)), ...stepSay(piece),
   ];
@@ -995,14 +1044,26 @@ function stepModePage(p) {
   const report = stepReportAnswers(state, mission);
   const sends = Boolean(report && (allDone || progress.handled === total - 1));
   const phone = simple && step ? phoneCard(p, step, opened, sends, bankHere) : null;
+  // Confetti and "Nice work" only for real work with nothing left for later.
+  const celebrate = worthCelebrating(progress.counts);
+  // The report is already filed (a filed report's steps for later, or picked up again): no REPORT
+  // BACK; the steps for later get a full-size RESUME that says what it resumes (round 4).
+  const filedAlready = state.missions?.[mission.id]?.status === 'completed';
   const card = phone ? phone.html : allDone
     ? `
       <div class="focus-card is-done" data-step-card>
-        <div class="focus-card-head">ALL ${total} STEPS DONE &#10003;${progress.skipped ? ` <span>(${progress.skipped} skipped)</span>` : ''}</div>
-        ${sends
-          ? `<p class="focus-step-text">Nice work. Scout has your answers.</p>
+        ${allDoneHead(progress)}
+        ${filedAlready
+          ? (progress.skipped
+            ? `${resumeButton(mission, { label: resumeLabel(progress.skipped), big: true })}
+        <p class="focus-step-text">Your report is filed. ${progress.skipped === 1 ? 'One step is' : `${progress.skipped} steps are`} for later.</p>
+        <a class="walk-link" href="#/next">What’s next</a>`
+            : `<p class="focus-step-text">${celebrate ? 'Nice work. ' : ''}Your report is already filed.</p>
+        <a class="btn-primary focus-go" href="#/next">WHAT’S NEXT &#9654;</a>`)
+          : sends
+          ? `<p class="focus-step-text">${celebrate ? 'Nice work. ' : ''}Scout has your answers.</p>
         <button class="btn-primary focus-go" data-action="file-from-steps" data-mission="${mission.id}">SEND IT TO SCOUT &#9654;</button>`
-          : `<p class="focus-step-text">Nice work. Now tell Scout what you found.</p>
+          : `<p class="focus-step-text">${celebrate ? 'Nice work. Now tell Scout what you found.' : progress.counts?.paused ? 'Tell Scout what you found so far. The steps for later stay on your list.' : 'Now tell Scout what you found.'}</p>
         <a class="btn-primary focus-go" href="#/mission/${mission.id}/debrief" data-action="i-did-it" data-mission="${mission.id}">REPORT BACK &#9654;</a>`}
         ${simple ? '' : `<button class="walk-link" data-action="step-back" data-mission="${mission.id}">&#8592; Back to the last step</button>`}
       </div>`
@@ -1016,7 +1077,7 @@ function stepModePage(p) {
         <button class="${askWaiting ? 'btn-secondary' : 'btn-primary'} focus-go focus-done" data-action="step-done" data-mission="${mission.id}" data-step="${key}"${sends ? ' data-sends' : ''}>${sends ? 'DONE &#10003; SEND TO SCOUT' : 'DONE &#10003;'}</button>
         <div class="simple-pills">
           <button class="simple-pill" data-action="step-stuck" data-mission="${mission.id}" data-step="${key}" aria-expanded="false" aria-controls="stuck-${key}"><span aria-hidden="true">?</span> Help</button>
-        </div>${helpPanel({ mission, step, key, site: stepSite(missionStepList, current, p.account) })}
+        </div>${helpPanel({ mission, step, key, site: stepLink(missionStepList, current, p.account) })}
       </div>`;
   const list = missionStepList.map((st, i) => {
     const m = marks[stepKeyOf(st)];
@@ -1040,18 +1101,18 @@ function stepModePage(p) {
     const settings = simplePlaceAsk(state, mission, missionStepList, current) + gearAsk(state, gearQuestions(allSteps)) + accountSite(mission, missionStepList, p.goUrl);
     const simpleBody = `
       ${walkProgress(progress, { bare: true, key: `steps:${mission.id}`, size: 'big' })}
-      ${allDone ? confetti() : ''}
+      ${allDone && celebrate ? confetti() : ''}
       ${card}
       ${settings ? `<details class="focus-steps-peek"><summary>Options</summary>${settings}</details>` : ''}
       ${p.extras ? `<details class="focus-steps-peek"><summary>More info</summary>${p.extras}</details>` : ''}
       ${bankLine}
       ${allDone ? '' : `<div class="focus-actions focus-actions--quiet"><a class="walk-link" href="#/mission/${mission.id}/debrief" data-action="i-did-it" data-mission="${mission.id}">Finished already? Report back</a></div>`}
 `;
-    return pageShell(state, p, simpleBody, 'brief-steps-mode brief-simple', top, topTools(state, level, phone?.say || ['All steps done.'], phone?.upcoming || []));
+    return pageShell(state, p, simpleBody, 'brief-steps-mode brief-simple', top, topTools(state, level, phone?.say || [`${allHandledLine(progress)}.`], phone?.upcoming || []));
   }
   const body = `
       <div class="focus-mission">${titleTop ? `${titleTop}: ` : ''}${titleBottom}</div>
-      ${passwordPlaceAsk(state, mission) + gearAsk(state, gearQuestions(allSteps))}
+      ${(step?.none ? '' : passwordPlaceAsk(state, mission)) + gearAsk(state, gearQuestions(allSteps))}
       ${walkProgress(progress, { bare: true, key: `steps:${mission.id}` })}
       ${card}
       ${bankLine}

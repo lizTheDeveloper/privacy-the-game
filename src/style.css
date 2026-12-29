@@ -915,6 +915,7 @@ img { image-rendering: pixelated; }
 .simple-back span { font-size: 30px; line-height: 1; margin-top: -4px; color: var(--cyan); }
 .simple-count { font-size: 17px; font-weight: 600; color: rgba(237,239,243,0.8); }
 .brief-simple .focus-step-text { font-size: 24px; line-height: 1.4; }
+.focus-step-none { font-size: 16px; line-height: 1.5; color: var(--offwhite); margin: 10px 0 0; }
 .brief-simple .focus-go { font-size: 18px; padding: 20px; }
 /* How to get back from the site a Simple step opens (Liz 2026-11-18). */
 .simple-tab-hint { font-size: 16px; line-height: 1.5; color: rgba(237,239,243,0.8); margin: -4px 0 0; }
@@ -1450,3 +1451,51 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px
 .brief-simple [data-phone-index] summary { color: #a5ebff; padding: 12px 0; cursor: pointer; }
 .brief-simple [data-phone-index] .simple-pill[hidden], .simple-pills [role=status]:empty { display: none; }
 .brief-simple .simple-tab-hint { margin: 0; }
+
+/* The four plain states (utils/mission-status.js ITEM_STATES): an icon and a word on every one,
+   so the colour is never the only sign. */
+.state-badge { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body); font-size: 14px; font-weight: 700; line-height: 1.2; padding: 4px 10px; border: 1px solid; border-radius: 12px; white-space: nowrap; letter-spacing: 0; }
+.state-badge .state-icon { font-size: 13px; }
+.state-badge--done { color: var(--lime); border-color: rgba(198,255,0,0.45); background: rgba(198,255,0,0.08); }
+.state-badge--paused { color: var(--amber); border-color: rgba(255,159,0,0.55); background: rgba(255,159,0,0.08); }
+.state-badge--na { color: var(--text-quiet); border-color: rgba(237,239,243,0.3); background: rgba(255,255,255,0.03); }
+.state-badge--look { color: var(--magenta); border-color: rgba(255,45,155,0.55); background: rgba(255,45,155,0.08); }
+.state-none { font-size: 14px; color: var(--text-dim); white-space: nowrap; }
+/* RESUME on a paused item: full strength, never the dim look of a finished row. */
+.btn-resume { color: var(--text-strong); border-color: var(--cyan); font-weight: 700; opacity: 1; }
+.mission-row--paused { opacity: 1; }
+.mission-row--paused .state-badge { font-size: 12px; padding: 3px 8px; }
+.focus-card-head--counts { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.next-sent-head--paused .state-badge { font-size: 20px; padding: 6px 14px; }
+.next-sent-text { font-size: 17px; line-height: 1.5; color: var(--text-strong); }
+.next-choices { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.next-choice { font-family: var(--font-body); font-size: 18px; letter-spacing: 0; text-transform: none; padding: 14px 18px; min-height: 48px; }
+.next-paused { margin: 4px 0 16px; }
+.next-paused-head { margin: 0 0 8px; font-size: 16px; }
+.state-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.state-list > li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid rgba(237,239,243,0.12); background: rgba(255,255,255,0.02); }
+.state-list-name { display: flex; flex-direction: column; gap: 2px; font-size: 16px; color: var(--text-strong); min-width: 0; overflow-wrap: anywhere; }
+.state-list-what { font-size: 14px; color: var(--text-quiet); }
+.next-paused .btn-resume { font-family: var(--font-body); font-size: 17px; letter-spacing: 0; text-transform: none; padding: 10px 16px; min-height: 44px; flex-shrink: 0; }
+.account-progress-list { list-style: none; margin: 12px 0; padding: 0; display: flex; flex-direction: column; gap: 14px; text-align: left; }
+.account-progress-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 17px; font-weight: 700; color: var(--text-strong); margin-bottom: 6px; }
+.account-progress .state-list > li { padding: 8px 10px; }
+.account-progress .state-list-name { font-size: 15px; }
+.account-progress summary.account-progress-head { cursor: pointer; padding: 10px 0; text-align: left; font-size: 17px; color: var(--text-strong); }
+.account-progress-line { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 400; color: var(--text-quiet); text-align: right; }
+.focus-card-head--counts .state-badge { font-size: 17px; padding: 6px 12px; }
+.survey-ask-how { font-weight: 400; color: var(--text-quiet); }
+.survey-chip-word { font-size: 13px; font-weight: 400; color: var(--text-quiet); }
+.survey-chip--no { color: var(--text-quiet); }
+.survey-chip--unsure { border-color: rgba(255,45,155,0.55); }
+.survey-unsure { display: block; width: 100%; margin-top: 12px; font-family: var(--font-body); font-size: 17px; letter-spacing: 0; text-transform: none; padding: 12px 16px; min-height: 48px; }
+.survey-rest { margin: 16px 0 0; padding: 14px 16px; border: 1px solid rgba(0,229,255,0.45); background: rgba(0,229,255,0.05); }
+.survey-rest-q { font-size: 18px; font-weight: 700; color: var(--text-strong); margin: 0 0 10px; }
+.survey-rest-opts { display: flex; flex-wrap: wrap; gap: 10px; }
+.survey-rest-opt { font-family: var(--font-body); font-size: 17px; letter-spacing: 0; text-transform: none; padding: 12px 18px; min-height: 48px; }
+.state-list-end { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.state-list-end .btn-resume { font-family: var(--font-body); font-size: 15px; letter-spacing: 0; text-transform: none; padding: 8px 12px; min-height: 44px; }
+.account-progress-district { margin: 14px 0 0; }
+.account-progress-district-name { font-size: 15px; font-weight: 700; color: var(--cyan); margin: 0 0 6px; text-align: left; }
+.state-todo { color: var(--text-strong); font-weight: 600; }
+.btn-resume-big { display: block; width: 100%; margin: 10px 0 4px; font-family: var(--font-body); font-size: 18px; letter-spacing: 0; text-transform: none; }

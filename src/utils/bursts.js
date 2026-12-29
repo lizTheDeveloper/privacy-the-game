@@ -11,7 +11,7 @@
 import { MISSIONS, missionDistrict } from '../data/missions.js';
 import { activeDistricts } from './opt-in.js';
 import { DISTRICTS } from '../data/districts.js';
-import { isMissionDone } from './mission-status.js';
+import { isMissionDone, isPaused } from './mission-status.js';
 import { isPasswordMission, passwordResetNeed, resetNeedSources } from './password-need.js';
 import { pmNumbers, BURST_SIZE } from './pm-numbers.js';
 import { openCategoryCount, usedCategories } from './pm-categories.js';
@@ -85,8 +85,11 @@ const burstDone = (state, id) => {
   return !m || isMissionDone(state.missions?.[id]) || passwordResetNeed(state, m.accountId) !== 'needed';
 };
 
+// A paused reset ("I'll come back") leaves the burst: it waits under For later, and the resets
+// still to do come up instead (the breaker: three paused resets hid two open ones behind
+// "Everything else is done").
 function nextThree(state) {
-  return neededResets(state).filter((m) => !isMissionDone(state.missions?.[m.id])).slice(0, BURST_SIZE).map((m) => m.id);
+  return neededResets(state).filter((m) => !isMissionDone(state.missions?.[m.id]) && !isPaused(state.missions?.[m.id])).slice(0, BURST_SIZE).map((m) => m.id);
 }
 
 export function usesGameBursts(state) {
@@ -99,7 +102,13 @@ export function usesGameBursts(state) {
 export function currentBurst(state) {
   if (!usesGameBursts(state)) return [];
   const saved = state.passwordBurst;
-  if (saved?.ids?.length) return saved.ids.filter((id) => !burstDone(state, id));
+  if (saved?.ids?.length) {
+    const open = saved.ids.filter((id) => !burstDone(state, id));
+    const active = open.filter((id) => !isPaused(state.missions?.[id]));
+    // Only paused ones left: the burst is over for now, and the next resets come up.
+    if (active.length || !open.length) return active;
+    return nextThree(state);
+  }
   return nextThree(state);
 }
 

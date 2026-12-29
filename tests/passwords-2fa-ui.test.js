@@ -53,7 +53,7 @@ describe('breach debrief: the password question', () => {
   it('an old save with a breach and no answer still renders', () => {
     const s = set(s0, 'gmail-recon-breach', { status: 'completed', finding: '1-2-breaches' });
     const html = renderDebrief(s, 'gmail-recon-breach');
-    expect(html).toContain('SECURED');
+    expect(html).toContain('<span class="badge badge--safe">DONE</span>');
     expect(html).not.toContain('include the password you used on that site');
   });
 });

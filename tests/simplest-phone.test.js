@@ -3,7 +3,7 @@ import { renderBriefing } from '../src/screens/briefing.js';
 import { createInitialState, markMissionStarted } from '../src/state.js';
 import { MISSIONS } from '../src/data/missions.js';
 import { setStepAnswer, setReadLevel, visibleSteps, stepKey, markStep } from '../src/utils/reading.js';
-import { markOpened, clearOpened } from '../src/utils/opened-steps.js';
+import { markOpened, markPageOpened, clearOpened } from '../src/utils/opened-steps.js';
 
 // Simplest on a phone (Liz 2026-11-17): a big Back at the top left, one thing to do at a time,
 // DONE only after the step's site is open, and every step says which site it happens on.
@@ -34,6 +34,9 @@ describe('Simplest step screens', () => {
   it('say which site a step without a link happens on', () => {
     let s = started('simplest');
     s = markStep(s, ID, stepKey(steps(s)[0]), 'done');
+    // Ticked by hand, never opened: no "again".
+    expect(renderBriefing(s, ID)).toMatch(/Open <b>haveibeenpwned\.com<\/b><\/a>/);
+    markPageOpened(ID, steps(s)[0].url);
     const html = renderBriefing(s, ID);
     expect(html).toMatch(/class="simple-where"[^>]*>.*Open <b>haveibeenpwned\.com<\/b> again/s);
     // What to do comes first; the way back to the site is under it (layout audit 2026-11-20).
