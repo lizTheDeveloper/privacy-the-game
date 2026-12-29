@@ -2,6 +2,26 @@ import { PHONE_SPECIFIC } from '../data/phone-specific.js';
 import { PHONE_STEPS } from '../data/phone-steps.js';
 import { PHONE_PATHS } from '../data/phone-paths.js';
 import { stepKey } from './step-key.js';
+import { deviceWords } from './browser-check.js';
+
+// Simple's step text: plain words for the game's and the trade's (Advanced keeps them), and the
+// right name for what the player is holding. Not a blanket swap of "secure": "Use secure DNS"
+// and the like are other sites' labels.
+const PLAIN_STEP = [
+  [/\ba secure location\b/g, 'a safe place'],
+  [/\balready secured\b/g, 'already protected'],
+  [/\bis secured\b/g, 'is protected'],
+  [/\banother secured place\b/g, 'another safe place'],
+  [/\bfrom the audit mission\b/g, 'from the earlier check'],
+  [/\bmost hardened mailbox\b/g, 'safest mailbox'],
+  [/\bharden or rotate\b/g, 'fix or replace'],
+  [/\bopsec calls\b/g, 'safety calls'],
+  [/\bfor your threat model\b/g, 'for your needs'],
+  [/\bredo your threat model\b/g, 'redo your list of risks'],
+];
+export function plainStep(text) {
+  return deviceWords(PLAIN_STEP.reduce((t, [from, to]) => t.replace(from, to), String(text ?? '')));
+}
 
 // Preserve the original step key and the exact account name in generated reset steps.
 function passwordParts(text) {
@@ -52,6 +72,10 @@ function passwordParts(text) {
 }
 
 export function phoneParts(step) {
+  return rawParts(step).map(plainStep);
+}
+
+function rawParts(step) {
   if (step.phoneLines) return step.phoneLines;
   const text = step.text.trim();
   const reviewed = PHONE_SPECIFIC[text];

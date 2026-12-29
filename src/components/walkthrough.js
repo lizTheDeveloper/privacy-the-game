@@ -260,7 +260,7 @@ export function passwordPlaceAsk(state, mission, { saidOnStep = false } = {}) {
     return `<div class="walk-gear-set" data-pm-set data-pm-two>Your passwords are in two places: <strong>${two[0]}</strong> and <strong>${two[1]}</strong>. These steps cover both. ${change}</div>`;
   }
   if (chosen?.value === 'none') {
-    return `<div class="walk-gear-set" data-pm-set>You said you don’t save passwords. ${change}</div>`;
+    return `<div class="walk-gear-set" data-pm-set>We have you down as not saving passwords. ${change}</div>`;
   }
   if (chosen) {
     return `<div class="walk-gear-set" data-pm-set>Showing steps for <strong>${chosen.text}</strong>. ${change}</div>`;

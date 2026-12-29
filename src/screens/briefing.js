@@ -1,5 +1,5 @@
 import { PHONE_CHOICE } from '../data/phone-routes.js';
-import { phoneParts, phonePosition } from '../utils/phone.js';
+import { phoneParts, phonePosition, plainStep } from '../utils/phone.js';
 import { reportChoice, reportLabel } from '../data/simple-report.js';
 import { findMission } from '../data/custom-missions.js';
 import { ACCOUNTS } from '../data/accounts.js';
@@ -19,6 +19,7 @@ import { deck, splitWords, countWords } from '../components/deck.js';
 import { renderBankStep, renderBankLine } from '../components/bank-notes.js';
 import { missionUsesBankNotes, bankStepIndex } from '../utils/bank-notes.js';
 import { briefingLore } from '../utils/lore.js';
+import { NO_REPORT_LINE } from '../data/password-finder.js';
 import { readLevel, readLevelChosen, intelFor, visibleSteps, gearQuestions, progressFor, stepMarks, stepKey as stepKeyOf, canSayAlready, stepAnswers, readAloudOn, plainWords, READ_LEVELS, READ_LEVEL_LABELS, allHandledLine } from '../utils/reading.js';
 import { topTools } from '../components/top-tools.js';
 import { walkStepRow, walkProgress, gearAsk, passwordPlaceAsk, missionTrail, pathChips, helpPanel, devicesAsk, devicesAnswered, missionNeedsDevices, placeChip, placeSay } from '../components/walkthrough.js';
@@ -526,7 +527,7 @@ function compactBriefingPage(p) {
   const n = missionStepList.length;
   const many = n > 1;
   // The steps, each with its own site, so the briefing always has somewhere to go.
-  const stepList = missionStepList.map((st) => `<li>${pathText(st.text)}${st.url ? ` <a href="${st.url}" target="_blank" rel="noopener" data-action="mission-step" data-mission="${mission.id}">${hostOf(st.url)} &#8599;</a>` : ''}</li>`).join('');
+  const stepList = missionStepList.map((st) => `<li>${pathText(level === 'simplest' ? plainStep(st.text) : st.text)}${st.url ? ` <a href="${st.url}" target="_blank" rel="noopener" data-action="mission-step" data-mission="${mission.id}">${hostOf(st.url)} &#8599;</a>` : ''}</li>`).join('');
   // One step: it is shown, and GO DO IT works as it always has. Several: START opens step mode.
   const primary = started && !many
     ? `<a class="btn-primary focus-go" href="#/mission/${mission.id}/debrief" data-action="i-did-it" data-mission="${mission.id}">I DID IT &#10003;</a>`
@@ -540,7 +541,8 @@ function compactBriefingPage(p) {
   // start" card after START (setupCard), and the step screens say what was picked. Here it would
   // be the same question twice, right above START. Kept when that card was skipped.
   const setupSkipped = state?.stepProgress?.[mission.id]?.setup === 'skipped';
-  const placeAsk = simple && many && !setupSkipped ? '' : passwordPlaceAsk(state, mission);
+  // A lone "no report" step says it itself, with its own Change.
+  const placeAsk = (simple && many && !setupSkipped) || (!many && missionStepList[0]?.none) ? '' : passwordPlaceAsk(state, mission);
   if (simple && many) {
     const defer = /^(device_security-fortify-computer|border_prep-reclaim-travel-device|smart_|the_meet-|the_crossing-|quiet_lines-|who_is_after_you-|hostile_ground-|lockdown-|the_door-|burn_protocol-|the_crew-|(?:apple_id|icloud)-fortify-2fa-)/.test(mission.id);
     const later = `<a class="focus-notnow" href="#/district/${districtId}${targetTab}">${defer ? 'Not now' : 'NOT NOW'}</a>`;
@@ -768,7 +770,11 @@ function stepCardText(mission, step, simple = null, preview = null) {
     ? `<a class="simple-where" href="${simple.where}" target="_blank" rel="noopener" data-action="mission-step" data-mission="${mission.id}" data-step="${key}"><span aria-hidden="true">&#8599;</span> Open <b>${hostOf(simple.where)}</b> again</a>${BACK_HINT}`
     : '';
   const notes = (step.note || []).map((n) => `<details class="focus-note"${n.open ? ' open' : ''}><summary>${n.label}</summary><p>${n.text}</p></details>`).join('');
-  return `<div class="focus-step-text">${pathText(step.text)}</div>${where}${step.url ? sitePreviewHtml(preview, { simple: Boolean(simple) }) : ''}${link}${notes}`;
+  // No password report to open (data/missions-passwords.js): say why this can change, and how.
+  const none = step.none
+    ? `<p class="focus-step-none" data-no-report>${NO_REPORT_LINE} <button type="button" class="walk-link" data-action="set-password-manager" data-pm="">Change</button></p>`
+    : '';
+  return `<div class="focus-step-text">${pathText(simple ? plainStep(step.text) : step.text)}</div>${none}${where}${step.url ? sitePreviewHtml(preview, { simple: Boolean(simple) }) : ''}${link}${notes}`;
 }
 
 // A step that turns a reading mode on (step.mode; Thanksgiving with Grandma's "Show Grandma Simple
@@ -805,7 +811,7 @@ function simpleWhere(steps, i) {
 
 // What Read it to me reads for a step: its words, and any note shown open on its card.
 function stepSay(step) {
-  return [step.text, ...(step.note || []).filter((n) => n.open).flatMap((n) => [n.label, n.text])];
+  return [step.text, ...(step.none ? [NO_REPORT_LINE] : []), ...(step.note || []).filter((n) => n.open).flatMap((n) => [n.label, n.text])];
 }
 
 // What a Simple mission asks before its first step: the player's devices (once, for a mission
@@ -944,7 +950,7 @@ function phoneCard(p, step, opened, sends, bank) {
   const linked = step.url && index === 0;
   const where = simpleWhere(steps, current);
   const simple = { opened, where: index ? step.url || where : where };
-  const piece = { ...step, text, key, url: linked ? step.url : '', note: index ? [] : step.note };
+  const piece = { ...step, text, key, url: linked ? step.url : '', note: index ? [] : step.note, none: !index && step.none };
   if (piece.note?.length && /^(Now update |Agree when to ask)/.test(step.text)) {
     piece.note = piece.note.map(note => ({ ...note, open: false }));
   }
@@ -956,7 +962,7 @@ function phoneCard(p, step, opened, sends, bank) {
     ];
   }
   const info = !question && index === 0 && parts.join(' ') !== step.text
-    ? `<details class="focus-note"><summary>Full instructions</summary><p>${pathText(step.text)}</p></details>` : '';
+    ? `<details class="focus-note"><summary>Full instructions</summary><p>${pathText(plainStep(step.text))}</p></details>` : '';
   const answers = question ? stepAsk(state, mission, step, sends, false, true) : '';
   const pending = question && !ask.done;
   const action = last ? 'step-done' : 'phone-next';
@@ -1082,7 +1088,7 @@ function stepModePage(p) {
   }
   const body = `
       <div class="focus-mission">${titleTop ? `${titleTop}: ` : ''}${titleBottom}</div>
-      ${passwordPlaceAsk(state, mission) + gearAsk(state, gearQuestions(allSteps))}
+      ${(step?.none ? '' : passwordPlaceAsk(state, mission)) + gearAsk(state, gearQuestions(allSteps))}
       ${walkProgress(progress, { bare: true, key: `steps:${mission.id}` })}
       ${card}
       ${bankLine}

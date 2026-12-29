@@ -249,7 +249,7 @@ export function reportStepsByManager(steps) {
   for (const place of Object.keys(REPORT_OPEN)) out[place] = build([asReportStep(place, what, key), ...trip]);
   // Nothing saved: there is no report to open. The report back records "doesn't apply" (pw-none).
   const none = ['You don’t save passwords, so there is no report to check here.', `If you use the same password for ${what} and something else, change it.`];
-  out.none = build([{ key, report: what, text: none.join(' '), phoneLines: none, help: 'Phones often save passwords without asking. Not sure? Use the link below to look.' }]);
+  out.none = build([{ key, none: true, report: what, text: none.join(' '), phoneLines: none, help: 'Phones often save passwords without asking. Not sure? Use the link below to look.' }]);
   for (const [a, b] of TWO_PLACE_PAIRS) {
     const onComputer = { apple: 'apple:mac', google: 'google:computer' }[b] || b;
     out[pairKey(a, b)] = build([

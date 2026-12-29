@@ -1,6 +1,6 @@
 import { prismTag, prismMark } from '../components/prism-tag.js';
 import { fillBar } from '../components/fill-bar.js';
-import { visibleSteps, progressFor, progressLabel, readLevel, simpleTitle, simpleLead } from '../utils/reading.js';
+import { visibleSteps, progressFor, progressLabel, readLevel, simpleTitle, simpleLead, plainWords } from '../utils/reading.js';
 import { DISTRICTS, haveAccount } from '../data/districts.js';
 import { ACCOUNTS } from '../data/accounts.js';
 import { getMissionsForDistrict, missionDistrict } from '../data/missions.js';
@@ -609,7 +609,7 @@ function renderSurvey(state, districtId, districtAccounts, allDisabled) {
 
   return `
   <div style="padding: 12px 24px 24px;">
-    <div class="section-label" style="color: rgba(0,229,255,0.4); margin-bottom: 14px;">INVENTORY SURVEY</div>
+    <div class="section-label" style="color: rgba(0,229,255,0.4); margin-bottom: 14px;">${isSimple(state) ? 'WHICH DO YOU HAVE?' : 'INVENTORY SURVEY'}</div>
     ${allDisabled ? `<div class="panel" style="padding: 14px 16px; margin-bottom: 12px; font-family: var(--font-mono); font-size: 11px; line-height: 1.6; color: rgba(237,239,243,0.5);">All accounts for this district are disabled. Turn any of them back on to start recon.</div>` : ''}
     <div class="desktop-only survey-rows">${rows}</div>
     ${surveyChips(state, districtAccounts, questionFn, districtId)}
@@ -952,7 +952,7 @@ function renderFacilityDistrict(state, district, reaction, notMine, firstVisit, 
           <div class="district-name">${esc(district.name)}</div>
           <div class="badge badge--quiet" style="letter-spacing: 1px;">CHAPTER ${district.chapter}</div>
         </div>
-        <div class="district-desc">${esc(district.description)}</div>
+        <div class="district-desc">${esc(isSimple(state) ? plainWords(district.description) : district.description)}</div>
         ${fillBar({ key: `district:${district.id}`, done: progress.completed, total: progress.total, size: 'mid', label: `${progress.percent}% ${isSimple(state) ? 'done' : 'secured'}` })}${resetsLeftNote(progress)}
         ${renderCategoryQuiet(state, district.id)}
       </div>
@@ -1125,7 +1125,7 @@ export function renderDistrict(state, districtId, activeTab, { reaction = null, 
           <div class="district-name">${esc(district.name)}</div>
           <div class="badge badge--quiet" style="letter-spacing: 1px;">CHAPTER ${district.chapter}</div>
         </div>
-        <div class="district-desc">${esc(district.description)}</div>
+        <div class="district-desc">${esc(isSimple(state) ? plainWords(district.description) : district.description)}</div>
         ${fillBar({ key: `district:${district.id}`, done: progress.completed, total: progress.total, size: 'mid', label: `${progress.percent}% ${isSimple(state) ? 'done' : 'secured'}` })}${resetsLeftNote(progress)}
         ${renderCategoryQuiet(state, district.id)}
       </div>
