@@ -183,7 +183,9 @@ describe('surveys: one question and a grid of chips on a phone', async () => {
     expect(surveyAsk((n) => `Do you own ${withArticle(n)} vehicle?`)).toBe('Which of these do you have?');
   });
 
-  it('every account is a chip: a button, pressed when on, its full question as its name', () => {
+  // Walkthrough 2026-12: nothing starts pressed (a chip is pressed once the player says yes), and a
+  // chip answers "Do you have it?" (survey-have) instead of flipping on/off.
+  it('every account is a chip: a button, pressed once answered yes, its full question as its name', () => {
     for (const d of surveyed) {
       const s = createInitialState();
       const html = renderDistrict(s, d.id, 'survey');
@@ -197,9 +199,9 @@ describe('surveys: one question and a grid of chips on a phone', async () => {
           expect(grid, `${d.id}/${id}`).toMatch(new RegExp(`<button type="button" class="survey-chip survey-chip--soon" disabled>[^<]*${name.replace(/[()]/g, '\\$&')}`));
           continue;
         }
-        const chip = grid.match(new RegExp(`<button type="button" class="survey-chip[^"]*" data-action="toggle-account" data-account="${id}" aria-pressed="(true|false)" aria-label="([^"]*)">`));
+        const chip = grid.match(new RegExp(`<button type="button" class="survey-chip[^"]*" data-action="survey-have" data-account="${id}" aria-pressed="(true|false)" aria-label="([^"]*)">`));
         expect(chip, `${d.id}/${id}`).toBeTruthy();
-        expect(chip[1]).toBe(String(!!s.accounts[id].enabled));
+        expect(chip[1]).toBe('false');
         expect(decode(chip[2])).toBe((d.surveyQuestion || haveAccount)(name));
       }
       // Desktop keeps its rows.

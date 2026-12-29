@@ -161,10 +161,18 @@ export function isPlayingHere() {
   return Boolean(audio && !audio.paused);
 }
 
+// "All steps done" only when they all were; else "1 done, 3 for later" (as reading.js
+// allHandledLine says it; written out here so the pop-out player loads nothing else).
+function handledWords(p) {
+  const c = p.counts;
+  if (!c || c.done === p.total) return 'All steps done';
+  return [c.done && `${c.done} done`, c.paused && `${c.paused} for later`, c.na && `${c.na} don’t apply`, c.look && `${c.look} need a look`].filter(Boolean).join(', ');
+}
+
 // What the lock screen says. `step` is the plain text of the next step, or null when all done.
 export function nowPlayingText({ missionTitle, progress, stepText }) {
   if (!progress || !progress.total) return { title: missionTitle, artist: 'Reclaim City' };
-  if (progress.current === -1) return { title: 'All steps done · file your report', artist: `Reclaim City · ${missionTitle}` };
+  if (progress.current === -1) return { title: `${handledWords(progress)} · file your report`, artist: `Reclaim City · ${missionTitle}` };
   const step = String(stepText || '').replace(/\s+/g, ' ').trim();
   const short = step.length > 70 ? `${step.slice(0, 67).trimEnd()}…` : step;
   return { title: `Step ${progress.current + 1} of ${progress.total} · ${short}`, artist: `Reclaim City · ${missionTitle}` };

@@ -9,14 +9,14 @@ import { fetchCollective, lookUpWhoami, shouldAutoWhoami, shouldAutoLoad } from 
 import { setChosenPod } from './utils/pod-pref.js';
 import { initRouter, navigate, parseRoute, tracksPageview, RENDER_CAUSE } from './router.js';
 import { setDistrictOn } from './utils/opt-in.js';
-import { localDay, hasSavedState, loadState, saveState, updateMission, updateStreak, streakAfterFiling, toggleAccount, markMissionStarted } from './state.js';
+import { localDay, hasSavedState, loadState, saveState, updateMission, updateStreak, streakAfterFiling, toggleAccount, markMissionStarted, resumeMission, answerHave } from './state.js';
 import { calcDistrictProgress, calcDistrictSecured, calcIntegrity, districtBreachedAddresses } from './utils/calc.js';
 import { missionDistrict } from './data/missions.js';
 import { findMission, isCustomMission, cleanCustomName } from './data/custom-missions.js';
 import { fileDebrief, applyRecheck, recheckWithChecklist, recordNotNeeded, missionEventData, visibleQuestions } from './utils/debrief.js';
 import { ensureBurst, startBurst } from './utils/bursts.js';
 import { applyCategoryAction } from './utils/pm-categories.js';
-import { isMissionDone } from './utils/mission-status.js';
+import { isMissionDone, accountHave } from './utils/mission-status.js';
 import { keyActivationTarget } from './utils/keyboard.js';
 import { ACCOUNTS } from './data/accounts.js';
 import { DISTRICTS } from './data/districts.js';
@@ -1848,6 +1848,21 @@ app.addEventListener('click', async (e) => {
   } else if (action === 'set-password-manager') {
     setState(setPasswordPlaces(state, [el.dataset.pm]));
     renderCurrentRoute();
+  } else if (action === 'resume-mission') {
+    // RESUME on a paused mission: picked up again, so it can be the next one again (state.js
+    // resumeMission). Local only. A link goes on to its briefing by itself; a button navigates.
+    const id = el.dataset.mission;
+    setState(resumeMission(state, id));
+    if (el.tagName !== 'A') navigate(`#/mission/${id}/briefing`);
+  } else if (action === 'next-choose') {
+    // After a "Couldn't check" / "I'll come back": the next card, which is never the paused one.
+    justFiled = null;
+    renderCurrentRoute();
+    app.querySelector('[data-next-card] .focus-go')?.focus?.({ preventScroll: true });
+  } else if (action === 'next-later') {
+    if (justFiled) justFiled = { ...justFiled, chose: 'later' };
+    renderCurrentRoute();
+    app.querySelector('[data-next-sent] .next-choice')?.focus?.({ preventScroll: true });
   } else if (action === 'not-mine') {
     const id = el.dataset.account;
     if (state.accounts[id]?.enabled) {
@@ -1858,6 +1873,24 @@ app.addEventListener('click', async (e) => {
     justFiled = null;
     if (location.hash === el.dataset.href) renderCurrentRoute();
     else location.hash = el.dataset.href;
+  } else if (action === 'survey-have' || action === 'survey-unsure') {
+    // "Which of these do you have?": a chip says yes, tapped again "don't have"; "I'm not sure about
+    // the rest" keeps the unanswered ones on the list as Needs a look. Only on/off is tracked.
+    const ids = action === 'survey-have'
+      ? [el.dataset.account]
+      : Object.entries(ACCOUNTS).filter(([id, a]) => a.district === el.dataset.district && state.accounts[id] && !accountHave(state, id)).map(([id]) => id);
+    let next = state;
+    for (const id of ids) {
+      if (!next.accounts[id]) continue;
+      const have = action === 'survey-unsure' ? 'unsure' : accountHave(next, id) === 'yes' ? 'no' : 'yes';
+      const was = Boolean(next.accounts[id].enabled);
+      next = answerHave(next, id, have);
+      if (Boolean(next.accounts[id].enabled) !== was) track('account-toggled', { account: id, enabled: !was });
+      if (next.accounts[id].enabled && notMine.id === id) notMine = { hash: null, id: null };
+    }
+    setState(next);
+    renderCurrentRoute();
+    if (action === 'survey-have') [...app.querySelectorAll(`[data-action="survey-have"][data-account="${CSS.escape(el.dataset.account)}"]`)].find((b) => b.offsetParent !== null)?.focus();
   } else if (action === 'toggle-account') {
     const id = el.dataset.account;
     if (state.accounts[id]) {

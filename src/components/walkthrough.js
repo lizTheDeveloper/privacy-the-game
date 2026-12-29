@@ -4,7 +4,7 @@
 
 import { PWNED_PASSWORDS_URL } from '../data/pwned-passwords-step.js';
 import { plainText } from '../utils/readability.js';
-import { GEAR_GROUPS, gearChoice, stepKey, stepMarks, readLevel } from '../utils/reading.js';
+import { GEAR_GROUPS, gearChoice, stepKey, stepMarks, readLevel, allHandledLine } from '../utils/reading.js';
 import { PASSWORD_MANAGERS } from '../data/missions-passwords.js';
 import { fillBar } from './fill-bar.js';
 import { twoPlaceNames } from '../data/two-places.js';
@@ -177,13 +177,14 @@ export function walkStepRow({ mission, step, index, mark, current, notes = step.
 // key: the mission, so its bar fills from where it was (components/fill-bar.js).
 export function walkProgress(p, { bare = false, key = 'steps', size = 'mid' } = {}) {
   if (p.total < 2) return '';
+  // Every step handled: "ALL 5 STEPS DONE" only when all were done, else the counts ("1 DONE, 3 FOR LATER").
   const label = p.current === -1
-    ? `ALL ${p.total} STEPS HANDLED${p.skipped ? ` · ${p.skipped} SKIPPED` : ''}`
+    ? (allHandledLine(p) === 'All steps done' ? `ALL ${p.total} STEPS HANDLED` : allHandledLine(p).toUpperCase())
     : `STEP ${p.current + 1} OF ${p.total}`;
   return `
     <div class="walk-progress" data-walk-progress>
       ${bare ? '' : `<div class="walk-progress-label">${label}</div>`}
-      ${fillBar({ key, done: p.handled, total: p.total, size, label: p.current === -1 ? 'All steps done' : `Step ${p.current + 1} of ${p.total}` })}
+      ${fillBar({ key, done: p.handled, total: p.total, size, label: p.current === -1 ? allHandledLine(p) : `Step ${p.current + 1} of ${p.total}` })}
     </div>`;
 }
 
