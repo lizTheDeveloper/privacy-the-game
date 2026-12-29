@@ -2,6 +2,22 @@
 
 Reclaim City's releases. Versions before 7.13.0 are described in their pull requests and commit messages (`git log`).
 
+## 7.52.0 (2026-12-29): Simple mode, honest and findable
+
+From a Simple mode walkthrough with a simulated player who isn't comfortable with computers and wanted help keeping track of their accounts. It was not a test with real players; those findings still need checking with real people.
+
+- **Where are your passwords saved?** Every step that sends you to your password report (Facebook, bank, Amazon, streaming and the other account checks) asks first, only once, then shows the taps for that phone, computer or password app: the Passwords app's "Security" on iPhone and Mac, Google's "Password Checkup", Chrome, Edge, Firefox and the password apps. Don't know? The finder looks with you and brings you back to the same step. It now has Read it to me, and if it finds nothing, that counts the same as "I don't save passwords". Don't save passwords? The check reads "Doesn't apply", not skipped and not a leak, unless another answer on the same report says something is wrong. Help on these steps is about your password list; Facebook's no longer points to Accounts Center. "Streaming Password Audit" is now "Check your streaming passwords".
+- **Four honest states:** ✓ Done, ⏸ Come back later, — Doesn't apply to me and ! Needs a look, each with an icon and a word. "All 4 steps done (3 skipped)" with confetti now reads "1 done, 3 for later". Confetti shows only when something was done and nothing is left for later. A report filed with steps still for later reads "Report filed · 2 for later", with Resume.
+- **No deferral loop:** "Couldn't check" or "I'll come back" no longer brings the same mission straight back as Next. **Choose another task** offers up to three missions; **Come back to this later** keeps it under "For later" with a full-contrast **Resume**. A resumed mission stays on What's next until it is filed.
+- **My progress** lists every account you have worked on, grouped by district, with each check's state.
+- **Account pickers start empty.** Tap the ones you have. When you press DONE, it asks what about the rest: "I don't have them" or "I'm not sure", never a silent guess. Simple mode uses the plain picker on a computer too.
+- **Apple ID, Google and Microsoft** don't ask whether they're the same address as an iCloud, Gmail or Outlook you skipped or don't have. When they ask, "I don't have it" and "I'm not sure" are answers. A re-check clears an old "same address" answer.
+- **Trust fixes:** the start screen no longer shifts while Scout's picture loads, which had put the read-aloud switch under a tap meant for Simple. Look-up sites like Have I Been Pwned no longer get "sign in first" advice; they say the site never needs your password. The floating steps say to scroll for the answer and come back, then show "✓ Saved" and close. Amazon's addresses step opens Your Addresses, and Help links Your Payments.
+- **Plain words in Simple mode:** no "recon", "audit", "secured" or "inventory survey" in Simple mode's names, headings, report options and steps; Advanced mode keeps them. The save note says "this browser on this device" and warns that a private window or clearing browsing data loses your progress. A computer reads "this computer" where a phone reads "this phone".
+- **Translation:** a plan and the decisions it needs are in `docs/translation-plan.md`. Nothing is translated yet.
+- New lines are not recorded yet, so Read it to me says them in the browser's voice until `scripts/warm-voice.sh` runs.
+- **Tests:** `tests/state-model.test.js`, `tests/breaker-simple-states.test.js` (a breaker round on old saves, resume and the hidden same-address question), `tests/password-report-steps.test.js`, `tests/trust-fixes.test.js` and `tests/simple-plain-words.test.js`.
+
 ## 7.51.0 (2026-12-28): Simple mode on a phone, all missions
 
 - Simple mode shows short instructions and one question at a time on every built-in mission; full instructions stay available on demand. Back and reload keep your place.
