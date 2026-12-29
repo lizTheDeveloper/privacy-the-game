@@ -94,14 +94,14 @@ describe('every string from the data that these screens draw reaches the page, a
     both(html, ['instagram', 'facebook', 'twitter', 'tiktok', 'linkedin'].filter((id) => s.accounts[id]?.enabled).map((id) => ACCOUNTS[id].name), 'timeline');
   });
 
-  it("a broker debrief and its re-check: the mission, Scout's line, every question, option and checklist line", () => {
+  it("an Advanced broker debrief and its re-check: the mission, Scout's line, every question, option and checklist line", () => {
     const WF = 'people_search-fortify-web-forms';
     const m = MISSIONS.find((x) => x.id === WF);
     const fresh = createInitialState();
     const filed = updateMission(fresh, WF, { status: 'completed', completedAt: '2026-10-20T10:00:00Z' });
     const strs = [m.title, m.scoutDialog?.briefing, ...m.debriefQs.flatMap((q) => [q.label, ...(q.options || []).map((o) => o.text)]), ...checklistFor(WF).flatMap((l) => [l.label, l.hint])];
-    both(renderDebrief(fresh, WF), strs, 'debrief');
-    both(renderDebrief(filed, WF, { recheck: true }), strs.filter((t) => t !== "I'll come back to this"), 'recheck');
+    both(renderDebrief(adv(fresh), WF), strs, 'debrief');
+    both(renderDebrief(adv(filed), WF, { recheck: true }), strs.filter((t) => t !== "I'll come back to this"), 'recheck');
   });
 
   it('the city map: every district on the map', () => {

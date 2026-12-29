@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { MISSIONS } from '../src/data/missions.js';
 import { reportInApp } from '../src/data/missions-recon-accounts.js';
 import { createInitialState, markMissionStarted, updateMission } from '../src/state.js';
-import { visibleSteps, stepKey, markStep, setStepAnswer } from '../src/utils/reading.js';
+import { setReadLevel, visibleSteps, stepKey, markStep, setStepAnswer } from '../src/utils/reading.js';
 import { stepReportAnswers } from '../src/utils/step-report.js';
 import { fileDebrief, missionEventData } from '../src/utils/debrief.js';
 import { passwordResetNeed, resetNeedSources, notNeededReasons } from '../src/utils/password-need.js';
@@ -65,7 +65,7 @@ describe('the orders question', () => {
   it('the orders step card: Yes / No / Couldn’t check, and nothing more until a Yes', () => {
     const html = renderBriefing(onStep(AMAZON, ORDERS_STEP), AMAZON.id);
     expect(html).toContain('data-step-ask="orders"');
-    expect(html).toContain('Did you see any orders you don’t remember ordering?');
+    expect(html).toContain('Any orders you don’t remember?');
     expect(html).toContain('data-question="orders:yes" data-value="yes"');
     expect(html).toContain('data-value="orders-clean"');
     expect(html).toContain('data-value="skip"');
@@ -81,9 +81,11 @@ describe('the orders question', () => {
     expect(html).toMatch(/data-value="orders-household"[^>]*>Yes, it was them/);
     expect(html).toMatch(/data-value="orders-unknown"[^>]*>No, nobody did/);
     // The Yes tells app.js which answers it leaves in place.
-    expect(html).toContain('data-keep="orders-household orders-unknown"');
+    expect(html).not.toContain('data-question="orders:yes"');
+    expect(html).toContain('data-action="phone-revise"');
+    expect(renderBriefing(onStep(AMAZON, ORDERS_STEP), AMAZON.id)).toContain('data-keep="orders-household orders-unknown"');
     expect(html).not.toContain('Saved. Now tap DONE.');
-    expect(renderBriefing(answer(s, AMAZON, { orders: 'orders-unknown' }), AMAZON.id)).toContain('Saved. Now tap DONE.');
+    expect(renderBriefing(answer(s, AMAZON, { orders: 'orders-unknown' }), AMAZON.id)).toContain('data-value="orders-unknown" aria-pressed="true"');
   });
 
   it('the whole report is answered on the steps, so the last DONE sends it', () => {
@@ -91,6 +93,9 @@ describe('the orders question', () => {
     let s = onStep(AMAZON, steps.length - 1);
     s = answer(s, AMAZON, { pw_status: 'pw-clean', 'orders:yes': 'yes', orders: 'orders-unknown', activity: 'activity-clean' });
     expect(stepReportAnswers(s, AMAZON)).toEqual({ pw_status: 'pw-clean', orders: 'orders-unknown', activity: 'activity-clean' });
+    const index = Number(renderBriefing(s, AMAZON.id).match(/data-phone-total="(\d+)"/)[1]) - 1;
+    const phone = { key: stepKey(steps.at(-1)), index };
+    s.stepProgress[AMAZON.id].phone = phone;
     expect(renderBriefing(s, AMAZON.id)).toContain('DONE &#10003; SEND TO SCOUT');
     // Without the orders answer it isn't the whole report.
     expect(stepReportAnswers(answer(s, AMAZON, { orders: null }), AMAZON)).toBeNull();
@@ -118,8 +123,13 @@ describe('the orders question', () => {
     expect(resetNeedSources(s, 'amazon')).toEqual(['activity']);
   });
 
-  it('the report screen asks it in full words, with the hint', () => {
-    const html = renderDebrief(allOn(), AMAZON.id);
+  it('the report keeps both outcomes distinct and the hint available in each mode', () => {
+    const simple = renderDebrief(setReadLevel(allOn(), 'simplest'), AMAZON.id);
+    expect(simple).toContain('Any orders you don’t remember?');
+    expect(simple).toContain('Yes, someone at home ordered it');
+    expect(simple).toContain('Yes, nobody at home ordered it');
+    expect(simple).toContain('Not sure? Ask the other people in your home who use this account.');
+    const html = renderDebrief(setReadLevel(allOn(), 'full'), AMAZON.id);
     expect(html).toContain('Did you see any orders you don’t remember ordering?');
     expect(html).toContain('Yes, but someone at home ordered it');
     expect(html).toContain('Yes, and nobody at home ordered it');

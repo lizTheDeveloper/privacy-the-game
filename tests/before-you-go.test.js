@@ -82,6 +82,15 @@ describe('every step with a link says what to do there before its OPEN button', 
             expect(c.match(/<li>/g)).toHaveLength(2);
             return;
           }
+          if (level === 'simplest') {
+            expect(openAt, m.id).toBeGreaterThanOrEqual(0);
+            expect(c, m.id).not.toContain('data-site-preview');
+            expect(readLines(html), m.id).not.toContain(WHEN_OPENS);
+            const lines = JSON.parse(decode(c.match(/data-lines="([^"]*)"/)[1]));
+            expect(lines, m.id).toHaveLength(1);
+            if (after.length) checked++;
+            return;
+          }
           const previewAt = c.indexOf('data-site-preview');
           if (openAt === -1) problems.push(`${m.id} #${i}: no OPEN button`);
           if (!after.length) {
@@ -172,7 +181,8 @@ describe('the steps after the link are still their own cards', () => {
     s = markStep(s, m.id, stepKey(steps[0]), 'done');
     for (const st of steps.slice(1)) {
       html = renderBriefing(s, m.id);
-      expect(plainText(card(html))).toContain(plainText(st.text).slice(0, 30));
+      if (st.ask) expect(card(html)).toContain('Did you see “Good news”?');
+      else expect(plainText(card(html))).toContain(plainText(st.text).slice(0, 30));
       expect(card(html)).not.toContain('data-site-preview');
       expect(card(html)).toContain('data-action="step-done"');
       s = markStep(s, m.id, stepKey(st), 'done');

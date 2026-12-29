@@ -230,10 +230,12 @@ describe('Simple mode asks about the devices first, before any step', () => {
   it('the first screen after START is the devices card, with no step on it', () => {
     const h = brief(simple);
     expect(h).toContain('data-setup-card');
-    expect(h).toContain('First, about your devices');
+    expect(h).toContain('What phone do you have?');
+    expect(h).not.toContain('data-group="computer"');
+    const computer = brief({ ...simple, gear: { phone: 'iphone' } });
     expect(h).toContain('data-group="phone" data-value="iphone"');
     expect(h).toContain('data-group="phone" data-value="none"');
-    for (const v of ['windows', 'mac', 'chromebook', 'shared', 'none']) expect(h).toContain(`data-group="computer" data-value="${v}"`);
+    for (const v of ['windows', 'mac', 'chromebook', 'shared', 'none']) expect(computer).toContain(`data-group="computer" data-value="${v}"`);
     expect(h).toContain('class="simple-count">Before you start</div>');
     expect(h).not.toContain('data-step-card');
     expect(h).toContain('data-action="setup-skip"');

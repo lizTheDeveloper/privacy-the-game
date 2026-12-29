@@ -1,3 +1,6 @@
+import { forPhone } from './phone.js';
+import { PHONE_LEADS } from '../data/phone-leads.js';
+import { phoneStepsFor } from '../data/phone-routes.js';
 // Reading levels, device filtering and step-by-step progress for a mission.
 //
 // Liz (2026-11-13): most Americans read at literacy Level 2 or 3 and multi-step tasks lose a
@@ -61,7 +64,7 @@ export function setReadLevel(state, level) {
 // Full shows the briefing as it was. A mission without a lead (a player's own account) shows
 // its whole briefing at every level: there is nothing shorter to show.
 export function intelFor(mission, level) {
-  const lead = level === 'simplest' ? (mission.simple?.lead || mission.lead) : mission.lead;
+  const lead = level === 'simplest' ? simpleLead(mission) : mission.lead;
   if (level === 'full' || !lead) return { intel: mission.briefing, why: '' };
   return { intel: lead, why: mission.briefing };
 }
@@ -88,6 +91,7 @@ export function plainWords(text) {
 // The one plain line under a mission's name in Simple mode (data/mission-simple.js, else
 // data/mission-leads.js); '' for a mission with neither (an account the player added).
 export function simpleLead(mission) {
+  if (PHONE_LEADS[mission?.id]) return PHONE_LEADS[mission.id];
   return mission.simple?.lead || mission.lead || '';
 }
 
@@ -196,10 +200,18 @@ import { stepKey } from './step-key.js';
 // The steps this player sees, in order: the Simplest ones where the mission has them, minus
 // steps for devices the player said they don't have.
 export function visibleSteps(mission, state, level = readLevel(state)) {
-  const all = level === 'simplest' && mission.simple?.steps?.length ? mission.simple.steps : missionSteps(mission, state) || [];
+  // A saved phone + computer pairing can outlive the user's computer.
+  const simple = level === 'simplest';
+  const phoneOnly = simple && gearChoice(state, 'computer') === 'none';
+  const profile = phoneOnly ? { ...state, passwordPlaces: [] } : state;
+  const original = simple && mission.simple?.steps?.length ? mission.simple.steps : missionSteps(mission, profile) || [];
+  const phone = gearChoice(state, 'phone');
+  const all = simple ? phoneStepsFor(mission, original, phone).map(st => forPhone(st, phone)) : original;
+  const hasOtherSteps = phoneOnly && mission.id !== 'device_security-fortify-computer' && all.some(step => gearTag(step)?.group !== 'computer');
   const asked = Object.fromEntries(gearQuestions(all).map((q) => [q.group, q.options]));
   return all.filter((st) => {
     const tag = gearTag(st);
+    if (hasOtherSteps && tag?.group === 'computer') return false;
     if (!tag || !asked[tag.group]) return true;
     const choice = gearChoice(state, tag.group);
     // A remembered answer this mission has no steps for (an Apple Watch, here only Fitbit and
@@ -222,7 +234,7 @@ export function markStep(state, missionId, key, mark, now = new Date().toISOStri
   const marks = { ...stepMarks(state, missionId) };
   if (mark === 'done' || mark === 'skipped') marks[key] = mark;
   else delete marks[key];
-  return { ...state, stepProgress: { ...state.stepProgress, [missionId]: { ...prev, marks, at: now } } };
+  return { ...state, stepProgress: { ...state.stepProgress, [missionId]: { ...prev, phone: undefined, marks, at: now } } };
 }
 
 // Answers picked on a step card (a step's `ask`). Kept beside the ticks, on this device

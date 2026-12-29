@@ -275,8 +275,7 @@ export const PERIMETER_MISSIONS = [
       { text: "If Grandma has an Android phone: tap ⋮ at the top right of Chrome." },
       { text: "If Grandma has an Android phone: tap “Add to Home screen”.", help: "Some phones say “Install app” instead." },
       { text: "On Grandma’s home screen, tap the new Reclaim City icon." },
-      { text: "Tap “PLAY — IT’S FREE”." },
-      { text: "Tap “Simple mode”.", help: "It is the first, bright button: “Fewer words, one step at a time”." },
+      { text: "Tap “Simple mode”.", help: "It is the first bright button." },
       // A family code word.
       { text: "Pick a family code word together.", help: "Any word only the family knows. Skip pet names and words anyone could find online.", note: [
         { label: "Why a code word?", text: "Scam callers pretend to be a grandchild or other family member in trouble. They say it’s urgent and ask for money fast. Some use AI to copy a family member’s voice. The code word tells Grandma it is really you." },

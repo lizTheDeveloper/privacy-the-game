@@ -86,7 +86,7 @@ describe('Scout’s recorded lines (Liz 2026-11-17)', () => {
     const s = markMissionStarted(setReadLevel(createInitialState(), 'simplest'), m.id);
     const lines = readLines(renderBriefing(s, m.id));
     expect(lines).toContain('Which camera do you have? Then you only see your steps.');
-    expect(lines).toContain('Skip this. Show me all the steps.');
+    expect(lines).toContain('Show all steps');
     for (const l of lines) expect(LIST[voiceId(l)], l).toBeTruthy();
     // Answered: "Showing steps for Ring" says what the player has, so the browser reads it.
     const answered = readLines(renderBriefing(setGear(setGear(s, 'phone', 'iphone'), 'computer', 'mac'), m.id));

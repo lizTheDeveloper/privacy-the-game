@@ -56,7 +56,8 @@ describe('1. DONE waits, as an outline, until the step’s question is answered'
       expect(doneClass(renderBriefing(s, AMAZON.id))).toMatch(/btn-secondary/);
       s = setStepAnswer(s, AMAZON.id, 'orders', 'orders-unknown');
       const after = renderBriefing(s, AMAZON.id);
-      expect(after).toContain('Now tap DONE');
+      if (level === 'full') expect(after).toContain('Now tap DONE');
+      else expect(after).not.toContain('Now tap DONE');
       expect(doneClass(after)).toMatch(/btn-primary/);
       expect(primaries(after)).toBe(1);
     });

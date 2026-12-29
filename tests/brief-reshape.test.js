@@ -229,20 +229,20 @@ describe('7. Simple: the report, one question per card', () => {
     expect(css).toContain('.debrief-form[data-cards] [data-question]:not(.is-card-now) { display: none; }');
   });
 
-  it('a question the step cards answered is skipped, and shown at the end under “You told us:” with Change', () => {
+  it('a question the step cards answered is skipped, and shown at the end under “Your answers” with Change', () => {
     const s = setStepAnswer(started('simplest'), AMAZON.id, 'orders', 'orders-household');
     const html = renderDebrief(s, AMAZON.id);
     expect(html).toMatch(/data-question="orders" data-told/);
-    expect(html).toMatch(/<div class="debrief-told" data-debrief-told hidden><p class="debrief-told-head">You told us:<\/p>/);
+    expect(html).toMatch(/<div class="debrief-told" data-debrief-told hidden><details><summary class="debrief-told-head">Your answers<\/summary>/);
     expect(html).toContain('data-action="debrief-change" data-question="orders"');
   });
 
-  it('every question answered on the steps: “You told us:” and SUBMIT REPORT, the one bright button', () => {
+  it('every question answered on the steps: “Your answers” and SUBMIT REPORT, the one bright button', () => {
     let s = started('simplest');
     for (const [q, v] of [['pw_status', 'pw-clean'], ['orders', 'orders-clean'], ['activity', 'activity-clean']]) s = setStepAnswer(s, AMAZON.id, q, v);
     const html = renderDebrief(s, AMAZON.id);
     expect(html).not.toContain('is-card-now');
-    expect(html).toMatch(/<div class="debrief-told" data-debrief-told><p/);
+    expect(html).toMatch(/<div class="debrief-told" data-debrief-told><details>/);
     expect(html).toMatch(/<span data-debrief-submit><button class="btn-primary" data-action="submit-debrief"/);
     expect(primaries(html)).toBe(1);
   });
@@ -272,7 +272,28 @@ describe('7. Simple: the report, one question per card', () => {
     expect(html).toContain('<h2 class="debrief-q">Were you in any leaks?</h2>');
   });
 
-  it('Advanced keeps the full form; a re-check stays the full form', () => {
+  it('reads only the visible question and its choices, never the whole form', () => {
+    const lines = s => JSON.parse(renderDebrief(s, AMAZON.id).match(/data-say-lines="([^"]*)"/)[1].replace(/&quot;/g, '"'));
+    const s = started('simplest');
+    expect(lines(s)).toEqual(['What did your password manager report?', 'Leaked or compromised', 'Reused', 'Not flagged', 'Not saved', 'Couldn’t check']);
+    const answered = setStepAnswer(s, AMAZON.id, 'pw_status', 'pw-clean');
+    expect(lines(answered)[0]).toBe('Any orders you don’t remember?');
+    expect(lines(answered)).not.toContain('Not flagged');
+  });
+
+  it('keeps the broker checklist on its own card, including on re-check', () => {
+    const id = 'people_search-fortify-web-forms';
+    const s = base('simplest');
+    const filed = { ...s, missions: { [id]: { status: 'completed', optout_result: 'some-submitted' } } };
+    for (const html of [renderDebrief(s, id), renderDebrief(filed, id, { recheck: true })]) {
+      expect(html).toMatch(/data-question="optout_result" class="is-card-now"/);
+      expect(html).toMatch(/data-checklist-card [^>]*hidden>/);
+      expect(html).toContain('data-debrief-submit hidden');
+      expect(html.match(/name="filed"/g)).toHaveLength(3);
+    }
+  });
+
+  it('Advanced keeps the full form', () => {
     const html = renderDebrief(started('full'), AMAZON.id);
     expect(html).not.toContain('data-cards');
     expect(html).not.toContain('is-card-now');

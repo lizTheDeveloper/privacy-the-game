@@ -1,4 +1,5 @@
-import { readLevel } from '../utils/reading.js';
+import { REPORT_PROMPTS, reportChoice, reportLabel } from '../data/simple-report.js';
+import { readLevel, simpleTitle } from '../utils/reading.js';
 import { topTools } from '../components/top-tools.js';
 import { missionDistrict } from '../data/missions.js';
 import { findMission } from '../data/custom-missions.js';
@@ -88,6 +89,16 @@ function questionLabel(label) {
   return `<h2 class="debrief-q">${label}</h2>`;
 }
 
+// Share the same short labels between the card and its recording. Account
+// lists depend on this player's settings and never enter the voice catalogue.
+function cardCopy(mission, q, state, recheck) {
+  const label = shortQuestionLabel(mission, q) || reportLabel(q, mission.id);
+  const options = questionOptions(q, state).filter(o => !recheck || !isSkipOption(o))
+    .map(o => ({ ...o, text: reportChoice(o.text, mission.id, o.value) }));
+  const lines = q.multi ? [label, REPORT_PROMPTS.accounts] : [label, ...options.map(o => o.text)];
+  return { label, options, lines };
+}
+
 // `given` is a stored answer to show again (re-check); it wins over a pre-fill.
 // recheck: leave out the answers that would un-file it (skip / later).
 // card: Simple's report, one question per card ({ now, told }): `now` is the card showing, `told`
@@ -103,6 +114,11 @@ function questionGroup(q, state, mission, shown = false, given = undefined, rech
   const has = given !== undefined && given !== null;
   const isPicked = (v) => (has ? (Array.isArray(given) ? given.includes(v) : given === v) : pre !== undefined && v === pre);
   const typed = has && q.type === 'number' && /^\d+$/.test(String(given)) ? String(given) : undefined;
+  const copy = card && cardCopy(mission, q, state, recheck);
+  const options = copy?.options ?? questionOptions(q, state).filter(o => !recheck || !isSkipOption(o));
+  const row = opt => optionRow(q.type === 'number' ? { ...q, multi: true } : q, opt, isPicked(opt.value), readLevel(state) !== 'simplest');
+  const accounts = card && q.optionsFrom === 'password-accounts' ? options.filter(o => o.value !== 'none') : [];
+  const count = accounts.filter(o => isPicked(o.value)).length;
   const preNote = onStep
     ? 'You picked this on the step. Change it if that’s not right.'
     : alreadyPre !== undefined
@@ -112,17 +128,20 @@ function questionGroup(q, state, mission, shown = false, given = undefined, rech
     : 'Filled in from your password manager report. Change it if the report says something else.';
   return `
   <div data-question="${q.id}"${card?.now ? ' class="is-card-now"' : ''}${card?.told ? ' data-told' : ''}${showIfAttrs(q, shown)} style="margin-bottom: 28px;">
-    ${questionLabel(card ? shortQuestionLabel(mission, q) || q.label : q.label)}
+    ${questionLabel(copy?.label ?? q.label)}
+    ${card && (q.hint || q.scout) ? '<details class="report-help"><summary>Help</summary>' : ''}
     ${q.hint ? `<div style="font-size: 12px; color: rgba(237,239,243,0.5); line-height: 1.5; margin: -6px 0 12px;">${q.hint}</div>` : ''}
-    ${q.multi ? `<div style="font-size: 12px; color: rgba(237,239,243,0.5); margin: -6px 0 12px;">Pick all that apply.</div>` : ''}
-    ${pre && !has ? `<div data-prefilled="${q.id}" style="font-size: 12px; color: var(--cyan); line-height: 1.5; margin: -6px 0 12px;">${preNote}</div>` : ''}
     ${q.scout ? `<div style="display: flex; gap: 10px; align-items: flex-start; margin: -4px 0 12px;">
       <img src="assets/characters/scout_0.png" alt="" style="width: 28px; height: 28px; flex-shrink: 0;">
       <div style="font-size: 13px; color: rgba(237,239,243,0.65); line-height: 1.6; font-style: italic;">${q.scout}</div>
     </div>` : ''}
+    ${card && (q.hint || q.scout) ? '</details>' : ''}
+    ${q.multi && !card ? `<div style="font-size: 12px; color: rgba(237,239,243,0.5); margin: -6px 0 12px;">Pick all that apply.</div>` : ''}
+    ${pre && !has ? `<div data-prefilled="${q.id}" style="font-size: ${card ? 14 : 12}px; color: var(--cyan); line-height: 1.5; margin: -6px 0 12px;">${card ? `<details><summary>Already selected</summary>${preNote}</details>` : preNote}</div>` : ''}
     <div style="display: flex; flex-direction: column; gap: 6px;">
       ${q.type === 'number' ? numberInput(q, typed) : ''}
-      ${questionOptions(q, state).filter((opt) => !recheck || !isSkipOption(opt)).map((opt) => optionRow(q.type === 'number' ? { ...q, multi: true } : q, opt, isPicked(opt.value), readLevel(state) !== 'simplest')).join('')}
+      ${accounts.length ? `<details class="report-accounts"><summary>Choose accounts <span aria-live="polite">${count ? `(${count})` : ''}</span></summary>
+        ${accounts.map(row).join('')}</details>${options.filter(o => o.value === 'none').map(row).join('')}` : options.map(row).join('')}
     </div>
   </div>`;
 }
@@ -332,14 +351,14 @@ export function debriefReaction(state, mission) {
 function debriefForm(state, mission, given = null, recheck = false, cards = false) {
   const pre = {};
   const already = saidAlready(state, mission.id) ? alreadyOption(mission) : null;
-  const onSteps = stepAnswers(state, mission.id);
+  const onSteps = recheck ? {} : stepAnswers(state, mission.id);
   for (const q of mission.debriefQs) {
     const v = given?.[q.id] ?? onSteps[q.id] ?? (already?.question === q.id ? already.value : prefillAnswer(q, mission, state));
     if (v !== undefined) pre[q.id] = v;
   }
   const visible = visibleQuestions(mission, pre);
   const shown = new Set(visible.map((q) => q.id));
-  const checklist = renderBrokerChecklist(mission, state, recheck ? 'recheck' : 'file');
+  const checklist = renderBrokerChecklist(mission, state, recheck ? 'recheck' : 'file', cards);
   const unanswered = (q) => pre[q.id] === undefined || (Array.isArray(pre[q.id]) && !pre[q.id].length);
   const left = visible.filter(unanswered).length;
   if (!cards) {
@@ -347,16 +366,23 @@ function debriefForm(state, mission, given = null, recheck = false, cards = fals
   }
   const told = new Set(visible.filter((q) => onSteps[q.id] !== undefined && questionOptions(q, state).some((o) => o.value === onSteps[q.id])).map((q) => q.id));
   const walk = visible.filter((q) => !told.has(q.id));
-  // The first card still to answer; all answered, the last (SUBMIT REPORT is on it).
-  const now = walk.find(unanswered) || walk.at(-1) || null;
+  // Keep the optional broker list separate from the required radio question.
+  // Its checkboxes stay inside the same form for local filing and re-check.
+  const checklistCard = checklist ? { checklist: true } : null;
+  if (checklistCard) walk.push(checklistCard);
+  // Begin with the first unanswered question. Re-checks start with the first saved answer.
+  const now = walk.find(q => !q.checklist && unanswered(q)) || walk[0] || null;
   const at = now ? walk.indexOf(now) : -1;
   const last = at === walk.length - 1;
+  const prompt = recheck ? REPORT_PROMPTS.recheck : REPORT_PROMPTS.checklist;
+  const extra = checklist ? `<div data-checklist-card data-prompt="${prompt}"${now === checklistCard ? ' class="is-card-now"' : ' hidden'}>${checklist}</div>` : '';
   const groups = mission.debriefQs.map((q) => questionGroup(q, state, mission, shown.has(q.id), given?.[q.id], recheck, { now: q === now, told: told.has(q.id) })).join('');
   return {
     left,
+    speech: !now ? [REPORT_PROMPTS.ready] : now.checklist ? [prompt] : cardCopy(mission, now, state, recheck).lines,
     cards: { total: walk.length, done: walk.filter((q) => !unanswered(q)).length, first: at <= 0, last, nowAnswered: Boolean(now && !unanswered(now)) },
     html: `<div data-debrief-bar>${cardsBar(mission.id, walk.filter((q) => !unanswered(q)).length, walk.length)}</div>
-    <div data-debrief="${mission.id}" data-cards class="debrief-form${last ? ' is-last' : ''}">${groups}${checklist}</div>
+    <div data-debrief="${mission.id}" data-cards class="debrief-form${last ? ' is-last' : ''}">${groups}${extra}</div>
     ${toldSummary(state, mission, visible.filter((q) => told.has(q.id)), pre, last)}`,
   };
 }
@@ -375,7 +401,7 @@ function toldSummary(state, mission, qs, pre, show) {
     const opt = questionOptions(q, state).find((o) => o.value === pre[q.id]);
     return `<li data-told-row="${q.id}"><span>${shortQuestionLabel(mission, q) || q.label}</span> <b>${opt ? opt.text.split(' — ')[0] : ''}</b> <button class="walk-link" data-action="debrief-change" data-question="${q.id}">Change</button></li>`;
   }).join('');
-  return `<div class="debrief-told" data-debrief-told${show ? '' : ' hidden'}><p class="debrief-told-head">You told us:</p><ul>${rows}</ul></div>`;
+  return `<div class="debrief-told" data-debrief-told${show ? '' : ' hidden'}><details><summary class="debrief-told-head">Your answers</summary><ul>${rows}</ul></details></div>`;
 }
 
 // ---- Simple's report cards, in the browser (app.js calls these) --------------------------------
@@ -384,7 +410,27 @@ function toldSummary(state, mission, qs, pre, show) {
 // only shows and hides the form's own fields.
 
 const answeredGroup = (g) => Boolean(g.querySelector('input:checked') || g.querySelector('input[type="number"]')?.value);
-const cardList = (form) => [...form.querySelectorAll('[data-question]')].filter((g) => !g.hidden && !g.hasAttribute('data-told'));
+const cardList = form => [...form.querySelectorAll('[data-question], [data-checklist-card]')].filter(g =>
+  g.hasAttribute('data-checklist-card') || (!g.hidden && !g.hasAttribute('data-told')));
+
+// These cards change in place. Read only what's now visible and never a
+// previously selected answer, an entered number, or a hidden follow-up.
+function syncCardSpeech(root, now) {
+  const reader = root.querySelector('[data-read-tools] [data-say-lines]');
+  if (!reader) return;
+  let lines;
+  if (!now) lines = [REPORT_PROMPTS.ready];
+  else if (now.dataset.prompt) lines = [now.dataset.prompt];
+  else {
+    const label = now.querySelector('.debrief-q').textContent.trim();
+    const options = now.querySelector('input[value="none"][type="checkbox"]')
+      ? [REPORT_PROMPTS.accounts]
+      : [...now.querySelectorAll('.debrief-opt')].map(el => el.textContent.trim());
+    lines = [label, ...options];
+  }
+  reader.dataset.sayLines = JSON.stringify(lines);
+  reader.dataset.say = lines.join(' ');
+}
 
 export function syncDebriefCards(root) {
   const form = root.querySelector('[data-debrief][data-cards]');
@@ -392,8 +438,16 @@ export function syncDebriefCards(root) {
   const cards = cardList(form);
   let now = cards.find((g) => g.classList.contains('is-card-now'));
   if (!now) now = cards.find((g) => !answeredGroup(g)) || cards.at(-1) || null;
-  for (const g of form.querySelectorAll('[data-question].is-card-now')) if (g !== now) g.classList.remove('is-card-now');
+  for (const g of form.querySelectorAll('.is-card-now')) if (g !== now) g.classList.remove('is-card-now');
   now?.classList.add('is-card-now');
+  const extra = form.querySelector('[data-checklist-card]');
+  if (extra) extra.hidden = extra !== now;
+  syncCardSpeech(root, now);
+  const chosen = now?.querySelector('.report-accounts');
+  if (chosen) {
+    const count = chosen.querySelectorAll('input:checked').length;
+    chosen.querySelector('summary span').textContent = count ? `(${count})` : '';
+  }
   const at = now ? cards.indexOf(now) : -1;
   const last = at === cards.length - 1;
   form.classList.toggle('is-last', last);
@@ -411,17 +465,22 @@ export function syncDebriefCards(root) {
     nav.querySelector('[data-debrief-submit]').hidden = !last;
   }
   const told = root.querySelector('[data-debrief-told]');
-  if (told) told.hidden = !last || !told.querySelector('li');
+  if (told) {
+    for (const row of told.querySelectorAll('[data-told-row]')) {
+      row.hidden = Boolean(form.querySelector(`[data-question="${row.dataset.toldRow}"]`)?.hidden);
+    }
+    told.hidden = !last || !told.querySelector('li:not([hidden])');
+  }
 }
 
 export function showDebriefCard(root, group) {
   const form = root.querySelector('[data-debrief][data-cards]');
   if (!form || !group) return;
-  for (const g of form.querySelectorAll('[data-question].is-card-now')) g.classList.remove('is-card-now');
+  for (const g of form.querySelectorAll('.is-card-now')) g.classList.remove('is-card-now');
   group.classList.add('is-card-now');
   syncDebriefCards(root);
   group.scrollIntoView?.({ block: 'start' });
-  group.querySelector('input')?.focus({ preventScroll: true });
+  (group.querySelector('.report-accounts summary') || group.querySelector('input'))?.focus({ preventScroll: true });
 }
 
 // NEXT (+1) and Back (-1).
@@ -452,19 +511,22 @@ export function questionsLeftText(n) {
 // SUBMIT REPORT is the screen's one bright button only once every question has an answer. Before
 // that it is an outline that says how many are left. It still works: tapped early, it says what's
 // missing and goes to it (app.js submitDebrief).
-export function submitReportButton(missionId, left) {
-  return `<button class="${left ? 'btn-secondary' : 'btn-primary'}" data-action="submit-debrief" data-mission="${missionId}">SUBMIT REPORT</button>
+export function submitReportButton(missionId, left, label = 'SUBMIT REPORT') {
+  return `<button class="${left ? 'btn-secondary' : 'btn-primary'}" data-action="submit-debrief" data-mission="${missionId}">${label}</button>
     <span class="debrief-left" data-debrief-left${left ? '' : ' hidden'}>${questionsLeftText(left)}</span>`;
 }
 
 // Simple's report cards: Back, NEXT, and on the last card SUBMIT REPORT (the only bright button
 // there). NEXT lights once its card is answered, like a step's DONE; it moves on either way.
-function cardsNav(missionId, form) {
+function cardsNav(missionId, form, recheck = false) {
   const { first, last, nowAnswered } = form.cards;
+  const submit = recheck
+    ? `<button class="btn-primary" data-action="submit-recheck" data-mission="${missionId}">SAVE RE-CHECK</button>`
+    : submitReportButton(missionId, form.left, 'Save');
   return `<div class="debrief-nav" data-debrief-nav>
       <button class="walk-link" data-action="debrief-back"${first ? ' hidden' : ''}>&#8249; Back</button>
       <button class="${nowAnswered && !last ? 'btn-primary' : 'btn-secondary'}" data-action="debrief-next" data-mission="${missionId}"${last ? ' hidden' : ''}>NEXT &#9654;</button>
-      <span data-debrief-submit${last ? '' : ' hidden'}>${submitReportButton(missionId, form.left)}</span>
+      <span data-debrief-submit${last ? '' : ' hidden'}>${submit}</span>
     </div>`;
 }
 
@@ -510,8 +572,7 @@ export function renderDebrief(state, missionId, { recheck = false } = {}) {
 
   const progressPanel = mission.id === PM_MISSION_ID || mission.id === PM_BURST_ID ? renderPasswordProgress(state) : '';
   const simple = readLevel(state) === 'simplest';
-  // Simple files its report one question per card; a re-check stays the full form.
-  const cards = simple && !recheck;
+  const cards = simple && !completed;
   const form = completed ? null : debriefForm(state, mission, recheck ? stored : null, recheck, cards);
   const questions = completed
     ? `<div class="completed-marker">${completedQuestions(mission, stored, state)}</div>${upgradeOffer(state, mission, stored)}${progressPanel}`
@@ -520,7 +581,7 @@ export function renderDebrief(state, missionId, { recheck = false } = {}) {
   const targetTab = mission.phase ? `?tab=${mission.phase}` : '';
   const greeting = completed ? DEBRIEF_GREETINGS.filed : recheck ? DEBRIEF_GREETINGS.recheck : saidAlready(state, mission.id) ? DEBRIEF_GREETINGS.already : DEBRIEF_GREETINGS.welcome;
   // Read it to me (in Scout's voice): his lines, then each question and its answers.
-  const sayLines = [greeting, scoutLine, ...(completed ? [] : visibleQuestions(mission, recheck ? stored : {}).flatMap((q) => [(cards && shortQuestionLabel(mission, q)) || q.label, ...(q.options || []).map((o) => o.text)]))];
+  const sayLines = form?.speech ?? [greeting, scoutLine, ...(completed ? [] : visibleQuestions(mission, recheck ? stored : {}).flatMap((q) => [(cards && shortQuestionLabel(mission, q)) || q.label, ...(q.options || []).map((o) => o.text)]))];
   const footer = completed
     ? `
     <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
@@ -533,24 +594,36 @@ export function renderDebrief(state, missionId, { recheck = false } = {}) {
     </div>${supportNote('debrief')}`
     : recheck
       ? `<div data-recheck-msg role="status" hidden style="font-size: 13px; color: var(--amber); line-height: 1.6; margin-bottom: 12px;">A re-check keeps this filed as it was. Pick an answer, or go back.</div>
-    <button class="btn-primary" data-action="submit-recheck" data-mission="${mission.id}">SAVE RE-CHECK</button>`
+    ${cards ? cardsNav(mission.id, form, true) : `<button class="btn-primary" data-action="submit-recheck" data-mission="${mission.id}">SAVE RE-CHECK</button>`}`
       : `<div data-debrief-msg role="status" hidden style="font-size: 13px; color: var(--amber); line-height: 1.6; margin-bottom: 12px;">Answer every question to file the report.</div>
     ${form.cards ? cardsNav(mission.id, form) : submitReportButton(mission.id, form.left)}`;
 
   return `
   <div class="scanlines" style="min-height: 100vh; display: flex; flex-direction: column; background: linear-gradient(180deg, #090B10 0%, #0d1018 40%, #121828 100%);">
     <style>
+      .report-accounts summary { cursor: pointer; padding: 16px; border: 1px solid var(--cyan); border-radius: 10px; }
+      .report-accounts[open] { max-height: 40vh; overflow: auto; }
+      .report-accounts summary { position: sticky; top: 0; background: #12212f; }
+      .debrief-nav button { min-height: 48px; font-size: 17px; }
+      .debrief-nav > :is(.btn-secondary, .btn-primary, [data-debrief-submit]) { flex: 1; }
+      .debrief-nav [data-debrief-submit] button { min-width: 130px; }
+      .report-context, .report-help { margin-bottom: 12px; }
+      .report-context summary, .report-help summary, .debrief-told summary { color: var(--cyan); padding: 12px 0; cursor: pointer; }
+      .report-help > div { font-size: 16px !important; color: var(--offwhite) !important; }
+      .debrief-told li[hidden] { display: none; }
       .debrief-opt { cursor: pointer; transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease; }
       .debrief-opt:hover { border-color: rgba(0,229,255,0.5); box-shadow: 0 0 12px rgba(0,229,255,0.12); background: rgba(0,229,255,0.04); }
       .debrief-opt input[type="radio"] { accent-color: var(--cyan); }
     </style>
     ${renderHud(state, { tools: topTools(state, readLevel(state), sayLines) })}
     <div style="display: flex; align-items: center; gap: 12px; padding: 14px 24px; background: rgba(9,11,16,0.97); border-bottom: 1px solid rgba(0,229,255,0.15);">
-      <div class="screen-eyebrow">${recheck ? 'RE-CHECK' : 'MISSION DEBRIEF'}</div>
+      ${cards ? '' : `<div class="screen-eyebrow">${recheck ? 'RE-CHECK' : 'MISSION DEBRIEF'}</div>`}
+      ${cards ? `<a class="simple-back" href="#/mission/${mission.id}/briefing">&#8249; ${simpleTitle(mission)}</a>` : `
       <div style="flex: 1; height: 1px; background: linear-gradient(90deg, rgba(0,229,255,0.2), transparent);"></div>
-      <a class="debrief-back" href="#/mission/${mission.id}/briefing">&#8592; ${mission.title}</a>
+      <a class="debrief-back" href="#/mission/${mission.id}/briefing">&#8592; ${mission.title}</a>`}
     </div>
     <div style="flex: 1; padding: 24px;">
+      ${cards ? '<details class="report-context"><summary>Details</summary>' : ''}
       ${recheck ? '' : missionTrail(completed ? 'filed' : 'report', progressFor(state, mission.id, visibleSteps(mission, state)), { already: saidAlready(state, mission.id) && !progressFor(state, mission.id, visibleSteps(mission, state)).handled })}
       <div style="display: flex; gap: 14px; align-items: flex-start; margin-bottom: 32px;">
         <div style="flex-shrink: 0;">
@@ -561,6 +634,7 @@ export function renderDebrief(state, missionId, { recheck = false } = {}) {
           <div data-scout-line style="font-size: 13px; color: rgba(237,239,243,0.55); line-height: 1.6; font-style: italic; margin-top: 8px;">${scoutLineOnce(scoutLine, mission.scoutDialog?.briefing)}</div>
         </div>
       </div>
+      ${cards ? '</details>' : ''}
       ${questions}
       ${progressLine}
       ${completed && isChecklistPending(state, mission.id) ? '<div style="font-size: 13px; color: var(--amber); line-height: 1.6; margin-bottom: 16px;">Tell Scout which ones you filed.</div>' : ''}

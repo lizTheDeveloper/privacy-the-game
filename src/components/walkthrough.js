@@ -281,8 +281,9 @@ export function missionNeedsDevices(mission, questions = []) {
   return Boolean(mission?.stepsByManager) || questions.some((q) => q.group === 'phone' || q.group === 'computer');
 }
 
-export function devicesAsk(state) {
-  const rows = DEVICE_ASKS.map(([group, ask, options]) => {
+export function devicesAsk(state, one = false) {
+  const prompts = one ? DEVICE_ASKS.filter(([group]) => !gearChoice(state, group)).slice(0, 1) : DEVICE_ASKS;
+  const rows = prompts.map(([group, ask, options]) => {
     const g = GEAR_GROUPS[group];
     const choice = gearChoice(state, group);
     if (choice) {
@@ -291,6 +292,7 @@ export function devicesAsk(state) {
     const chips = options.map((o) => `<button class="walk-gear-chip" data-action="gear-pick" data-group="${group}" data-value="${o}">${g.options[o].label}</button>`).join('');
     return `<div class="walk-gear" data-gear-ask="${group}"><div class="walk-gear-q">${ask}</div><div class="walk-gear-chips">${chips}</div></div>`;
   }).join('');
+  if (one) return `<div class="walk-devices" data-devices-ask>${rows}</div>`;
   return `
     <div class="walk-devices" data-devices-ask>
       <h2 class="finder-q finder-q--small">First, about your devices</h2>

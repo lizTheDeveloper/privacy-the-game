@@ -23,30 +23,31 @@ const onStep3 = () => {
 };
 
 describe('answer on the step', () => {
-  it('Gmail breach step 3 of 4 shows "what did you find" with every report answer', () => {
+  it('older Gmail saves ask one result question at a time', () => {
     expect(GMAIL.steps[2].ask).toBe('finding');
     const html = renderBriefing(onStep3(), GMAIL.id);
     expect(html).toContain('Step 3 of 3');
     expect(html).toContain('data-step-ask="finding"');
-    // Few words: Yes / No / Couldn't check first; "How many?" waits for a Yes.
-    expect(html).toContain('Were you in any leaks?');
+    // Few words: Yes / No / Couldn't check first; "How many breaches?" waits for a Yes.
+    expect(html).toContain('Did you see “Good news”?');
     expect(html).toContain('data-question="finding:yes" data-value="yes"');
     expect(html).toContain('data-value="no-breaches"');
     expect(html).toContain('data-value="skip"');
-    expect(html).not.toContain('How many?');
+    expect(html).not.toContain('How many breaches?');
     const yes = renderBriefing(setStepAnswer(onStep3(), GMAIL.id, 'finding:yes', 'yes'), GMAIL.id);
-    expect(yes).toContain('How many?');
+    expect(yes).toContain('How many breaches?');
     expect(yes).toContain('data-value="1-2-breaches"');
     expect(yes).toContain('data-value="3plus-breaches"');
     // The password follow-up waits for a "found in breaches" answer.
     expect(html).not.toContain('data-ask-q="password_exposed"');
   });
 
-  it('a breached answer brings the password question onto the same card', () => {
+  it('a breached answer replaces the count with the password question', () => {
     const s = setStepAnswer(onStep3(), GMAIL.id, 'finding', '1-2-breaches');
     const html = renderBriefing(s, GMAIL.id);
     expect(html).toContain('data-ask-q="password_exposed"');
-    expect(html).toMatch(/data-value="1-2-breaches" aria-pressed="true"/);
+    expect(html).not.toContain('data-ask-q="finding"');
+    expect(html).toContain('data-action="guide-back"');
     expect(renderBriefing(setStepAnswer(onStep3(), GMAIL.id, 'finding', 'no-breaches'), GMAIL.id)).not.toContain('data-ask-q="password_exposed"');
   });
 

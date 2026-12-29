@@ -2,6 +2,11 @@
 
 Reclaim City's releases. Versions before 7.13.0 are described in their pull requests and commit messages (`git log`).
 
+## 7.51.0 (2026-12-28): Simple mode on a phone, all missions
+
+- Simple mode shows short instructions and one question at a time on every built-in mission; full instructions stay available on demand. Back and reload keep your place.
+- Tasks that need a computer or special equipment say so before Start and offer Not now.
+
 ## 7.50.2 (2026-12-13): Mission links checked
 
 - **Extended Sweep: Phone & People Lookup:** SpyDialer's consumer page (`/consumers/`) now redirects to a "Do Not Sell/Right to Opt-out" form, and there is no listing search to start from. You give your name and email, open the link SpyDialer emails you, and fill in the opt-out form to match your record. The step now links `spydialer.com/optout` and says that. Its new line is not recorded yet, so Read it to me says it in the browser's voice until `scripts/warm-voice.sh` runs. (From the 2026-12-13 scheduled link audit.)
