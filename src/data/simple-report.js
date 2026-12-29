@@ -57,6 +57,7 @@ const choices = new Map([
   ['Yes, changed to a new unique password', 'Yes, a new unique one'],
   ['It was already unique and strong', 'Already strong and unique'],
   ['It isn’t saved in a password manager', 'Not saved'],
+  ['I don’t save passwords, so there’s no report', 'I don’t save passwords'],
   ['Listed as leaked or compromised', 'Leaked or compromised'],
   ['Listed as reused', 'Reused'],
   ['No, they were all mine', 'No, all mine'],

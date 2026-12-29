@@ -67,7 +67,7 @@ function openHelp(url) {
 // `site` is the page the step happens on when it has no link of its own.
 // No line says "skip": the panel's own button does that (helpPanel).
 export function stuckHelp(step, { site } = {}) {
-  if (step.help) return [step.help];
+  if (step.help) return [step.help].flat();
   const lines = [];
   // The doing word: past a device label ("Samsung:") and a lead-in ("Separately,", "Also").
   const text = plainText(step.text).replace(/^[A-Z][\w&/ .-]{0,24}:\s+/, '').replace(/^(Separately|Also|Then|Next|Now),?\s+/i, '');
@@ -109,6 +109,7 @@ export function helpPanel({ mission, step, key, site }) {
         <div class="walk-help" id="stuck-${key}" hidden>
           ${stuckHelp(step, { site }).map((l) => `<p>${l}</p>`).join('')}
           ${again}
+          ${step.report ? `<a class="walk-link" href="#/passwords?from=${mission.id}" data-finder-go>I don’t know where my passwords are</a>` : ''}
           <button class="btn-secondary walk-skip" data-action="step-skip" data-mission="${mission.id}" data-step="${key}">SKIP THIS STEP FOR NOW</button>
           <p class="walk-help-small">You can come back to it. The other steps still count.</p>
         </div>`;
@@ -257,16 +258,21 @@ export function passwordPlaceAsk(state, mission, { saidOnStep = false } = {}) {
   if (chosen && two) {
     return `<div class="walk-gear-set" data-pm-set data-pm-two>Your passwords are in two places: <strong>${two[0]}</strong> and <strong>${two[1]}</strong>. These steps cover both. ${change}</div>`;
   }
+  if (chosen?.value === 'none') {
+    return `<div class="walk-gear-set" data-pm-set>You said you don’t save passwords. ${change}</div>`;
+  }
   if (chosen) {
     return `<div class="walk-gear-set" data-pm-set>Showing steps for <strong>${chosen.text}</strong>. ${change}</div>`;
   }
-  const chips = PASSWORD_MANAGERS.map((pm) => `<button class="walk-gear-chip" data-action="set-password-manager" data-pm="${pm.value}">${pm.text}</button>`).join('');
+  const simple = readLevel(state) === 'simplest';
+  const chips = (list) => `<div class="walk-gear-chips">${list.map((pm) => `<button class="walk-gear-chip" data-action="set-password-manager" data-pm="${pm.value}">${pm.text}</button>`).join('')}</div>`;
   // Not everyone knows (Liz 2026-11-18): the finder asks one thing at a time and has them look.
-  const find = `<a class="btn-secondary finder-go" href="#/passwords?from=${mission.id}" data-finder-go>Help me find where they are &#9654;</a>`;
-  // Simple mode: the finder first, the list for those who know.
-  const list = readLevel(state) === 'simplest'
-    ? `<details class="walk-gear-know"><summary>I know where</summary><div class="walk-gear-chips">${chips}</div></details>`
-    : `<div class="walk-gear-chips">${chips}</div>`;
+  const find = `<a class="btn-secondary finder-go" href="#/passwords?from=${mission.id}" data-finder-go>I don’t know. Help me find them &#9654;</a>`;
+  // Simple mode: the finder and "I don't save them" first, the list for those who know.
+  const list = simple
+    ? `${chips(PASSWORD_MANAGERS.filter((pm) => pm.value === 'none'))}
+      <details class="walk-gear-know"><summary>I know where</summary>${chips(PASSWORD_MANAGERS.filter((pm) => pm.value !== 'none'))}</details>`
+    : chips(PASSWORD_MANAGERS);
   return `
     <div class="walk-gear" data-pm-ask>
       <div class="walk-gear-q">Where are your passwords saved? <span>Then you only see your steps.</span></div>

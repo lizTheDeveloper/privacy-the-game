@@ -77,7 +77,10 @@ describe('the Vault has no dead ends (Liz 2026-11-01: "the vault doesn\'t take y
         // START opens the steps; the bank's own step has the notes.
         const hasNotes = h.includes('href="#/vault/banks?from=')
           || (BANK_NOTE_ACCOUNTS.has(m.accountId) && /data-action="(?:start-mission|show-steps)"|data-step-card/.test(h) && atBank(s, m.id).includes('href="#/vault/banks?from='));
-        if (!hasSite && !hasNotes) bad.push(m.id);
+        // A password report kept in an app (Apple's Passwords) has no site: the step names the
+        // app, and its Help opens "Where are my passwords?", never the account's own page.
+        const inApp = h.includes('open the “Passwords” app') && h.includes(`href="#/passwords?from=${m.id}"`);
+        if (!hasSite && !hasNotes && !inApp) bad.push(m.id);
         const dead = deadHashLinks(h);
         if (dead.length) bad.push(`${m.id}: ${dead.join(' ')}`);
       }

@@ -26,7 +26,8 @@ export function onSiteSteps(steps, i) {
   if (!steps?.[i]?.url || steps[i].ask) return [];
   const out = [];
   for (const st of steps.slice(i + 1)) {
-    if (st.url || st.elsewhere) break;
+    // A trip to the password report ends where the account's own steps begin.
+    if (st.url || st.elsewhere || Boolean(st.report) !== Boolean(steps[i].report)) break;
     out.push(st);
     if (st.ask) break;
   }

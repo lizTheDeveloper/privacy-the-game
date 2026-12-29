@@ -83,7 +83,8 @@ function resultCard(answers, gear) {
       <h1 class="finder-q">We didn’t find saved passwords.</h1>
       <p class="finder-look">That’s OK. ${r.start ? `Let’s start saving them in ${PLACES[f.phone || f.browser].name}.` : ''} It can make strong passwords and remember them for you.</p>
       ${lost ? '<p class="finder-look">Couldn’t find it? Tap Back and look again, or ask someone you trust to look with you.</p>' : ''}
-      ${r.start ? useButton(r.start, 'OK, SAVE THEM THERE &#10003;') : ''}`;
+      ${r.start ? useButton(r.start, 'OK, SAVE THEM THERE &#10003;') : ''}
+      <button type="button" class="btn-secondary finder-use" data-action="finder-done" data-pm="none">I don’t save passwords, or I write them down</button>`;
 }
 
 export function renderPasswordFinder(state, { from = null } = {}) {

@@ -77,7 +77,10 @@ export function renderBriefing(state, missionId, opts = {}) {
   const bankNotesHere = missionUsesBankNotes(mission) && !noResetFor(state, mission, opts);
   const bankAt = bankNotesHere ? bankStepIndex(missionStepList) : -1;
   // Once a step is ticked, GO DO IT AGAIN opens the next step's link when it has one.
-  const goUrl = missionStepList[progress.current]?.url || missionStepList.find((s) => s.url)?.url || account?.securityUrl || '';
+  // A password report is never on the account's own site, and the account's other steps are
+  // never on the report's.
+  const here = missionStepList[progress.current];
+  const goUrl = here?.report && missionStepList.length === 1 ? here.url || '' : here?.url || missionStepList.find((s) => s.url && !s.report)?.url || account?.securityUrl || '';
   const noReset = isPasswordMission(mission) && !opts.resetAnyway
     && passwordResetNeed(state, mission.accountId) === 'not-needed';
   const noResetFiled = noReset && state.missions[mission.id]?.status === 'not-needed';
@@ -612,10 +615,12 @@ function accountSite(mission, steps, goUrl) {
 // A step that happens elsewhere (an app, the phone's Settings) moves the player off that site, so
 // the steps after it aren't on it either.
 function stepSite(steps, i, account) {
+  // A password report step is on the report's site, or in an app: never the account's.
+  if (steps[i]?.report) return steps[i].url || simpleWhere(steps, i);
   if (steps[i]?.elsewhere) return '';
   if (steps[i]?.page) return steps[i].page;
   if (steps[i]?.url) return steps[i].url;
-  const before = [...steps.slice(0, i)].reverse().find((st) => st.url || st.elsewhere);
+  const before = [...steps.slice(0, i)].reverse().find((st) => !st.report && (st.url || st.elsewhere));
   if (before) return before.elsewhere ? '' : before.url;
   return account?.securityUrl || '';
 }
@@ -792,7 +797,8 @@ function namesSite(step) {
 function simpleWhere(steps, i) {
   if (steps[i]?.page) return steps[i].page;
   if (steps[i]?.elsewhere) return '';
-  const before = [...steps.slice(0, i)].reverse().find((st) => st.url || st.elsewhere);
+  const inReport = Boolean(steps[i]?.report);
+  const before = [...steps.slice(0, i)].reverse().find((st) => Boolean(st.report) === inReport && (st.url || st.elsewhere));
   return before?.elsewhere ? '' : before?.url || '';
 }
 
@@ -813,6 +819,10 @@ function setupCard(state, mission, allSteps) {
   if (state?.stepProgress?.[mission.id]?.setup === 'skipped') return '';
   const skip = `<button class="walk-link focus-setup-skip" data-action="setup-skip" data-mission="${mission.id}">Show all steps</button>`;
   const questions = gearQuestions(allSteps);
+  // A trip to the password report already behind the player: nothing left to ask about it.
+  const marks = stepMarks(state, mission.id);
+  const trip = allSteps.filter((st) => st.report);
+  if (trip.length && trip.every((st) => marks[stepKeyOf(st)])) return '';
   const onlyPhone = PHONE_CHOICE.has(mission.id) || (!mission.stepsByManager && questions.some(q => q.group === 'phone') && !questions.some(q => q.group === 'computer'));
   if (onlyPhone && !state.gear?.phone) return devicesAsk(state, true) + skip;
   if (!onlyPhone && missionNeedsDevices(mission, questions) && !devicesAnswered(state)) return devicesAsk(state, true) + skip;

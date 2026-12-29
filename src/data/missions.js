@@ -15,7 +15,7 @@ import { CLINIC_MISSIONS } from './missions-clinic.js';
 import { TRAIL_MISSIONS } from './missions-trail.js';
 import { FIELD_MISSIONS } from './missions-field.js';
 import { OSINT_SIEVE_MISSIONS } from './missions-osint-sieve.js';
-import { PASSWORD_EXPOSED_QUESTION, TWO_FA_METHOD_DEBRIEF, PASSWORD_MISSIONS } from './missions-passwords.js';
+import { PASSWORD_EXPOSED_QUESTION, TWO_FA_METHOD_DEBRIEF, PASSWORD_MISSIONS, reportStepsByManager } from './missions-passwords.js';
 import { REPLACEMENT_FOR } from './missions-recon-accounts.js';
 
 const BREACH_DEBRIEF = [
@@ -1269,6 +1269,9 @@ function withReadingCopy(list) {
       const byManager = resetStepsByManager(m.steps, SAVED_AS[m.accountId] || ACCOUNTS[m.accountId].name);
       if (byManager) m.stepsByManager = byManager;
     }
+    // A trip to the password report is told for where the passwords are saved, too.
+    const reportSteps = !m.stepsByManager && reportStepsByManager(m.steps);
+    if (reportSteps) m.stepsByManager = reportSteps;
     if (MISSION_LEADS[m.id]) m.lead = MISSION_LEADS[m.id];
     // A copy of the step, so a shared step object (PWNED_PASSWORD_STEP) is never changed.
     for (const [i, qid] of askSteps(m)) m.steps[i] = { ...m.steps[i], ask: qid };

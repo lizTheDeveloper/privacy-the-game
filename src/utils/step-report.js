@@ -1,4 +1,4 @@
-import { fileDebrief } from './debrief.js';
+import { fileDebrief, notApplicableAnswers } from './debrief.js';
 import { stepAnswers } from './reading.js';
 import { checklistFor } from '../data/broker-checklists.js';
 
@@ -12,7 +12,8 @@ export function stepReportAnswers(state, mission) {
   if (state.missions?.[mission.id]?.status === 'completed') return null;
   // Only a real option of a one-answer question counts (a step card never asks numbers or pick-all).
   const options = new Map(mission.debriefQs.filter((q) => !q.multi && q.type !== 'number').map((q) => [q.id, new Set((q.options || []).map((o) => o.value))]));
-  const answers = Object.fromEntries(Object.entries(stepAnswers(state, mission.id)).filter(([k, v]) => options.get(k)?.has(v)));
+  const known = { ...notApplicableAnswers(state, mission), ...stepAnswers(state, mission.id) };
+  const answers = Object.fromEntries(Object.entries(known).filter(([k, v]) => options.get(k)?.has(v)));
   if (!Object.keys(answers).length) return null;
   return fileDebrief(state, mission, answers) ? answers : null;
 }

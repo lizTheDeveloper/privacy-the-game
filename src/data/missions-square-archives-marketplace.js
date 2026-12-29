@@ -1,4 +1,5 @@
 import { PASSWORD_EXPOSED_QUESTION } from './missions-passwords.js';
+import { REPORT_HELP, NO_REPORT } from './missions-recon-accounts.js';
 // Missions for The Square (Ch. 3), The Archives (Ch. 4), The Marketplace (Ch. 5)
 // Breaks from rigid 5-per-account format -- missions are purposeful and distinct.
 // Low-stakes accounts grouped by action. Messaging apps get unique missions.
@@ -119,6 +120,8 @@ const SECRETS_DEBRIEF = [
     ],
   },
 ];
+
+const STREAMING = 'your streaming accounts';
 
 const PASSWORD_HEALTH_DEBRIEF = [
   {
@@ -1251,21 +1254,22 @@ export const MISSIONS_SQUARE_ARCHIVES_MARKETPLACE = [
     id: "streaming-fortify-passwords",
     accountId: "netflix",
     phase: "fortify",
-    title: "Streaming Password Audit",
-    briefing: `Netflix, Spotify, and other streaming accounts are individually low-stakes, but they're the canary in the coal mine. If your Netflix password matches your bank password, the Netflix breach is really a bank breach. Your password manager's health report shows you in thirty seconds.`,
+    title: "Check your streaming passwords",
+    briefing: `Netflix, Spotify, and other streaming accounts are individually low-stakes, but they're the canary in the coal mine. If your Netflix password matches your bank password, the Netflix breach is really a bank breach. The password report where your passwords are saved shows you.`,
     steps: [
-      { text: `Open your password manager's password health or audit feature (1Password: Watchtower, Bitwarden: Reports, LastPass: Security Dashboard)` },
-      { text: 'Filter for streaming and entertainment accounts: Netflix, Spotify, Disney+, Hulu, YouTube, HBO Max, Apple TV+' },
-      { text: `For any that show 'reused" or "weak": click the account, open the service's settings, and generate a new unique password` },
-      { text: `The goal isn't to protect Netflix -- it's to make sure Netflix's password doesn't unlock something that matters` },
+      { text: `Open the security report where your passwords are saved (your phone, browser or password manager) and look for your streaming accounts`, report: STREAMING, open: true, help: REPORT_HELP },
+      { text: `Look for Netflix, Spotify, Disney+, Hulu, YouTube, HBO Max and Apple TV+`, report: STREAMING },
+      { text: `For any that say “reused” or “weak”: open that service’s account settings and change the password to a new one you use nowhere else`, report: STREAMING },
+      { text: `The goal isn't to protect Netflix -- it's to make sure Netflix's password doesn't unlock something that matters`, report: STREAMING },
     ],
-    debriefQs: PASSWORD_HEALTH_DEBRIEF,
+    debriefQs: [{ ...PASSWORD_HEALTH_DEBRIEF[0], options: [...PASSWORD_HEALTH_DEBRIEF[0].options.slice(0, -1), NO_REPORT, PASSWORD_HEALTH_DEBRIEF[0].options.at(-1)] }],
     scoutDialog: {
       briefing: `"The real risk isn't losing Netflix -- it's that the password you used for Netflix is the same one you used for your email. Your password manager tells you in thirty seconds."`,
       debrief: {
         'no-breaches': '"All unique. No reuse vectors from your streaming accounts."',
         '1-2-breaches': '"Found reused passwords and changed them. You just closed a cascade path."',
         '3plus-breaches': `"Multiple reused passwords found. The ones you've changed are fixed -- come back for the rest."`,
+        'pw-none': '"No saved passwords, so there’s no report to read. Give your email a password you use nowhere else."',
         'skip': '"Worth doing when you have your password manager open."',
       },
     },

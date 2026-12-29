@@ -196,7 +196,7 @@ export function passwordReconNotes(state, accountId) {
   const notes = [];
   const call = fraudContactLine(state, accountId);
   if (call) notes.push(call);
-  if (evidence(state, accountId).pw === 'pw-not-saved' && passwordResetNeed(state, accountId) !== 'needed') {
+  if (['pw-not-saved', 'pw-none'].includes(evidence(state, accountId).pw) && passwordResetNeed(state, accountId) !== 'needed') {
     notes.push('If you’ve used this password anywhere else, change it.');
   }
   return notes;

@@ -677,14 +677,13 @@ export const PHONE_STEPS = {
     "If another screen shows the QR code, you can scan it instead.",
     "Enter the authenticator code to confirm."
   ],
-  "Open your password manager's password health or audit feature (1Password: Watchtower, Bitwarden: Reports, LastPass: Security Dashboard)": [
-    "Open your password manager’s security report.",
-    "It may say Watchtower, Reports or Security Dashboard."
+  "Open the security report where your passwords are saved (your phone, browser or password manager) and look for your streaming accounts": [
+    "Open the security report where you save passwords.",
+    "Look for your streaming accounts."
   ],
-  "For any that show 'reused\" or \"weak\": click the account, open the service's settings, and generate a new unique password": [
-    "Open an account with a weak or reused password. Find its password settings.",
-    "Generate a unique password. Save it in your password manager.",
-    "Confirm the password change on that account."
+  "For any that say “reused” or “weak”: open that service’s account settings and change the password to a new one you use nowhere else": [
+    "Any marked “reused” or “weak”? Open that service’s account settings.",
+    "Change the password to a new one you use nowhere else."
   ],
   "Check your Close Friends list: Settings > Close Friends. Is everyone on it still someone you trust with private stories?": [
     "Open Settings, then Close Friends.",
