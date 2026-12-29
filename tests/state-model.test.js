@@ -444,9 +444,9 @@ describe('persona replay, round 3 (2026-12-29)', () => {
       expect(html, level).toContain('Report filed · 4 for later');
     }
     expect(renderNext(s)).toContain(`data-paused-mission="${FB.id}"`);
-    // Resume brings the steps back and it is no longer "for later".
+    // Resume brings the steps back to do: no longer "for later", and not Done either (round 4).
     const back = resumeMission(s, FB.id);
-    expect(missionState(back, FB)).toBe('done');
+    expect(missionState(back, FB)).toBeNull();
   });
 
   it('N2: Simple mode draws the plain picker at every width, with "I’m not sure"; Advanced keeps its rows', () => {
@@ -518,5 +518,81 @@ describe('persona replay, round 3 (2026-12-29)', () => {
     // Untouched accounts elsewhere are left out; default-off cars too.
     expect(html).not.toContain('data-account-progress="uber"');
     expect(html).not.toContain('data-progress-district="freeway"');
+  });
+});
+
+describe('final replay, round 4 (2026-12-29): RESUME never makes unfinished work read as Done', () => {
+  const FB = byId('facebook-recon-password');
+  // Skip all 4 steps, file "Not flagged" / "No", tap RESUME, leave without doing anything.
+  const sequence = () => {
+    let s = simple();
+    for (const k of visibleSteps(FB, s).map(stepKey)) s = markStep(s, FB.id, k, 'skipped');
+    const answers = Object.fromEntries(FB.debriefQs.filter((q) => !q.showIf).map((q) => [q.id, (q.options.find((o) => o.severity === 'safe') || q.options[0]).value]));
+    const filed = fileDebrief(s, findMission(s, FB.id), answers);
+    expect(filed.state.missions[FB.id].status).toBe('completed');
+    return resumeMission(filed.state, FB.id, '2026-12-29T12:00:00.000Z');
+  };
+
+  const check = (s) => {
+    expect(missionState(s, FB)).not.toBe('done');
+    // My progress
+    const mine = accountProgress(s, 'master-keys').split(`data-check="${FB.id}"`)[1].split('</li>')[0];
+    expect(mine).toContain('Report filed · 4 to do');
+    expect(mine).not.toContain('>Done<');
+    // District, both modes: not DONE, and not folded under Done
+    for (const level of ['simplest', 'full']) {
+      const html = renderDistrict(setReadLevel(s, level), 'master-keys', 'recon');
+      expect(html, level).toContain('Report filed · 4 to do');
+      const fold = html.split('data-done-fold')[1] || '';
+      expect(fold, level).not.toContain(FB.id);
+    }
+    // What's next: the PICKED UP AGAIN card
+    expect(nextUp(s)).toMatchObject({ kind: 'resumed', mission: { id: FB.id } });
+    expect(renderNext(s)).toContain('PICKED UP AGAIN');
+  };
+
+  it('after RESUME the steps are back to do everywhere, and still so after a save and reload', () => {
+    const s = sequence();
+    check(s);
+    const st = store();
+    saveState(s, st);
+    check(loadState(st));
+  });
+
+  it('putting the steps off again makes it "Report filed · 4 for later"; doing them makes it Done', () => {
+    let s = sequence();
+    const keys = visibleSteps(FB, s).map(stepKey);
+    let later = s;
+    for (const k of keys) later = markStep(later, FB.id, k, 'skipped');
+    expect(missionState(later, FB)).toBe('paused');
+    expect(accountProgress(later, 'master-keys')).toContain('Report filed · 4 for later');
+    for (const k of keys) s = markStep(s, FB.id, k, 'done');
+    expect(missionState(s, FB)).toBe('done');
+    expect(nextUp(s)?.mission.id).not.toBe(FB.id);
+  });
+
+  it('a filed-with-later row is on show in the district, not inside the folded Done group', () => {
+    let s = simple();
+    for (const k of visibleSteps(FB, s).map(stepKey)) s = markStep(s, FB.id, k, 'skipped');
+    s = updateMission(s, FB.id, { status: 'completed', pw_status: 'pw-clean' });
+    s = updateMission(s, 'gmail-recon-breach', { status: 'completed', finding: 'no-breaches' });
+    const html = renderDistrict(s, 'master-keys', 'recon');
+    const [shown, fold = ''] = html.split('data-done-fold');
+    expect(shown).toContain('Report filed · 4 for later');
+    expect(fold).not.toContain(FB.id);
+  });
+
+  it('the briefing of a filed-with-later report: a full-size "Resume: 4 steps for later" where the steps start, no REPORT BACK', () => {
+    let s = simple();
+    for (const k of visibleSteps(FB, s).map(stepKey)) s = markStep(s, FB.id, k, 'skipped');
+    s = updateMission(s, FB.id, { status: 'completed', pw_status: 'pw-clean' });
+    const html = renderBriefing(s, FB.id);
+    const card = html.split('data-step-card')[1] || '';
+    expect(card).toMatch(/class="btn-primary focus-go btn-resume-big btn-resume" data-action="resume-mission" data-mission="facebook-recon-password">Resume: 4 steps for later</);
+    expect(card).not.toContain('REPORT BACK');
+    // Right after filing, What's next puts the same labelled button above Scout.
+    const next = renderNext(s, { filed: { id: FB.id, reaction: { line: 'Good.', feeling: 'happy' } } });
+    expect(next.indexOf('Resume: 4 steps for later')).toBeGreaterThan(-1);
+    expect(next.indexOf('Resume: 4 steps for later')).toBeLessThan(next.indexOf('data-scout') === -1 ? Infinity : next.indexOf('data-scout'));
   });
 });

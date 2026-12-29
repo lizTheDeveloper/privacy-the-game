@@ -152,6 +152,8 @@ export function resumeMission(state, missionId, now = new Date().toISOString()) 
   if (laterSteps) {
     const kept = Object.fromEntries(Object.entries(marks).filter(([, m]) => m !== 'skipped'));
     next = { ...next, stepProgress: { ...next.stepProgress, [missionId]: { ...prog, marks: kept, resumedAt: now, at: now } } };
+    // Started, so its briefing opens on the steps (a filed report's steps back to do).
+    if (!next.startedMissions?.[missionId]) next = { ...next, startedMissions: { ...next.startedMissions, [missionId]: now } };
   }
   return next;
 }

@@ -13,7 +13,7 @@ import { controllableProgress } from '../utils/interior-state.js';
 import { DISTRICT_DIALOGUE, PASSWORD_DIALOGUE, pick } from '../data/dialogue.js';
 import { PASSWORD_MANAGERS } from '../data/missions-passwords.js';
 import { passwordPlaces } from '../utils/password-places.js';
-import { isMissionDone, isMissionDoneIn, isMissionInPlay, isPaused, ITEM_STATES, accountHave, missionState, missionStateWord } from '../utils/mission-status.js';
+import { isMissionDone, isMissionDoneIn, isMissionInPlay, isPaused, ITEM_STATES, accountHave, missionState, missionStateWord, filedStepsToDo, needsAttention } from '../utils/mission-status.js';
 import { stateBadge } from '../components/state-badge.js';
 import { isPasswordMission, passwordResetNeed, isPmFlagged } from '../utils/password-need.js';
 import { twoFactorMethod } from '../utils/two-factor.js';
@@ -328,7 +328,9 @@ function renderMissionRow(state, mission, { lead = true, hoisted = false } = {})
   // "Report filed · 2 for later" with RESUME (Liz's coordinator, 2026-12-29).
   const laterSteps = !isPaused(record) && missionState(state, mission) === 'paused';
   const skipped = isPaused(record) || laterSteps;
-  const dimmed = completed && !laterSteps;
+  // A filed report picked up again: its steps are back to do, never "DONE" (round 4).
+  const toDo = filedStepsToDo(state, mission);
+  const dimmed = completed && !laterSteps && !toDo;
   const summary = completed && !notNeeded ? missionSummary(mission, record) : '';
   const timeline = completed ? '' : timelineLine(timelineNote(state, mission));
   const noResetYet = !completed && isPasswordMission(mission) && passwordResetNeed(state, mission.accountId) === 'not-needed';
@@ -344,6 +346,10 @@ function renderMissionRow(state, mission, { lead = true, hoisted = false } = {})
     // Filed "not needed" on evidence that no longer says so (an old email
     // re-check): it keeps its status and progress, but no longer claims it.
     statusCell = `<a class="badge" style="letter-spacing: 1px; color: rgba(237,239,243,0.55); background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.12); text-decoration: none;" href="#/mission/${mission.id}/briefing">FILED</a>`;
+  } else if (toDo) {
+    statusCell = `
+      <span class="state-none state-todo">Report filed · ${toDo} to do</span>
+      <a class="btn-secondary btn-sm btn-resume" href="#/mission/${mission.id}/briefing">KEEP GOING</a>`;
   } else if (laterSteps) {
     statusCell = `
       ${stateBadge('paused', { word: missionStateWord(state, mission, 'paused') })}
@@ -361,7 +367,7 @@ function renderMissionRow(state, mission, { lead = true, hoisted = false } = {})
   }
 
   return `
-  <div class="mission-row${dimmed ? ' mission-row--done' : skipped ? ' mission-row--paused' : lead ? ' mission-row--lead' : ' mission-row--rest'}" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px;">
+  <div class="mission-row${dimmed ? ' mission-row--done' : skipped || toDo ? ' mission-row--paused' : lead ? ' mission-row--lead' : ' mission-row--rest'}" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px;">
     ${missionIcon(state, mission)}
     <div class="mission-text" style="flex: 1; min-width: 0;">
       <div style="font-size: ${simple ? 16 : 14}px; font-weight: ${dimmed ? 400 : 600}; color: ${dimmed ? 'rgba(237,239,243,0.6)' : 'var(--offwhite)'};">${esc(missionName(state, mission))}</div>
@@ -483,12 +489,16 @@ export const SIMPLE_LIST_SHOWN = 3;
 // place (showAll), and the missions already done wait in a folded "Done (N)" at the end.
 // Nothing is removed: every mission is one tap away.
 function simpleFolded(state, districtId, activeTab, missions, items, leadId) {
-  const isDone = (item) => item.mission && isMissionDone(state.missions[item.mission.id]);
+  // Paused, for later or picked up again: never folded under Done, and always on show (round 4:
+  // a "Report filed · 4 for later" row sat inside a collapsed "Done (1)").
+  const attention = (item) => item.mission && needsAttention(state, item.mission);
+  const isDone = (item) => item.mission && isMissionDone(state.missions[item.mission.id]) && !attention(item);
   const open = items.filter((item) => !isDone(item));
   const done = items.filter(isDone);
   const at = open.findIndex((item) => item.mission?.id === leadId);
   const order = at > -1 ? [...open.slice(at), ...open.slice(0, at)] : open;
-  const shown = order.slice(0, SIMPLE_LIST_SHOWN);
+  const first = order.slice(0, SIMPLE_LIST_SHOWN);
+  const shown = [...first, ...order.slice(SIMPLE_LIST_SHOWN).filter(attention)];
   const hidden = open.length - shown.length;
   const bonusShown = shown.some((item) => item.mission?.optional);
   const list = shown.length
@@ -778,7 +788,8 @@ function renderFacilitySection(state, facilityId, district, leadId = null, hoist
   const missionRows = rowsShown.map((m) => {
     const record = state.missions[m.id];
     const later = missionState(state, m) === 'paused';
-    const done = isMissionDone(record) && !later;
+    const toDo = filedStepsToDo(state, m);
+    const done = isMissionDone(record) && !later && !toDo;
     const skipped = later;
     const summary = done ? missionSummary(m, record) : '';
 
@@ -791,6 +802,8 @@ function renderFacilitySection(state, facilityId, district, leadId = null, hoist
       if (record.status === 'completed' && checklistFor(m.id)) {
         action = `<div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">${action}<a class="btn-secondary btn-xs" href="#/mission/${m.id}/recheck">RE-CHECK</a></div>`;
       }
+    } else if (toDo) {
+      action = `<div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end;"><span class="state-none state-todo">Report filed · ${toDo} to do</span><a class="btn-secondary btn-xs btn-resume" href="#/mission/${m.id}/briefing">KEEP GOING</a></div>`;
     } else if (skipped) {
       action = `<div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end;">${stateBadge('paused', { word: missionStateWord(state, m, 'paused') })}<a class="btn-secondary btn-xs btn-resume" href="#/mission/${m.id}/briefing" data-action="resume-mission" data-mission="${m.id}">RESUME</a></div>`;
     } else {
@@ -850,11 +863,12 @@ function facilityShortList(state, district, facilityOrder, leadId, hoisted, show
     return `<div data-facility-list="all">${facilityOrder.map((id) => section(id, null)).join('')}
       <div style="padding: 0 16px;"><button type="button" class="list-more" data-action="show-fewer-missions" data-list="${key}" aria-expanded="true">Show fewer</button></div></div>`;
   }
-  const done = rows.filter((m) => isMissionDoneIn(state, m));
-  const open = rows.filter((m) => !isMissionDoneIn(state, m));
+  const doneNow = (m) => isMissionDoneIn(state, m) && !needsAttention(state, m);
+  const done = rows.filter(doneNow);
+  const open = rows.filter((m) => !doneNow(m));
   const at = open.findIndex((m) => m.id === leadId);
   const order = at > -1 ? [...open.slice(at), ...open.slice(0, at)] : open;
-  const shown = new Set(order.slice(0, SIMPLE_LIST_SHOWN).map((m) => m.id));
+  const shown = new Set([...order.slice(0, SIMPLE_LIST_SHOWN), ...order.slice(SIMPLE_LIST_SHOWN).filter((m) => needsAttention(state, m))].map((m) => m.id));
   // With every mission done, the phishing training is what's left to do here.
   if (!open.length && facilityOrder.includes('scam_defense')) shown.add(QUIZ_ROW);
   const list = open.length || shown.size

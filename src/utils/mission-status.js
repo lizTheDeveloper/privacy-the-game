@@ -1,5 +1,6 @@
 // What counts as done, and which missions are in play for this player.
 import { ACCOUNTS } from '../data/accounts.js';
+import { MISSIONS } from '../data/missions.js';
 import { twoFactorMethod } from './two-factor.js';
 import { pmNumbers } from './pm-numbers.js';
 // Used only inside functions (reading.js imports this file too).
@@ -128,6 +129,10 @@ export function missionState(state, mission) {
   const rec = state?.missions?.[mission.id];
   if (isPaused(rec)) return 'paused';
   if (rec?.status === 'not-needed') return 'na';
+  // Resumed after filing, with steps back to do: not Done until they are (Liz's coordinator,
+  // round 4: RESUME must never make unfinished work read as Done). No state yet: "Report filed ·
+  // N to do" (missionStateWord's caller, filedStepsToDo), and the PICKED UP AGAIN card.
+  if (rec?.status === 'completed' && filedStepsToDo(state, mission) > 0) return null;
   // A report filed with steps still for later is not Done yet (Liz's coordinator, 2026-12-29):
   // "Report filed · 2 for later", with RESUME, everywhere it is listed (missionStateWord).
   if (rec?.status === 'completed' && stepsLeftForLater(state, mission) > 0) return 'paused';
@@ -177,11 +182,29 @@ export function stepsLeftForLater(state, mission) {
   return progressFor(state, mission.id, visibleSteps(mission, state)).skipped;
 }
 
+// A filed report picked up again with RESUME: how many of its steps are back to do (0 when
+// none, or it was never resumed). Done ticks count; steps put off again are "for later" instead.
+export function filedStepsToDo(state, mission) {
+  if (state?.missions?.[mission?.id]?.status !== 'completed' || !state?.stepProgress?.[mission.id]?.resumedAt) return 0;
+  const p = progressFor(state, mission.id, visibleSteps(mission, state));
+  return Math.max(0, p.total - p.handled);
+}
+
+// Not plain Done: paused, for later, or a filed report with steps back to do. District lists keep
+// these out of their folded "Done" group (district.js).
+export function needsAttention(state, mission) {
+  return missionState(state, mission) === 'paused' || filedStepsToDo(state, mission) > 0;
+}
+
 // Picked up again with RESUME and not filed since: a "Couldn't check" filing or a mission whose
 // steps were all for later. What's next shows it until it is filed (next.js nextUp).
 export function isResumed(state, missionId) {
   const rec = state?.missions?.[missionId];
   if (rec?.status === 'skipped') return Boolean(rec.resumedAt);
+  if (rec?.status === 'completed') {
+    const m = MISSIONS.find((x) => x.id === missionId);
+    return Boolean(m && filedStepsToDo(state, m) > 0);
+  }
   return !rec?.status && Boolean(state?.stepProgress?.[missionId]?.resumedAt);
 }
 

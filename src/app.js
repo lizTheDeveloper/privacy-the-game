@@ -1857,7 +1857,14 @@ app.addEventListener('click', async (e) => {
     // resumeMission). Local only. A link goes on to its briefing by itself; a button navigates.
     const id = el.dataset.mission;
     setState(resumeMission(state, id));
-    if (el.tagName !== 'A') navigate(`#/mission/${id}/briefing`);
+    if (el.tagName !== 'A') {
+      const to = `#/mission/${id}/briefing`;
+      // From its own briefing (the filed report's "Resume: 4 steps for later"): draw it again.
+      if (location.hash === to) {
+        renderCurrentRoute();
+        window.scrollTo?.(0, 0);
+      } else navigate(to);
+    }
   } else if (action === 'next-choose') {
     // After a "Couldn't check" / "I'll come back": two or three real choices, never the paused one
     // (next.js nextChoices). With nothing filed just now, the plain card.

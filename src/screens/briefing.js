@@ -9,6 +9,7 @@ import { DISTRICT_DIALOGUE, PASSWORD_DIALOGUE } from '../data/dialogue.js';
 import { missionDistrict, MISSIONS } from '../data/missions.js';
 import { isMissionDoneIn, worthCelebrating, countsLine } from '../utils/mission-status.js';
 import { stateBadge } from '../components/state-badge.js';
+import { resumeButton, resumeLabel } from './next.js';
 import { esc } from './stats.js';
 import { missionSteps, questionOptions, showIfMatches } from '../utils/debrief.js';
 import { isPasswordMission, passwordResetNeed, notNeededReasons, emailBreachRecord, isPmFlagged, passwordReconNotes, reopenReasonLine, PM_MISSION_ID } from '../utils/password-need.js';
@@ -1032,11 +1033,21 @@ function stepModePage(p) {
   const phone = simple && step ? phoneCard(p, step, opened, sends, bankHere) : null;
   // Confetti and "Nice work" only for real work with nothing left for later.
   const celebrate = worthCelebrating(progress.counts);
+  // The report is already filed (a filed report's steps for later, or picked up again): no REPORT
+  // BACK; the steps for later get a full-size RESUME that says what it resumes (round 4).
+  const filedAlready = state.missions?.[mission.id]?.status === 'completed';
   const card = phone ? phone.html : allDone
     ? `
       <div class="focus-card is-done" data-step-card>
         ${allDoneHead(progress)}
-        ${sends
+        ${filedAlready
+          ? (progress.skipped
+            ? `${resumeButton(mission, { label: resumeLabel(progress.skipped), big: true })}
+        <p class="focus-step-text">Your report is filed. ${progress.skipped === 1 ? 'One step is' : `${progress.skipped} steps are`} for later.</p>
+        <a class="walk-link" href="#/next">What’s next</a>`
+            : `<p class="focus-step-text">${celebrate ? 'Nice work. ' : ''}Your report is already filed.</p>
+        <a class="btn-primary focus-go" href="#/next">WHAT’S NEXT &#9654;</a>`)
+          : sends
           ? `<p class="focus-step-text">${celebrate ? 'Nice work. ' : ''}Scout has your answers.</p>
         <button class="btn-primary focus-go" data-action="file-from-steps" data-mission="${mission.id}">SEND IT TO SCOUT &#9654;</button>`
           : `<p class="focus-step-text">${celebrate ? 'Nice work. Now tell Scout what you found.' : progress.counts?.paused ? 'Tell Scout what you found so far. The steps for later stay on your list.' : 'Now tell Scout what you found.'}</p>

@@ -1497,3 +1497,5 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px
 .state-list-end .btn-resume { font-family: var(--font-body); font-size: 15px; letter-spacing: 0; text-transform: none; padding: 8px 12px; min-height: 44px; }
 .account-progress-district { margin: 14px 0 0; }
 .account-progress-district-name { font-size: 15px; font-weight: 700; color: var(--cyan); margin: 0 0 6px; text-align: left; }
+.state-todo { color: var(--text-strong); font-weight: 600; }
+.btn-resume-big { display: block; width: 100%; margin: 10px 0 4px; font-family: var(--font-body); font-size: 18px; letter-spacing: 0; text-transform: none; }

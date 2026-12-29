@@ -16,7 +16,7 @@ import { browserStatus, saveNote } from '../components/browser-warning.js';
 import { QUICK_QUESTS, isFeatured } from '../data/quests.js';
 import { questTarget } from './quick-quest.js';
 import { MISSIONS, missionDistrict } from '../data/missions.js';
-import { isMissionDoneIn, isMissionInPlay, isPaused, isFiledForNow, missionState, missionStateWord, stateCounts, countsLine, allStepsForLater, stepsLeftForLater, isResumed } from '../utils/mission-status.js';
+import { isMissionDoneIn, isMissionInPlay, isPaused, isFiledForNow, missionState, missionStateWord, stateCounts, countsLine, allStepsForLater, stepsLeftForLater, isResumed, filedStepsToDo } from '../utils/mission-status.js';
 import { stateBadge } from '../components/state-badge.js';
 
 // Good news gets confetti (Liz 2026-11-18: "a little bit more celebration when things are good").
@@ -87,7 +87,7 @@ function resumedMissions(state) {
   return [...ids].filter((id) => isResumed(state, id))
     .sort((a, b) => String(when(b)).localeCompare(String(when(a))))
     .map((id) => findMission(state, id))
-    .filter((m) => m && !m.legacy && isMissionInPlay(state, m) && !isMissionDoneIn(state, m));
+    .filter((m) => m && !m.legacy && isMissionInPlay(state, m) && (!isMissionDoneIn(state, m) || filedStepsToDo(state, m) > 0));
 }
 
 // Paused missions ("Couldn't check", "I'll come back"), in the game's order: never the next one
@@ -116,8 +116,13 @@ function laterNote(state, m) {
 }
 
 // RESUME: full strength (the walkthrough's dim START on a skipped row looked switched off).
-export function resumeButton(mission) {
-  return `<button type="button" class="btn-secondary btn-resume" data-action="resume-mission" data-mission="${mission.id}">Resume</button>`;
+// big: a full-size button that says what it resumes ("Resume: 4 steps for later").
+export function resumeButton(mission, { label = 'Resume', big = false } = {}) {
+  return `<button type="button" class="${big ? 'btn-primary focus-go btn-resume-big' : 'btn-secondary'} btn-resume" data-action="resume-mission" data-mission="${mission.id}">${label}</button>`;
+}
+
+export function resumeLabel(n) {
+  return `Resume: ${n} ${n === 1 ? 'step' : 'steps'} for later`;
 }
 
 function pausedList(state, list = pausedMissions(state)) {
@@ -151,7 +156,8 @@ export function accountProgress(state, districtId, { only = null } = {}) {
     const started = missions.map((m, i) => !states[i] && (isResumed(state, m.id) || progressFor(state, m.id, visibleSteps(m, state, 'simplest')).handled > 0));
     const checks = missions.map((m, i) => {
       const st = states[i];
-      const none = started[i] ? 'Started' : 'Not started';
+      const toDo = filedStepsToDo(state, m);
+      const none = toDo ? `Report filed · ${toDo} to do` : started[i] ? 'Started' : 'Not started';
       const badge = st ? `<span class="state-list-end">${stateBadge(st, { word: missionStateWord(state, m, st) })}${st === 'paused' ? resumeButton(m) : ''}</span>` : `<span class="state-none">${none}</span>`;
       return `<li data-check="${m.id}" data-check-state="${st || 'none'}"><span class="state-list-name">${esc(checkName(m))}</span>${badge}</li>`;
     }).join('');
@@ -213,8 +219,9 @@ function nextCard(state, up, first) {
   const steps = visibleSteps(mission, state, 'simplest').length;
   const label = kind === 'resume' ? 'KEEP GOING' : kind === 'resumed' ? 'PICKED UP AGAIN' : first ? 'YOUR FIRST MISSION' : 'NEXT';
   // Bars, not numbers (Liz 2026-11-18): how far along, or how long it is.
+  const toDo = kind === 'resumed' ? filedStepsToDo(state, mission) : 0;
   const meta = kind === 'resumed'
-    ? 'You picked this up again. Start where it makes sense.'
+    ? (toDo ? `Report filed · ${toDo} ${toDo === 1 ? 'step' : 'steps'} to do. Pick up where you left off.` : 'You picked this up again. Start where it makes sense.')
     : kind === 'resume'
     ? (progress.current === -1
       ? (progress.skipped ? `${countsLine(stepCountsOf(state, mission))}. Tell Scout what you found so far.` : 'You did all the steps. Now tell Scout what you found.')
@@ -317,8 +324,8 @@ export function renderNext(state, { filed = null, notMine = null, now = new Date
     : leftLater
     ? `<div class="next-sent" data-next-sent data-steps-later="${leftLater}">
         <div class="next-sent-head next-sent-head--paused">&#10003; Report filed · ${stateBadge('paused', { word: `${leftLater} for later` })}</div>
+        ${resumeButton(filedMission, { label: resumeLabel(leftLater), big: true })}
         ${filed.reaction ? renderScout(filed.reaction.line, { feeling: filed.reaction.feeling }) : ''}
-        ${resumeButton(filedMission)}
       </div>`
     : clean
     ? `<div class="next-sent" data-next-sent data-celebrate>${confetti()}<div class="next-cheer">Nice work!</div>
