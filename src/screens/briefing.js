@@ -615,22 +615,28 @@ function accountSite(mission, steps, goUrl) {
   return `<a class="btn-secondary focus-open" href="${goUrl}" target="_blank" rel="noopener" data-action="mission-step" data-mission="${mission.id}">OPEN ${hostOf(goUrl).toUpperCase()} &#8599;</a>`;
 }
 
-// A step's OPEN link is its own page (`url`, or `page` for a step done on the card), else the
-// front page of the site the steps before it opened: never another step's page, which sent
-// "Check your saved cards" to Amazon's address book. A step that happens elsewhere (an app, the
-// phone's Settings) moves the player off that site, so the steps after it get no link. A password
-// report step is on the report's site, or in an app, and never on the account's (nor the reverse).
+// A step's OPEN link: its own page (`url`, or `page` for a step done on the card). A step with
+// neither carries on where the one before left the player, so it keeps that link exactly (front
+// page or address book, "Look for devices you don't recognize" is on the page already open). A
+// step that names a new destination gets only the site's front page: never another step's page,
+// which sent "Check your saved cards" to Amazon's address book. A step that happens elsewhere (an
+// app, the phone's Settings) moves the player off that site, so the steps after it get no link. A
+// password report step is on the report's site, or in an app, never the account's (nor the reverse).
+const NEW_PLACE = /^(?:(?:also|then|next|now|separately)[,:]? )?(?:open|go to|visit|(?:tap|click) (?:on )?(?:your )?(?:account|settings)\b)/i;
+
 export function stepLink(steps, i, account = null) {
   const step = steps[i];
   if (!step) return '';
   if (step.url || step.page) return step.url || step.page;
   if (step.elsewhere) return '';
   const inReport = Boolean(step.report);
-  const before = [...steps.slice(0, i)].reverse().find((st) => Boolean(st.report) === inReport && (st.url || st.elsewhere));
-  if (before) return before.elsewhere ? '' : siteHome(before.url);
-  const own = inReport ? '' : account?.securityUrl || '';
-  // No step has a link: the account's page is the mission's own (what GO DO IT opens).
-  return steps.some((st) => st.url) ? siteHome(own) : own;
+  let j = i - 1;
+  while (j >= 0 && !(Boolean(steps[j].report) === inReport
+    && (steps[j].url || steps[j].page || steps[j].elsewhere || NEW_PLACE.test(steps[j].text)))) j -= 1;
+  // Nothing before it: the account's own page, which is the mission's (what GO DO IT opens).
+  if (j < 0) return inReport ? '' : account?.securityUrl || '';
+  const link = steps[j].elsewhere ? '' : stepLink(steps, j, account);
+  return NEW_PLACE.test(step.text) ? siteHome(link) : link;
 }
 
 // A form service many companies share: its front page is nobody's site, so no link there.

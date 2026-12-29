@@ -500,7 +500,7 @@ export const RECON_ACCOUNT_MISSIONS = [
         page: 'https://www.amazon.com/your-account',
         help: '<a href="https://www.amazon.com/your-account" target="_blank" rel="noopener">Open <b>Your Account</b> &#8599;</a>. Tap <b>Login &amp; security</b>. To find it yourself, tap <b>Account &amp; Lists</b> (top right), then <b>Account</b>.',
       },
-      { text: 'Check that the email and phone number are yours.', page: 'https://www.amazon.com/your-account', ask: 'activity' },
+      { text: 'Check that the email and phone number are yours.', ask: 'activity' },
     ],
     debriefQs: [
       pwQuestion('Amazon'),
