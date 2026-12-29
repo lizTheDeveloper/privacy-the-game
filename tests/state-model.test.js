@@ -364,3 +364,12 @@ describe('old saves restore without loss', () => {
     expect(stateCounts([missionState(back, byId('outlook-recon-breach'))])).toEqual({ done: 0, paused: 0, na: 0, look: 0 });
   });
 });
+
+describe('password report: no saved passwords', () => {
+  it('"I don’t save passwords" (pw-none) reads as Doesn’t apply, not paused or a leak', async () => {
+    const { answerState } = await import('../src/utils/mission-status.js');
+    const { pwQuestion } = await import('../src/data/missions-recon-accounts.js');
+    expect(answerState(pwQuestion('Facebook'), 'pw-none')).toBe('na');
+    expect(answerState(null, 'pw-none')).toBe('na');
+  });
+});

@@ -94,6 +94,8 @@ export const ANSWER_STATES = {
   unsure: 'look',
   'not-sure': 'look',
   'no-account': 'na',
+  // "I don't save passwords" on a password-report check (data/missions-recon-accounts.js NO_REPORT).
+  'pw-none': 'na',
 };
 
 // The state an answer says, or null for an ordinary answer. q: the question (may be null:
