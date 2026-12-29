@@ -186,7 +186,7 @@ function completedQuestions(mission, stored, state) {
   if (mission.id === PM_BURST_ID && /^\d+$/.test(String(stored.changed)) && Number(stored.changed) > 3) {
     stored = { ...stored, changed: 'more', changed_more: Number(stored.changed) };
   }
-  return mission.debriefQs.map((q) => {
+  return (mission.filedQs || mission.debriefQs).map((q) => {
     if (stored[q.id] !== undefined) return completedGroup(q, stored, state);
     if (q.legacy && stored[q.legacy.id] !== undefined) return completedGroup(q.legacy, stored, state);
     // Asked only since a later release (X4's "same address?"): a save filed

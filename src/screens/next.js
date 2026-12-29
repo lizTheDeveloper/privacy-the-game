@@ -15,7 +15,7 @@ import { browserStatus, saveNote } from '../components/browser-warning.js';
 import { QUICK_QUESTS, isFeatured } from '../data/quests.js';
 import { questTarget } from './quick-quest.js';
 import { MISSIONS, missionDistrict } from '../data/missions.js';
-import { isMissionDoneIn, isMissionInPlay, isPaused, isFiledForNow, missionState, stateCounts, countsLine } from '../utils/mission-status.js';
+import { isMissionDoneIn, isMissionInPlay, isPaused, isFiledForNow, missionState, stateCounts, countsLine, allStepsForLater, stepsLeftForLater, isResumed } from '../utils/mission-status.js';
 import { stateBadge } from '../components/state-badge.js';
 
 // Good news gets confetti (Liz 2026-11-18: "a little bit more celebration when things are good").
@@ -66,22 +66,53 @@ export function nextUp(state) {
   for (const id of missionsInProgress(state, isFiledForNow)) {
     const mission = findMission(state, id);
     if (!mission) continue;
+    // Every step for later: paused, under For later, not KEEP GOING (Liz's coordinator, 2026-12-29).
+    if (allStepsForLater(state, mission)) continue;
     const progress = progressFor(state, id, visibleSteps(mission, state, 'simplest'));
     if (progress.handled) return { mission, progress, kind: 'resume' };
   }
+  // Picked up again with RESUME and nothing ticked yet: it stays the card until it is filed (the
+  // breaker: a resumed mission left without a tick vanished from What's next).
+  const resumed = resumedMissions(state)[0];
+  if (resumed) return { mission: resumed, progress: progressFor(state, resumed.id, visibleSteps(resumed, state, 'simplest')), kind: 'resumed' };
   const mission = nextAvailableMission(state);
   return mission ? { mission, progress: null, kind: 'next' } : null;
 }
 
+// Resumed and not filed since, newest first.
+function resumedMissions(state) {
+  const when = (id) => state.missions?.[id]?.resumedAt || state.stepProgress?.[id]?.resumedAt || '';
+  const ids = new Set([...Object.keys(state?.missions || {}), ...Object.keys(state?.stepProgress || {})]);
+  return [...ids].filter((id) => isResumed(state, id))
+    .sort((a, b) => String(when(b)).localeCompare(String(when(a))))
+    .map((id) => findMission(state, id))
+    .filter((m) => m && !m.legacy && isMissionInPlay(state, m) && !isMissionDoneIn(state, m));
+}
+
 // Paused missions ("Couldn't check", "I'll come back"), in the game's order: never the next one
 // on their own (city-map.js nextAvailableMission), so each has its own RESUME here.
+// Also: a mission whose every step is for later, and a filed report with steps still for later.
 export function pausedMissions(state) {
-  const ids = Object.entries(state?.missions || {}).filter(([, rec]) => isPaused(rec)).map(([id]) => id);
+  const ids = new Set(Object.entries(state?.missions || {}).filter(([, rec]) => isPaused(rec)).map(([id]) => id));
+  for (const id of Object.keys(state?.stepProgress || {})) {
+    const m = findMission(state, id);
+    if (m && (allStepsForLater(state, m) || (state.missions?.[id]?.status && !isPaused(state.missions[id]) && stepsLeftForLater(state, m) > 0))) ids.add(id);
+  }
   const order = new Map(MISSIONS.map((m, i) => [m.id, i]));
-  return ids
+  return [...ids]
     .map((id) => findMission(state, id))
     .filter((m) => m && !m.legacy && isMissionInPlay(state, m))
     .sort((a, b) => (order.get(a.id) ?? 1e9) - (order.get(b.id) ?? 1e9));
+}
+
+// What the For later row says under the name: the mission's line, or "2 steps for later" on a
+// report already filed.
+function laterNote(state, m) {
+  if (state.missions?.[m.id]?.status && !isPaused(state.missions[m.id])) {
+    const n = stepsLeftForLater(state, m);
+    return `Report filed · ${n} ${n === 1 ? 'step' : 'steps'} for later`;
+  }
+  return simpleLead(m) || '';
 }
 
 // RESUME: full strength (the walkthrough's dim START on a skipped row looked switched off).
@@ -93,7 +124,7 @@ function pausedList(state, list = pausedMissions(state)) {
   if (!list.length) return '';
   return `<section class="next-paused" data-next-paused>
       <h2 class="next-paused-head">${stateBadge('paused', { word: 'For later' })}</h2>
-      <ul class="state-list">${list.map((m) => `<li data-paused-mission="${m.id}"><span class="state-list-name">${esc(simpleTitle(m))}<span class="state-list-what">${esc(simpleLead(m) || '')}</span></span>${resumeButton(m)}</li>`).join('')}</ul>
+      <ul class="state-list">${list.map((m) => `<li data-paused-mission="${m.id}"><span class="state-list-name">${esc(simpleTitle(m))}<span class="state-list-what">${esc(laterNote(state, m))}</span></span>${resumeButton(m)}</li>`).join('')}</ul>
     </section>`;
 }
 
@@ -116,7 +147,7 @@ export function accountProgress(state, districtId) {
     if (!state.accounts?.[id] || !missions.length) return '';
     const unsure = state.accounts[id].have === 'unsure';
     const states = missions.map((m) => missionState(state, m));
-    const started = missions.map((m, i) => !states[i] && progressFor(state, m.id, visibleSteps(m, state, 'simplest')).handled > 0);
+    const started = missions.map((m, i) => !states[i] && (isResumed(state, m.id) || progressFor(state, m.id, visibleSteps(m, state, 'simplest')).handled > 0));
     const checks = missions.map((m, i) => {
       const st = states[i];
       const none = started[i] ? 'Started' : 'Not started';
@@ -155,14 +186,16 @@ function nextCard(state, up, first) {
   const { mission, progress, kind } = up;
   const href = `#/mission/${mission.id}/briefing`;
   const steps = visibleSteps(mission, state, 'simplest').length;
-  const label = kind === 'resume' ? 'KEEP GOING' : first ? 'YOUR FIRST MISSION' : 'NEXT';
+  const label = kind === 'resume' ? 'KEEP GOING' : kind === 'resumed' ? 'PICKED UP AGAIN' : first ? 'YOUR FIRST MISSION' : 'NEXT';
   // Bars, not numbers (Liz 2026-11-18): how far along, or how long it is.
-  const meta = kind === 'resume'
+  const meta = kind === 'resumed'
+    ? 'You picked this up again. Start where it makes sense.'
+    : kind === 'resume'
     ? (progress.current === -1
       ? (progress.skipped ? `${countsLine(stepCountsOf(state, mission))}. Tell Scout what you found so far.` : 'You did all the steps. Now tell Scout what you found.')
       : `${fillBar({ key: `steps:${mission.id}`, done: progress.handled, total: progress.total, size: 'big', label: `Step ${progress.current + 1} of ${progress.total}` })}Pick up where you left off.`)
     : `${steps > 1 && !mission.simple?.quickCheck ? fillBar({ key: `steps:${mission.id}`, done: 0, total: steps, label: `${steps} steps` }) : ''}About ${mission.estimatedMinutes} min`;
-  const go = kind === 'resume' ? 'KEEP GOING' : 'START';
+  const go = kind === 'resume' || kind === 'resumed' ? 'KEEP GOING' : 'START';
   return `<section class="next-card" data-next-card="${kind}" data-mission="${mission.id}">
       <div class="guide-heading"><img src="assets/characters/scout_0.png" alt="" width="52" height="52"><div class="next-label">${label}</div></div>
       <h1 class="focus-title"><span class="focus-title-main">${simpleTitle(mission)}</span></h1>
@@ -215,10 +248,20 @@ export function renderNext(state, { filed = null, notMine = null, now = new Date
   // Just paused: the choice comes first; the next card waits until "Choose another task".
   const deferred = Boolean(filed && isPaused(state.missions?.[filed.id]));
   const anyDone = Object.values(state.missions || {}).some((m) => m?.status);
-  const good = Boolean(filed && GOOD.has(filed.reaction?.feeling));
-  const clean = filed && state.missions?.[filed.id]?.finding === 'no-breaches' && findMission(state, filed.id)?.simple?.quickCheck;
+  // A report filed with steps still for later: no confetti; it says so and keeps a Resume for them
+  // (Liz's coordinator, 2026-12-29).
+  const filedMission = filed && findMission(state, filed.id);
+  const leftLater = filedMission && !deferred && state.missions?.[filed.id]?.status ? stepsLeftForLater(state, filedMission) : 0;
+  const good = Boolean(filed && GOOD.has(filed.reaction?.feeling)) && !leftLater;
+  const clean = !leftLater && filed && state.missions?.[filed.id]?.finding === 'no-breaches' && filedMission?.simple?.quickCheck;
   const sent = deferred
     ? deferredChoice(state, filed)
+    : leftLater
+    ? `<div class="next-sent" data-next-sent data-steps-later="${leftLater}">
+        <div class="next-sent-head next-sent-head--paused">&#10003; Report filed · ${stateBadge('paused', { word: `${leftLater} ${leftLater === 1 ? 'step' : 'steps'} for later` })}</div>
+        ${filed.reaction ? renderScout(filed.reaction.line, { feeling: filed.reaction.feeling }) : ''}
+        ${resumeButton(filedMission)}
+      </div>`
     : clean
     ? `<div class="next-sent" data-next-sent data-celebrate>${confetti()}<div class="next-cheer">Nice work!</div>
         <p>${simpleTitle(findMission(state, filed.id))} checked. You can stop here.</p></div>`
@@ -240,13 +283,13 @@ export function renderNext(state, { filed = null, notMine = null, now = new Date
   return `
   <div class="brief brief-focus brief-simple next-page scanlines" style="min-height: 100vh; display: flex; flex-direction: column; background: linear-gradient(180deg, #090B10 0%, #0d1018 40%, #121828 100%);">
     ${renderHud(state, { nextLink: false, tools: topTools(state, 'simplest', [
-      ...htmlLines(sent || dropped), ...(deferred ? [] : up ? [simpleTitle(up.mission), guideLead(up.mission), up.kind === 'resume' ? 'Tap Keep going.' : 'Tap Start.'] : pausedMissions(state).length ? ['The rest are for later.'] : ['You did every mission.'])
+      ...htmlLines(sent || dropped), ...(deferred ? [] : up ? [simpleTitle(up.mission), guideLead(up.mission), up.kind === 'resume' || up.kind === 'resumed' ? 'Tap Keep going.' : 'Tap Start.'] : pausedMissions(state).length ? ['The rest are for later.'] : ['You did every mission.'])
     ]) })}
     <div class="focus-col">
       ${sent}${dropped}
       ${deferred ? '' : nextCard(state, up, !anyDone && !sent)}
       ${deferred ? '' : featuredNudge(state, now, up?.mission?.id)}
-      ${deferred && filed.chose !== 'later' ? '' : pausedList(state)}
+      ${deferred && filed.chose !== 'later' ? '' : pausedList(state, pausedMissions(state).filter((m) => !leftLater || m.id !== filed.id))}
       ${browserStatus()?.kind ? `<p class="next-saved">${saveNote('next')}</p>` : ''}
       <details class="guide-progress"><summary>My progress</summary>${browserStatus()?.kind ? '' : `<p class="next-saved">${saveNote('next')}</p>`}${districtBar(state, progressDistrict, barMission(state, filed, up))}
       ${accountProgress(state, progressDistrict)}

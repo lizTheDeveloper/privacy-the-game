@@ -138,10 +138,22 @@ export function markMissionStarted(state, missionId) {
 // RESUME on a paused mission ("Couldn't check", "I'll come back"): the player picked it up
 // again, so it can be the next mission again. Kept on its record (resumedAt); a save without it
 // is simply not resumed. Status is untouched: the skip stays on record until it is filed again.
+// Steps put off for later (marked skipped) come back as steps to do: their marks are cleared and
+// stepProgress[id].resumedAt says it was picked up (a mission whose every step was for later, or a
+// report filed with steps still for later). Done ticks stay.
 export function resumeMission(state, missionId, now = new Date().toISOString()) {
   const rec = state.missions?.[missionId];
-  if (rec?.status !== 'skipped') return state;
-  return { ...state, missions: { ...state.missions, [missionId]: { ...rec, resumedAt: now } } };
+  const prog = state.stepProgress?.[missionId];
+  const marks = prog?.marks && typeof prog.marks === 'object' ? prog.marks : {};
+  const laterSteps = Object.values(marks).includes('skipped');
+  if (rec?.status !== 'skipped' && !laterSteps) return state;
+  let next = state;
+  if (rec?.status === 'skipped') next = { ...next, missions: { ...next.missions, [missionId]: { ...rec, resumedAt: now } } };
+  if (laterSteps) {
+    const kept = Object.fromEntries(Object.entries(marks).filter(([, m]) => m !== 'skipped'));
+    next = { ...next, stepProgress: { ...next.stepProgress, [missionId]: { ...prog, marks: kept, resumedAt: now, at: now } } };
+  }
+  return next;
 }
 
 export function toggleAccount(state, accountId, enabled) {

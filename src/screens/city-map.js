@@ -4,7 +4,7 @@ import { missionsInProgress, visibleSteps, progressFor, progressLabel, allHandle
 import { findMission } from '../data/custom-missions.js';
 import { MISSIONS, missionDistrict } from '../data/missions.js';
 import { calcDistrictSecured, calcIntegrity, isCoreMission } from '../utils/calc.js';
-import { isMissionDone, isMissionDoneIn, isMissionInPlay, isPaused, isFiledForNow } from '../utils/mission-status.js';
+import { isMissionDone, isMissionDoneIn, isMissionInPlay, isPaused, isFiledForNow, allStepsForLater } from '../utils/mission-status.js';
 import { currentBurst, isHeldBack, returnPacingLine, PM_BURST_ID } from '../utils/bursts.js';
 import { renderHud } from '../components/hud.js';
 import { nextUp, simpleTitle } from './next.js';
@@ -135,7 +135,7 @@ const PHASE_ORDER = ['recon', 'fortify', 'reclaim'];
 // until the player taps RESUME (the walkthrough's loop: Apple ID's "couldn't check" came straight
 // back as Next). It waits under Paused (next.js), with its own RESUME.
 export function nextAvailableMission(state) {
-  const waiting = (m) => isPaused(state.missions?.[m.id]);
+  const waiting = (m) => isPaused(state.missions?.[m.id]) || (state.stepProgress?.[m.id] && allStepsForLater(state, m));
   // Password resets come in bursts: the current burst first, the rest wait.
   for (const id of currentBurst(state)) {
     const m = MISSIONS.find((x) => x.id === id);

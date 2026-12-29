@@ -218,7 +218,10 @@ function pmBurstSteps(mission, state) {
   return steps;
 }
 
-const ANSWER_KEYS = ['finding', 'action', 'password_exposed', 'method', 'method_setup', 'flagged', 'flagged_count', 'throwaway_count'];
+// same_address: cleared on every new filing and re-check even when the question isn't asked now
+// (iCloud off or paused, mission-status.js missionForPlayer), so an old "same as iCloud" never
+// outlives the player's own new result.
+const ANSWER_KEYS = ['finding', 'action', 'password_exposed', 'method', 'method_setup', 'flagged', 'flagged_count', 'throwaway_count', 'same_address'];
 
 // Filing a debrief: { state, event } — event is what to track as
 // mission-completed ({ status }), or null when nothing should be sent — or

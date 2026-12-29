@@ -373,3 +373,53 @@ describe('password report: no saved passwords', () => {
     expect(answerState(null, 'pw-none')).toBe('na');
   });
 });
+
+describe('coordinator rulings (2026-12-29)', () => {
+  const FB = byId('facebook-recon-password');
+  const allLater = () => {
+    let s = simple();
+    for (const k of visibleSteps(FB, s).map(stepKey)) s = markStep(s, FB.id, k, 'skipped');
+    return s;
+  };
+
+  it('every step "for later": Paused, under For later with Resume, not the KEEP GOING card, not the next mission', () => {
+    const s = allLater();
+    expect(missionState(s, FB)).toBe('paused');
+    expect(nextUp(s)?.mission.id).not.toBe(FB.id);
+    expect(nextAvailableMission(s)?.id).not.toBe(FB.id);
+    expect(pausedMissions(s).map((m) => m.id)).toContain(FB.id);
+    const html = renderNext(s).split('<details class="guide-progress">')[0];
+    expect(html).toContain(`data-paused-mission="${FB.id}"`);
+    expect(html).not.toMatch(new RegExp(`data-next-card="resume" data-mission="${FB.id}"`));
+  });
+
+  it('Resume brings its steps back to do, and it is the card until it is filed', () => {
+    const s = resumeMission(allLater(), FB.id, '2026-12-29T10:00:00.000Z');
+    expect(Object.values(s.stepProgress[FB.id].marks)).not.toContain('skipped');
+    expect(missionState(s, FB)).toBeNull();
+    expect(pausedMissions(s).map((m) => m.id)).not.toContain(FB.id);
+    expect(nextUp(s)).toMatchObject({ kind: 'resumed', mission: { id: FB.id } });
+    expect(renderNext(s)).toContain('PICKED UP AGAIN');
+  });
+
+  it('a report filed with steps still for later: no confetti, "Report filed · 2 steps for later", and a Resume for them', () => {
+    let s = simple();
+    const keys = visibleSteps(FB, s).map(stepKey);
+    s = markStep(s, FB.id, keys[0], 'done');
+    s = markStep(s, FB.id, keys[1], 'done');
+    s = markStep(s, FB.id, keys[2], 'skipped');
+    s = markStep(s, FB.id, keys[3], 'skipped');
+    s = updateMission(s, FB.id, { status: 'completed' });
+    const html = renderNext(s, { filed: { id: FB.id, reaction: { line: 'Good.', feeling: 'happy' } } });
+    expect(html).not.toContain('class="confetti"');
+    expect(html).not.toContain('Nice work');
+    expect(html).toContain('Report filed');
+    expect(html).toContain('2 steps for later');
+    expect(html).toContain(`data-action="resume-mission" data-mission="${FB.id}"`);
+    // Later, it still waits under For later with the same words.
+    expect(renderNext(s)).toContain('Report filed · 2 steps for later');
+    // Without steps for later, the same filing still celebrates.
+    const clean = updateMission(simple(), FB.id, { status: 'completed' });
+    expect(renderNext(clean, { filed: { id: FB.id, reaction: { line: 'Good.', feeling: 'happy' } } })).toContain('class="confetti"');
+  });
+});

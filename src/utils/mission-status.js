@@ -2,6 +2,8 @@
 import { ACCOUNTS } from '../data/accounts.js';
 import { twoFactorMethod } from './two-factor.js';
 import { pmNumbers } from './pm-numbers.js';
+// Used only inside functions (reading.js imports this file too).
+import { visibleSteps, progressFor } from './reading.js';
 
 // 'not-needed' is a password reset the player's own recon showed wasn't
 // needed. It counts as done for progress, never as a security action.
@@ -127,15 +129,48 @@ export function missionState(state, mission) {
   if (isPaused(rec)) return 'paused';
   if (rec?.status === 'not-needed') return 'na';
   if (rec?.status === 'completed') {
-    const seen = new Set((mission.debriefQs || []).map((q) => answerState(q, rec[q.id])));
-    if (seen.has('look')) return 'look';
-    if (seen.has('na')) return 'na';
+    // From every answer given: "Doesn't apply" only when every answered question says so. A real
+    // answer (money moved, an order nobody made) wins over "I don't save passwords" on the same
+    // report, so a finding is never hidden behind Doesn't apply.
+    const answered = (mission.filedQs || mission.debriefQs || []).filter((q) => rec[q.id] !== undefined && rec[q.id] !== null && rec[q.id] !== '');
+    const seen = answered.map((q) => answerState(q, rec[q.id]));
+    if (seen.includes('look')) return 'look';
+    if (seen.length && seen.every((x) => x === 'na')) return 'na';
     return 'done';
   }
   if (isMissionDoneIn(state, mission)) return 'done';
   // An account the player said they don't have: its checks don't apply.
   if (ACCOUNTS[mission.accountId] && state?.accounts?.[mission.accountId]?.enabled === false) return 'na';
+  // Every step put off for later (Liz's coordinator, 2026-12-29): paused, under For later.
+  if (allStepsForLater(state, mission)) return 'paused';
   return null;
+}
+
+// Not filed, and every step this player sees is marked "for later" (skipped). Such a mission is
+// paused like a "Couldn't check" filing: not the KEEP GOING card, never the default next one, and
+// listed under For later with RESUME (state.js resumeMission clears the marks).
+export function allStepsForLater(state, mission) {
+  const marks = state?.stepProgress?.[mission?.id]?.marks;
+  if (!marks || typeof marks !== 'object' || !Object.values(marks).includes('skipped')) return false;
+  if (state.missions?.[mission.id]?.status) return false;
+  const p = progressFor(state, mission.id, visibleSteps(mission, state));
+  return p.total > 0 && p.skipped === p.total;
+}
+
+// Steps marked "for later" on a mission the player has filed anyway (a report sent with steps
+// still put off): how many, for "Report filed · 2 steps for later" and its RESUME.
+export function stepsLeftForLater(state, mission) {
+  const marks = state?.stepProgress?.[mission?.id]?.marks;
+  if (!marks || typeof marks !== 'object' || !Object.values(marks).includes('skipped')) return 0;
+  return progressFor(state, mission.id, visibleSteps(mission, state)).skipped;
+}
+
+// Picked up again with RESUME and not filed since: a "Couldn't check" filing or a mission whose
+// steps were all for later. What's next shows it until it is filed (next.js nextUp).
+export function isResumed(state, missionId) {
+  const rec = state?.missions?.[missionId];
+  if (rec?.status === 'skipped') return Boolean(rec.resumedAt);
+  return !rec?.status && Boolean(state?.stepProgress?.[missionId]?.resumedAt);
 }
 
 // A step: its tick ('done' / 'skipped') and the state of the answer picked on it, if any.
@@ -169,12 +204,17 @@ export function countsLine(counts) {
 // is off ("Doesn't apply") or its breach check is paused, the question is not asked: the check is
 // done on this account's own address (its follow-ups show). Nothing is filed for the missing
 // answer, which the collective job already reads as "one address" (build.sql rc_split).
+// A sign-in check leans on the partner's sign-in check as well as its breach check: either one
+// put off means there is nothing to lean on.
 export function partnerAskGone(state, mission) {
   const q = mission?.debriefQs?.find((x) => x.id === 'same_address');
   const same = q?.options?.find((o) => /^same-as-[a-z_]+$/.test(o.value));
   if (!same) return false;
   const partner = same.value.slice('same-as-'.length);
-  return state?.accounts?.[partner]?.enabled === false || isPaused(state?.missions?.[`${partner}-recon-breach`]);
+  if (state?.accounts?.[partner]?.enabled === false) return true;
+  const kind = /-recon-[a-z]+$/.exec(mission.id)?.[0];
+  const checks = new Set([`${partner}-recon-breach`, kind ? `${partner}${kind}` : null].filter(Boolean));
+  return [...checks].some((id) => isPaused(state?.missions?.[id]));
 }
 
 // The mission as this player is asked it (data/custom-missions.js findMission). The same object
@@ -188,7 +228,9 @@ export function missionForPlayer(state, mission) {
       const { showIf: _s, ...rest } = q;
       return rest;
     });
-  return { ...mission, debriefQs, partnerAskGone: true };
+  // filedQs: the questions as filed, so a report filed before (an old "it's my iCloud address")
+  // still shows its answer when reopened (screens/debrief.js completedQuestions).
+  return { ...mission, debriefQs, filedQs: mission.debriefQs, partnerAskGone: true };
 }
 
 // --- "Which of these do you have?" ----------------------------------------------------------
