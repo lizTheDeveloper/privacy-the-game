@@ -276,7 +276,7 @@ describe('7. Simple: the report, one question per card', () => {
   it('reads only the visible question and its choices, never the whole form', () => {
     const lines = s => JSON.parse(renderDebrief(s, AMAZON.id).match(/data-say-lines="([^"]*)"/)[1].replace(/&quot;/g, '"'));
     const s = started('simplest');
-    expect(lines(s)).toEqual(['What did your password manager report?', 'Leaked or compromised', 'Reused', 'Not flagged', 'Not saved', 'I don’t save passwords', 'Couldn’t check']);
+    expect(lines(s)).toEqual(['What did your saved-passwords list say?', 'Leaked or compromised', 'Reused', 'Not flagged', 'Not saved', 'I don’t save passwords', 'Couldn’t check']);
     const answered = setStepAnswer(s, AMAZON.id, 'pw_status', 'pw-clean');
     expect(lines(answered)[0]).toBe('Any orders you don’t remember?');
     expect(lines(answered)).not.toContain('Not flagged');

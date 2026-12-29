@@ -654,7 +654,7 @@ function renderSurvey(state, districtId, districtAccounts, allDisabled, restAsk 
     </div>
     ${restAsk ? surveyRestAsk(districtId) : ''}
     <div class="${pinSurveyDone(state, district) && !restAsk ? 'pin-bottom ' : ''}survey-done" style="margin-top: 20px; text-align: right;">
-      <a class="btn-primary" style="text-decoration: none; display: inline-block; max-width: 100%;" href="#/district/${districtId}?tab=recon"${unanswered ? ` data-action="survey-done" data-district="${districtId}"` : ''}>${isSimple(state) ? 'DONE WITH SURVEY — CHECK YOUR ACCOUNTS' : 'DONE WITH SURVEY — START RECON'}</a>
+      <a class="btn-primary" style="text-decoration: none; display: inline-block; max-width: 100%;" href="#/district/${districtId}?tab=recon"${unanswered ? ` data-action="survey-done" data-district="${districtId}"` : ''}>${isSimple(state) ? 'DONE' : 'DONE WITH SURVEY — START RECON'}</a>
     </div>
   </div>`;
 }

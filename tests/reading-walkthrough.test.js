@@ -1,3 +1,4 @@
+import { markPageOpened, clearOpened } from '../src/utils/opened-steps.js';
 import { describe, it, expect, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { renderBriefing } from '../src/screens/briefing.js';
@@ -195,7 +196,12 @@ describe('the walkthrough', () => {
     expect(help[0]).toMatch(/haveibeenpwned\.com/);
     expect(help.join(' ')).toMatch(/empty box/);
     const html = helpPanel({ mission: { id: 'm' }, step: { text: 'Enter your Gmail address' }, key: 'k', site: 'https://haveibeenpwned.com' });
-    expect(html).toContain('OPEN HAVEIBEENPWNED.COM AGAIN');
+    // "Again" only once it has been opened.
+    expect(html).toContain('OPEN HAVEIBEENPWNED.COM &#8599;');
+    markPageOpened('m', 'https://haveibeenpwned.com');
+    expect(helpPanel({ mission: { id: 'm' }, step: { text: 'Enter your Gmail address' }, key: 'k', site: 'https://haveibeenpwned.com' }))
+      .toContain('OPEN HAVEIBEENPWNED.COM AGAIN');
+    clearOpened();
     expect(html).toContain('data-action="step-skip"');
     expect(html).toContain('SKIP THIS STEP FOR NOW');
   });

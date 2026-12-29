@@ -1,6 +1,6 @@
 import { PHONE_LEADS } from '../src/data/phone-leads.js';
 import { phoneStepsFor } from '../src/data/phone-routes.js';
-import { phoneParts } from '../src/utils/phone.js';
+import { phoneParts, plainJargon } from '../src/utils/phone.js';
 import { REPORT_PROMPTS, reportChoice, reportLabel } from '../src/data/simple-report.js';
 // The lines Scout has a recorded voice for (Liz 2026-11-17). Writes collective/voice-lines.json:
 // { id: text } for every line of the game's own words that "Read it to me" can read. The voice
@@ -99,6 +99,8 @@ export function collectVoiceLines() {
   texts.push('Follow the steps above and report back when you’re done.', 'Report back — what did you find?');
   // A link step's "before you go" (components/site-preview.js); its steps are the steps' own words.
   texts.push(WHEN_OPENS, COME_BACK, COME_BACK_MORE);
+  // As Simple mode words them on screen (utils/phone.js plainScreen).
+  texts.push(...texts.filter((t) => typeof t === 'string').map(plainJargon));
   const lines = {};
   for (const t of texts) {
     if (typeof t !== 'string') continue;

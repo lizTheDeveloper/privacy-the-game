@@ -2,6 +2,7 @@
 // lit with DONE and Help, menu paths (Settings → Privacy → Ads) are chips, and a bar says
 // how far along the player is. See utils/reading.js for the why.
 
+import { pageWasOpened } from '../utils/opened-steps.js';
 import { PWNED_PASSWORDS_URL } from '../data/pwned-passwords-step.js';
 import { plainText } from '../utils/readability.js';
 import { GEAR_GROUPS, gearChoice, stepKey, stepMarks, readLevel, allHandledLine } from '../utils/reading.js';
@@ -103,7 +104,7 @@ export function stuckHelp(step, { site } = {}) {
 // a plain way out. Skipping is an action, not advice.
 export function helpPanel({ mission, step, key, site }) {
   const again = !step.url && site && hostOf(site)
-    ? `<a class="btn-secondary walk-again" href="${attr(site)}" target="_blank" rel="noopener" data-action="mission-step" data-mission="${mission.id}">OPEN ${hostOf(site).toUpperCase()} AGAIN &#8599;</a>`
+    ? `<a class="btn-secondary walk-again" href="${attr(site)}" target="_blank" rel="noopener" data-action="mission-step" data-mission="${mission.id}">OPEN ${hostOf(site).toUpperCase()}${pageWasOpened(mission.id, site) ? ' AGAIN' : ''} &#8599;</a>`
     : '';
   return `
         <div class="walk-help" id="stuck-${key}" hidden>
