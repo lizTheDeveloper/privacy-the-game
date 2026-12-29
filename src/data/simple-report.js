@@ -109,9 +109,15 @@ function specificReport(id) {
   return specific[id];
 }
 
-export function reportLabel(q, id) {
+// The place the player said their passwords are, by the name they'd see there.
+const PASSWORD_PLACE = {
+  apple: 'Apple’s Passwords app', google: 'Google’s Password Checkup', edge: 'Edge', firefox: 'Firefox',
+  '1password': '1Password', bitwarden: 'Bitwarden', proton: 'Proton Pass', dashlane: 'Dashlane', lastpass: 'LastPass',
+};
+
+export function reportLabel(q, id, manager) {
   if (specificReport(id)) return specificReport(id)[0];
-  if (q.id === 'pw_status') return 'What did your password manager report?';
+  if (q.id === 'pw_status') return `What did ${PASSWORD_PLACE[manager] || 'your saved-passwords list'} say?`;
   return labels.get(q.label) || q.label;
 }
 

@@ -1209,9 +1209,9 @@ export const MISSIONS_SQUARE_ARCHIVES_MARKETPLACE = [
     briefing: "Amazon stores payment methods and your home address. 2FA here prevents unauthorized purchases even if your password leaks from another service. One reused password + one breach = someone else's packages on your card.",
     steps: [
       { text: 'Open Your Account → Login & security', url: 'https://www.amazon.com/your-account' },
-      { text: `Click "Edit" next to Password → open your password manager, generate a random 20+ character password, save it, paste in` },
-      { text: `In Login & security, turn on two-step verification` },
-      { text: `Choose an authenticator app if offered, scan the QR code, and enter the code to confirm` },
+      { text: `Click "Edit" next to Password → open your password manager, generate a random 20+ character password, save it, paste in`, page: 'https://www.amazon.com/your-account' },
+      { text: `In Login & security, turn on two-step verification`, page: 'https://www.amazon.com/your-account' },
+      { text: `Choose an authenticator app if offered, scan the QR code, and enter the code to confirm`, page: 'https://www.amazon.com/your-account' },
     ],
     debriefQs: LOCKDOWN_DEBRIEF,
     scoutDialog: {
@@ -1233,8 +1233,8 @@ export const MISSIONS_SQUARE_ARCHIVES_MARKETPLACE = [
     briefing: "Amazon uses your browsing and purchase history for ad targeting across the entire web. They also have Alexa recordings if you use Echo devices. Your Amazon privacy settings control more than you'd expect.",
     steps: [
       { text: 'Open Amazon Advertising Preferences', url: 'https://www.amazon.com/adprefs' },
-      { text: `Turn off "Interest-Based Ads from Amazon"` },
-      { text: `Go to Amazon → Account → "Manage Your Data" → review what Amazon has collected` },
+      { text: `Turn off "Interest-Based Ads from Amazon"`, page: 'https://www.amazon.com/adprefs' },
+      { text: `Go to Amazon → Account → "Manage Your Data" → review what Amazon has collected`, page: 'https://www.amazon.com/your-account' },
       { text: `If you use Alexa: Alexa app → More → Alexa Privacy → Review Alexa History, and review or delete your voice recordings there`, elsewhere: true },
     ],
     debriefQs: PRIVACY_DEBRIEF,

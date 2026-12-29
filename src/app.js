@@ -1,4 +1,4 @@
-import { movePhone } from './utils/phone.js';
+import { movePhone, plainScreen } from './utils/phone.js';
 import { floatGuide, syncGuide, finishGuide } from './components/float-guide.js';
 import { isAnalyticsOff, setAnalyticsOff, getOptedOutAt, setOptedOutAt, getOptedOutNonce, newNonce } from './utils/analytics-pref.js';
 import { sendRestore, clearConfirmed } from './utils/restore-send.js';
@@ -63,7 +63,7 @@ import { recordSignal, markOffered, OFFER_LINES } from './utils/reading-signals.
 import { stopSpeaking, sayNow, unlockAudio, audioUnlocked, prefetch } from './utils/read-aloud.js';
 import { playMusic, pauseMusic, isPlayingHere, toggleMusic, onMusicChange, nowPlayingText, showNowPlaying } from './utils/focus-music.js';
 import { stepKey } from './utils/reading.js';
-import { markOpened } from './utils/opened-steps.js';
+import { markOpened, markPageOpened } from './utils/opened-steps.js';
 import { renderStats } from './screens/stats.js';
 import { renderCityTogether, cityStats } from './screens/city-together.js';
 import { renderGhost, renderGhostDone, renderGhostEarly } from './screens/ghost.js';
@@ -475,11 +475,14 @@ function autoRead() {
   if (Array.isArray(upcoming) && upcoming.length) setTimeout(() => prefetch(upcoming), 0);
 }
 
+// Simple mode says the trade's words in plain ones, on every screen (utils/phone.js plainScreen).
+const simpleWords = (html) => (readLevel(state) === 'simplest' ? plainScreen(html) : html);
+
 function render(route, cause = RENDER_CAUSE.REFRESH) {
   // A browser that won't keep the save says so: in full on the start page, a slim bar elsewhere.
   syncBrowserWarning({ start: !started, simple: readLevel(state) === 'simplest', compact: route.screen === 'briefing' });
   if (!started) {
-    app.innerHTML = renderWelcome();
+    app.innerHTML = simpleWords(renderWelcome());
     return;
   }
   if (shouldAutoLoad(route.screen, collectiveView.status)) loadCollective();
@@ -506,7 +509,8 @@ function render(route, cause = RENDER_CAUSE.REFRESH) {
     saintsFrom = saintsOrigin(route, lastRoute, saintsFrom);
     if (route.screen !== 'bank-notes') bankForm = {};
     lastRoute = route;
-    const renderFn = screens[route.screen] || screens.city;
+    const screen = screens[route.screen] || screens.city;
+    const renderFn = (params) => simpleWords(screen(params));
     if (tracksPageview(cause)) noteVisit(route);
     // The seal animation and Scout's line are in this render; remember they were seen
     // so a later re-render (a device add) does not replay them.
@@ -1598,6 +1602,7 @@ app.addEventListener('click', async (e) => {
     // Save first: on phones the new tab can get this one reloaded.
     setState(markMissionStarted(state, el.dataset.mission));
     if (el.dataset.url) window.open(el.dataset.url, '_blank', 'noopener');
+    markPageOpened(el.dataset.mission, el.dataset.url);
     // A custom account's missions stay in this browser (data/custom-missions.js): no event.
     if (!isCustomMission(el.dataset.mission)) track('mission-started', { mission: el.dataset.mission, phase: mission?.phase });
     // More than one step: stay on the steps, so the player can tick them off as they go and
@@ -1770,6 +1775,7 @@ app.addEventListener('click', async (e) => {
     // just remember the start so the briefing offers "I did it" on return.
     // Simplest holds DONE back until the step's site has been opened (utils/opened-steps.js).
     if (el.dataset.step) markOpened(el.dataset.mission, el.dataset.step);
+    markPageOpened(el.dataset.mission, el.getAttribute?.('href'));
     if (readAloudOn(state)) {
       const guide = el.closest('[data-step-card]')?.querySelector('[data-action="float-guide"]');
       if (guide) sayNow(JSON.parse(guide.dataset.lines));

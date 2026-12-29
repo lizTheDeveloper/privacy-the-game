@@ -23,6 +23,58 @@ export function plainStep(text) {
   return deviceWords(PLAIN_STEP.reduce((t, [from, to]) => t.replace(from, to), String(text ?? '')));
 }
 
+// Simple's words for the trade's, over a whole screen: Scout's lines, questions, headings and the
+// text folded inside expanders. Someone who only knows Chrome or their phone doesn't know what a
+// "password manager" is. Whole phrases, so ids and addresses are never touched; "Google Password
+// Manager" (capitals) is the name of a thing on screen and stays.
+const PLAIN_PHRASES = [
+  [/password-manager/gi, 'saved-passwords'],
+  [/\ba distinct password manager\b/gi, 'a separate app for saved passwords'],
+  [/\bpassword manager vault\b/gi, 'saved passwords'],
+  [/\bin a manager\b/gi, 'on your saved-passwords list'],
+  [/\b(your|my|another identity’s) (?:password )?manager\b/gi, '$1 saved-passwords list'],
+  [/\ba password manager\b/gi, 'an app that saves passwords'],
+  [/\bpassword managers\b/gi, 'apps that save passwords'],
+  [/\bpassword manager\b/gi, 'saved-passwords app'],
+  [/\bYou are the inventory\b/g, 'You are what they’re selling'],
+  [/\bthird-party audit of the company\b/gi, 'report from an outside firm that checked the company'],
+  [/\bskipping the audit\b/gi, 'skipping the check'],
+  [/\baudit it\b/gi, 'check it over'],
+  [/\ban audit\b/gi, 'a check'],
+  [/(?<![-_/])\baudit(?![\w-])/gi, 'check'],
+  [/(?<![-_/])\baudits\b(?![-_])/gi, 'checks'],
+  [/(?<![-_/])\bauditing\b(?![-_])/gi, 'checking'],
+  [/(?<![-_/])\baudited\b(?![-_])/gi, 'checked'],
+  [/\bhardening a device\b/gi, 'making a device safer'],
+  [/\bhardening it\b/gi, 'making it safer'],
+  [/\bhardened your devices\b/gi, 'made your devices safer'],
+  [/\bsecured\b(?![-_]| (?:credit )?card)/gi, 'protected'],
+  [/\bsecuring\b(?![-_])/gi, 'protecting'],
+];
+
+// The replacement in the case of what it replaces: ALL CAPS headings stay all caps, a sentence
+// keeps its capital.
+function sameCase(match, to) {
+  if (match === match.toUpperCase()) return to.toUpperCase();
+  return match[0] === match[0].toUpperCase() ? to[0].toUpperCase() + to.slice(1) : to;
+}
+
+export function plainJargon(text) {
+  return PLAIN_PHRASES.reduce((t, [from, to]) => t.replace(from, (match, lead) => {
+    if (match.includes('Password Manager')) return match;
+    return sameCase(match, to.replace('$1', typeof lead === 'string' ? lead.toLowerCase() : ''));
+  }), String(text ?? ''));
+}
+
+// plainJargon over a rendered screen: its words, and what Read it to me and screen readers say.
+// Every other attribute (ids, links, classes) is left exactly as it was.
+const SPOKEN_ATTR = /\b(data-say|data-say-lines|data-say-next|data-lines|data-after|aria-label|title|alt)="([^"]*)"/g;
+export function plainScreen(html) {
+  return String(html).split(/(<[^<>]*>)/).map((part, i) => (i % 2
+    ? part.replace(SPOKEN_ATTR, (_, name, value) => `${name}="${plainJargon(value)}"`)
+    : plainJargon(part))).join('');
+}
+
 // Preserve the original step key and the exact account name in generated reset steps.
 function passwordParts(text) {
   if (text.startsWith('Change the next 3, in this order:')) return [

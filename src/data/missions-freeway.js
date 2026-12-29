@@ -193,9 +193,10 @@ function makeManufacturerMissions(accountId) {
     briefing: `Time to cut the data pipeline. ${name}'s privacy portal lets you ask them to stop selling or sharing your personal information. That right comes from California's law and similar state laws. Under California's rules, a business has 15 business days to act on an opt-out.`,
     steps: [
       { text: `Open ${name}'s privacy request form`, url: acct.securityUrl },
-      { text: 'Choose the opt-out of selling or sharing your data (the brand’s privacy request form names it)' },
-      { text: 'Enter your VIN and verify your identity' },
-      { text: 'Submit the request — save your confirmation number' },
+      // The form's own steps: each names the form as its page (screens/briefing.js stepLink).
+      { text: 'Choose the opt-out of selling or sharing your data (the brand’s privacy request form names it)', page: acct.securityUrl },
+      { text: 'Enter your VIN and verify your identity', page: acct.securityUrl },
+      { text: 'Submit the request — save your confirmation number', page: acct.securityUrl },
     ],
     debriefQs: CAR_OPTOUT_DEBRIEF,
     optOut: { action: ['opted-out'] },

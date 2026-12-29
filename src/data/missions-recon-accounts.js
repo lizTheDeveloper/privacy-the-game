@@ -491,6 +491,8 @@ export const RECON_ACCOUNT_MISSIONS = [
       {
         text: 'In Your Account, check your saved addresses and Your Payments. Any address or card you don’t know?',
         page: 'https://www.amazon.com/a/addresses',
+        // A phone shows this as two cards (data/phone-specific.js): each opens its own page.
+        pages: ['https://www.amazon.com/a/addresses', 'https://www.amazon.com/cpe/yourpayments/wallet'],
         help: '<a href="https://www.amazon.com/a/addresses" target="_blank" rel="noopener">Open <b>Your Addresses</b> &#8599;</a>. Then look at your cards: <a href="https://www.amazon.com/cpe/yourpayments/wallet" target="_blank" rel="noopener">open <b>Your Payments</b> &#8599;</a>. To find both yourself, tap <b>Account &amp; Lists</b> (top right), then <b>Account</b>.',
       },
       {
@@ -498,7 +500,7 @@ export const RECON_ACCOUNT_MISSIONS = [
         page: 'https://www.amazon.com/your-account',
         help: '<a href="https://www.amazon.com/your-account" target="_blank" rel="noopener">Open <b>Your Account</b> &#8599;</a>. Tap <b>Login &amp; security</b>. To find it yourself, tap <b>Account &amp; Lists</b> (top right), then <b>Account</b>.',
       },
-      { text: 'Check that the email and phone number are yours.', ask: 'activity' },
+      { text: 'Check that the email and phone number are yours.', page: 'https://www.amazon.com/your-account', ask: 'activity' },
     ],
     debriefQs: [
       pwQuestion('Amazon'),

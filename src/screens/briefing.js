@@ -26,7 +26,7 @@ import { walkStepRow, walkProgress, gearAsk, passwordPlaceAsk, missionTrail, pat
 import { plainText } from '../utils/readability.js';
 import { htmlLines } from '../utils/voice-line.js';
 import { FIELD_KIT_URL, FIELD_CLASS_URL, FIELD_PLAYBOOK_TITLES } from '../data/missions-field-shared.js';
-import { wasOpened } from '../utils/opened-steps.js';
+import { wasOpened, pageWasOpened } from '../utils/opened-steps.js';
 import { notMineLabel } from '../data/not-mine.js';
 import { fillBar } from '../components/fill-bar.js';
 import { confetti } from '../components/celebrate.js';
@@ -82,7 +82,9 @@ export function renderBriefing(state, missionId, opts = {}) {
   // A password report is never on the account's own site, and the account's other steps are
   // never on the report's.
   const here = missionStepList[progress.current];
-  const goUrl = here?.report && missionStepList.length === 1 ? here.url || '' : here?.url || missionStepList.find((s) => s.url && !s.report)?.url || account?.securityUrl || '';
+  // Once something is ticked, the button opens the current step's own link (stepLink).
+  const opening = here?.report && missionStepList.length === 1 ? here.url || '' : here?.url || here?.page || missionStepList.find((s) => s.url && !s.report)?.url || account?.securityUrl || '';
+  const goUrl = progress.handled && here && !here.report ? stepLink(missionStepList, progress.current, account) : opening;
   const noReset = isPasswordMission(mission) && !opts.resetAnyway
     && passwordResetNeed(state, mission.accountId) === 'not-needed';
   const noResetFiled = noReset && state.missions[mission.id]?.status === 'not-needed';
@@ -101,7 +103,7 @@ export function renderBriefing(state, missionId, opts = {}) {
     mission, step, index: i, notes, stepNote,
     mark: marks[stepKeyOf(step)],
     current: !noReset && i === progress.current && missionStepList.length > 1,
-    site: stepSite(missionStepList, i, account),
+    site: stepLink(missionStepList, i, account),
     ask: stepAsk(state, mission, step),
     lead: placeChip(missionStepList, i, { changesOnly: true }),
     extra: (i === bankAt ? renderBankStep(state, mission) : '') + modeSwitch(state, step, { primary: false }),
@@ -613,19 +615,32 @@ function accountSite(mission, steps, goUrl) {
   return `<a class="btn-secondary focus-open" href="${goUrl}" target="_blank" rel="noopener" data-action="mission-step" data-mission="${mission.id}">OPEN ${hostOf(goUrl).toUpperCase()} &#8599;</a>`;
 }
 
-// The page a step happens on: its own link, else the last link before it, else the
-// account's security page ("Enter your Gmail address" happens on haveibeenpwned.com).
-// A step that happens elsewhere (an app, the phone's Settings) moves the player off that site, so
-// the steps after it aren't on it either.
-function stepSite(steps, i, account) {
-  // A password report step is on the report's site, or in an app: never the account's.
-  if (steps[i]?.report) return steps[i].url || simpleWhere(steps, i);
-  if (steps[i]?.elsewhere) return '';
-  if (steps[i]?.page) return steps[i].page;
-  if (steps[i]?.url) return steps[i].url;
-  const before = [...steps.slice(0, i)].reverse().find((st) => !st.report && (st.url || st.elsewhere));
-  if (before) return before.elsewhere ? '' : before.url;
-  return account?.securityUrl || '';
+// A step's OPEN link is its own page (`url`, or `page` for a step done on the card), else the
+// front page of the site the steps before it opened: never another step's page, which sent
+// "Check your saved cards" to Amazon's address book. A step that happens elsewhere (an app, the
+// phone's Settings) moves the player off that site, so the steps after it get no link. A password
+// report step is on the report's site, or in an app, and never on the account's (nor the reverse).
+export function stepLink(steps, i, account = null) {
+  const step = steps[i];
+  if (!step) return '';
+  if (step.url || step.page) return step.url || step.page;
+  if (step.elsewhere) return '';
+  const inReport = Boolean(step.report);
+  const before = [...steps.slice(0, i)].reverse().find((st) => Boolean(st.report) === inReport && (st.url || st.elsewhere));
+  if (before) return before.elsewhere ? '' : siteHome(before.url);
+  const own = inReport ? '' : account?.securityUrl || '';
+  // No step has a link: the account's page is the mission's own (what GO DO IT opens).
+  return steps.some((st) => st.url) ? siteHome(own) : own;
+}
+
+// A form service many companies share: its front page is nobody's site, so no link there.
+const SHARED_FORM_HOSTS = ['privacyportal.onetrust.com'];
+
+function siteHome(url) {
+  try {
+    const u = new URL(url);
+    return !u.protocol.startsWith('http') || SHARED_FORM_HOSTS.includes(u.hostname) ? '' : `${u.origin}/`;
+  } catch { return ''; }
 }
 
 // A step's report question, right on the step, in as few words as it can be:
@@ -705,7 +720,7 @@ function stepAsk(state, mission, step, sends = false, direct = false, phone = fa
     const choices = questionOptions(q, state);
     const later = choices.find(o => o.severity === 'skip');
     const main = choices.filter(o => o !== later);
-    const title = reportLabel(q);
+    const title = reportLabel(q, mission.id, state.passwordManager);
     const options = main.map(o => btn(q.id, o.value, reportChoice(o.text), value === o.value));
     parts.push(group(q.id, title, options));
     if (later) parts.push(`<details${value === later.value ? ' open' : ''}><summary>Can’t check?</summary>${btn(q.id, later.value, 'Try later', value === later.value)}</details>`);
@@ -767,7 +782,7 @@ function stepCardText(mission, step, simple = null, preview = null) {
     : big ? open('btn-primary focus-go focus-open simple-open', `OPEN THE WEBSITE &#8599;<span class="simple-host">${hostOf(step.url)}</span>`) + BACK_HINT
     : open('simple-pill simple-again', '<span aria-hidden="true">&#8599;</span> Open the website again');
   const where = simple?.where && !step.url
-    ? `<a class="simple-where" href="${simple.where}" target="_blank" rel="noopener" data-action="mission-step" data-mission="${mission.id}" data-step="${key}"><span aria-hidden="true">&#8599;</span> Open <b>${hostOf(simple.where)}</b> again</a>${BACK_HINT}`
+    ? `<a class="simple-where" href="${simple.where}" target="_blank" rel="noopener" data-action="mission-step" data-mission="${mission.id}" data-step="${key}"><span aria-hidden="true">&#8599;</span> Open <b>${hostOf(simple.where)}</b>${pageWasOpened(mission.id, simple.where) ? ' again' : ''}</a>${BACK_HINT}`
     : '';
   const notes = (step.note || []).map((n) => `<details class="focus-note"${n.open ? ' open' : ''}><summary>${n.label}</summary><p>${n.text}</p></details>`).join('');
   // No password report to open (data/missions-passwords.js): say why this can change, and how.
@@ -797,16 +812,6 @@ const BACK_HINT = `<p class="simple-tab-hint" data-tab-hint><span class="on-touc
 function namesSite(step) {
   const t = plainText(step.text).toLowerCase();
   return /^open\b/.test(t) && t.includes(hostOf(step.url).toLowerCase());
-}
-
-// The site an earlier step opened, for a Simplest step without a link of its own. Only a
-// step's own link counts: the account's security page would name the wrong place.
-function simpleWhere(steps, i) {
-  if (steps[i]?.page) return steps[i].page;
-  if (steps[i]?.elsewhere) return '';
-  const inReport = Boolean(steps[i]?.report);
-  const before = [...steps.slice(0, i)].reverse().find((st) => Boolean(st.report) === inReport && (st.url || st.elsewhere));
-  return before?.elsewhere ? '' : before?.url || '';
 }
 
 // What Read it to me reads for a step: its words, and any note shown open on its card.
@@ -948,8 +953,10 @@ function phoneCard(p, step, opened, sends, bank) {
   const question = Boolean(ask && last);
   const text = parts[index];
   const linked = step.url && index === 0;
-  const where = simpleWhere(steps, current);
-  const simple = { opened, where: index ? step.url || where : where };
+  // `pages`: a step split into several cards on a phone, each with its own page.
+  const own = step.pages?.[index];
+  const where = own || stepLink(steps, current);
+  const simple = { opened, where: index ? own || step.url || where : where };
   const piece = { ...step, text, key, url: linked ? step.url : '', note: index ? [] : step.note, none: !index && step.none };
   if (piece.note?.length && /^(Now update |Agree when to ask)/.test(step.text)) {
     piece.note = piece.note.map(note => ({ ...note, open: false }));
@@ -970,7 +977,7 @@ function phoneCard(p, step, opened, sends, bank) {
   const button = opened || index
     ? `<button class="${pending ? 'btn-secondary' : 'btn-primary'} focus-go focus-done" data-action="${action}" data-mission="${id}" data-step="${key}"${sends && last ? ' data-sends' : ''}>${label}</button>` : '';
   const passkey = index === step.passkeyChoice;
-  const site = stepSite(steps, current, p.account);
+  const site = own || stepLink(steps, current, p.account);
   const next = steps[current + 1];
   const following = next && !next.url && !next.elsewhere ? phoneParts(next)[0] : '';
   // A link can be the whole task. Float the first instruction at the destination
@@ -1053,7 +1060,7 @@ function stepModePage(p) {
         <button class="${askWaiting ? 'btn-secondary' : 'btn-primary'} focus-go focus-done" data-action="step-done" data-mission="${mission.id}" data-step="${key}"${sends ? ' data-sends' : ''}>${sends ? 'DONE &#10003; SEND TO SCOUT' : 'DONE &#10003;'}</button>
         <div class="simple-pills">
           <button class="simple-pill" data-action="step-stuck" data-mission="${mission.id}" data-step="${key}" aria-expanded="false" aria-controls="stuck-${key}"><span aria-hidden="true">?</span> Help</button>
-        </div>${helpPanel({ mission, step, key, site: stepSite(missionStepList, current, p.account) })}
+        </div>${helpPanel({ mission, step, key, site: stepLink(missionStepList, current, p.account) })}
       </div>`;
   const list = missionStepList.map((st, i) => {
     const m = marks[stepKeyOf(st)];
