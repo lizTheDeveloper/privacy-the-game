@@ -39,7 +39,8 @@ describe.each(PAIRS)('%s asks whether it is the same address as %s', (acct, part
       const q = byId(id).debriefQs[0];
       expect(q.id).toBe('same_address');
       expect(q.label).toBe(`Is this the same address as your ${name}?`);
-      expect(q.options.map((o) => o.value)).toEqual([`same-as-${partner}`, 'different-address', 'skip']);
+      // Walkthrough 2026-12: "I don't have <partner>" and "I'm not sure" join Yes / No / Couldn't check.
+      expect(q.options.map((o) => o.value)).toEqual([`same-as-${partner}`, 'different-address', 'no-partner', 'not-sure-same', 'skip']);
       expect(q.showIf).toBeUndefined();
     });
 

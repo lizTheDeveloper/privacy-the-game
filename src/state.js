@@ -109,8 +109,9 @@ export function saveState(state, storage = defaultStorage()) {
 }
 
 export function updateMission(state, missionId, update) {
-  // A new filing supersedes any re-check of the old one (its dates included).
-  const { rechecked: _r, findingAt: _f, ...prev } = state.missions[missionId] || {};
+  // A new filing supersedes any re-check of the old one (its dates included), and any RESUME
+  // of a paused one: filed as skipped again, it is paused again (utils/mission-status.js).
+  const { rechecked: _r, findingAt: _f, resumedAt: _res, ...prev } = state.missions[missionId] || {};
   return {
     ...state,
     missions: {
@@ -134,14 +135,32 @@ export function markMissionStarted(state, missionId) {
   };
 }
 
+// RESUME on a paused mission ("Couldn't check", "I'll come back"): the player picked it up
+// again, so it can be the next mission again. Kept on its record (resumedAt); a save without it
+// is simply not resumed. Status is untouched: the skip stays on record until it is filed again.
+export function resumeMission(state, missionId, now = new Date().toISOString()) {
+  const rec = state.missions?.[missionId];
+  if (rec?.status !== 'skipped') return state;
+  return { ...state, missions: { ...state.missions, [missionId]: { ...rec, resumedAt: now } } };
+}
+
 export function toggleAccount(state, accountId, enabled) {
   return {
     ...state,
     accounts: {
       ...state.accounts,
-      [accountId]: { ...state.accounts[accountId], enabled },
+      // On or off is also the answer to "Do you have it?" (utils/mission-status.js accountHave).
+      [accountId]: { ...state.accounts[accountId], enabled, have: enabled ? 'yes' : 'no' },
     },
   };
+}
+
+// A survey answer (utils/mission-status.js accountHave): 'yes' turns the account on, 'no' off,
+// 'unsure' keeps it on as Needs a look. Local only; the on/off change is what app.js tracks.
+export function answerHave(state, accountId, have) {
+  const a = state.accounts?.[accountId];
+  if (!a || !['yes', 'no', 'unsure'].includes(have)) return state;
+  return { ...state, accounts: { ...state.accounts, [accountId]: { ...a, have, enabled: have !== 'no' } } };
 }
 
 // Streak days are the player's local calendar day (YYYY-MM-DD).

@@ -1,0 +1,366 @@
+// Simple-mode walkthrough (2026-12): honest states, no deferral loop, per-account progress.
+// (a) "Couldn't check" came straight back as the next mission; (b) "ALL 4 STEPS DONE (3 skipped)"
+// with confetti; (c) My progress was one part bar; (d) a paused row's START looked switched off;
+// (e) the Marketplace picker started with every account ticked; (f) Apple ID asked whether it was
+// the same address as an iCloud the player had skipped.
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { createInitialState, updateMission, resumeMission, answerHave, toggleAccount, loadState, saveState } from '../src/state.js';
+import { MISSIONS } from '../src/data/missions.js';
+import { findMission } from '../src/data/custom-missions.js';
+import {
+  ITEM_STATES, ANSWER_STATES, answerState, missionState, isPaused, stateCounts, worthCelebrating, countsLine,
+  partnerAskGone, accountHave,
+} from '../src/utils/mission-status.js';
+import { visibleSteps, stepKey, markStep, progressFor, progressLabel, setReadLevel } from '../src/utils/reading.js';
+import { nextAvailableMission } from '../src/screens/city-map.js';
+import { renderNext, nextUp, pausedMissions, accountProgress } from '../src/screens/next.js';
+import { renderBriefing } from '../src/screens/briefing.js';
+import { renderDebrief } from '../src/screens/debrief.js';
+import { renderDistrict } from '../src/screens/district.js';
+import { fileDebrief, missionEventData, debriefRecord } from '../src/utils/debrief.js';
+import { restoreEvents } from '../src/utils/restore.js';
+import { nowPlayingText } from '../src/utils/focus-music.js';
+import { stateBadge } from '../src/components/state-badge.js';
+import { bootApp } from './helpers/app-harness.mjs';
+
+vi.setConfig({ testTimeout: 30000 });
+afterEach(() => vi.unstubAllGlobals());
+
+const byId = (id) => MISSIONS.find((m) => m.id === id);
+const simple = () => setReadLevel(createInitialState(), 'simplest');
+const store = (seed = {}) => {
+  const m = new Map(Object.entries(seed));
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } };
+};
+
+describe('four plain states, each an icon and a word', () => {
+  it('Done, Come back later, Doesn’t apply to me, Needs a look', () => {
+    expect(Object.keys(ITEM_STATES)).toEqual(['done', 'paused', 'na', 'look']);
+    for (const s of Object.values(ITEM_STATES)) {
+      expect(s.icon).toBeTruthy();
+      expect(s.word).toBeTruthy();
+    }
+    for (const id of Object.keys(ITEM_STATES)) {
+      const html = stateBadge(id);
+      expect(html).toContain(ITEM_STATES[id].icon);
+      expect(html).toContain(ITEM_STATES[id].word);
+      expect(html).toContain(`data-state="${id}"`);
+    }
+  });
+
+  it('one table maps an answer to a state; an option can say its own, and severity skip is paused', () => {
+    expect(answerState(null, 'skip')).toBe('paused');
+    expect(answerState(null, 'later')).toBe('paused');
+    expect(answerState(null, 'unsure')).toBe('look');
+    expect(answerState(null, 'no-account')).toBe('na');
+    expect(answerState(null, 'no-breaches')).toBeNull();
+    expect(answerState({ options: [{ value: 'need-account', severity: 'skip' }] }, 'need-account')).toBe('paused');
+    expect(answerState({ options: [{ value: 'none', state: 'na' }] }, 'none')).toBe('na');
+    expect(ANSWER_STATES.skip).toBe('paused');
+  });
+
+  it('a mission: done, paused, doesn’t apply, needs a look, or nothing yet', () => {
+    const gmail = byId('gmail-recon-breach');
+    let s = createInitialState();
+    expect(missionState(s, gmail)).toBeNull();
+    expect(missionState(updateMission(s, gmail.id, { status: 'completed', finding: 'no-breaches' }), gmail)).toBe('done');
+    expect(missionState(updateMission(s, gmail.id, { status: 'skipped', finding: 'skip' }), gmail)).toBe('paused');
+    expect(missionState(toggleAccount(s, 'gmail', false), gmail)).toBe('na');
+    // An answer that says "not sure" on a filed check: needs a look.
+    const unsureQ = MISSIONS.find((m) => m.debriefQs?.some((q) => q.options?.some((o) => o.value === 'unsure')));
+    const q = unsureQ.debriefQs.find((x) => x.options?.some((o) => o.value === 'unsure'));
+    s = updateMission(createInitialState(), unsureQ.id, { status: 'completed', [q.id]: 'unsure' });
+    expect(missionState(s, unsureQ)).toBe('look');
+  });
+});
+
+describe('(b) completion copy is honest', () => {
+  const FB = byId('facebook-recon-password');
+  function oneDoneThreeSkipped() {
+    let s = simple();
+    const keys = visibleSteps(FB, s).map(stepKey);
+    expect(keys.length).toBe(4);
+    s = markStep(s, FB.id, keys[0], 'done');
+    for (const k of keys.slice(1)) s = markStep(s, FB.id, k, 'skipped');
+    return s;
+  }
+
+  it('1 done and 3 skipped reads "1 done", "3 for later": no "ALL 4 STEPS DONE", no confetti', () => {
+    const s = oneDoneThreeSkipped();
+    const p = progressFor(s, FB.id, visibleSteps(FB, s));
+    expect(p.counts).toEqual({ done: 1, paused: 3, na: 0, look: 0 });
+    expect(countsLine(p.counts)).toBe('1 done, 3 for later');
+    expect(worthCelebrating(p.counts)).toBe(false);
+    const html = renderBriefing(s, FB.id);
+    expect(html).not.toContain('STEPS DONE');
+    expect(html).not.toContain('skipped)');
+    expect(html).toContain('1 done');
+    expect(html).toContain('3 for later');
+    expect(html).not.toContain('class="confetti"');
+    expect(html).not.toContain('Nice work');
+    expect(progressLabel(p)).toBe('1 done, 3 for later — file your report');
+    expect(nowPlayingText({ missionTitle: 'x', progress: p }).title).toBe('1 done, 3 for later · file your report');
+  });
+
+  it('every step done still celebrates', () => {
+    let s = simple();
+    for (const k of visibleSteps(FB, s).map(stepKey)) s = markStep(s, FB.id, k, 'done');
+    const html = renderBriefing(s, FB.id);
+    expect(html).toContain('ALL 4 STEPS DONE');
+    expect(html).toContain('class="confetti"');
+  });
+
+  it('nothing done (all skipped) is never a celebration', () => {
+    expect(worthCelebrating({ done: 0, paused: 0, na: 2, look: 0 })).toBe(false);
+    expect(worthCelebrating({ done: 2, paused: 1, na: 0, look: 0 })).toBe(false);
+    expect(worthCelebrating({ done: 1, paused: 0, na: 3, look: 0 })).toBe(true);
+  });
+});
+
+describe('(a) a paused mission is not the next one until Resume', () => {
+  it('Couldn’t check on the first mission: Next moves on, and stays moved on', () => {
+    let s = simple();
+    const first = nextAvailableMission(s);
+    s = updateMission(s, first.id, { status: 'skipped', finding: 'skip' });
+    expect(isPaused(s.missions[first.id])).toBe(true);
+    const second = nextAvailableMission(s);
+    expect(second.id).not.toBe(first.id);
+    expect(nextUp(s).mission.id).not.toBe(first.id);
+    s = updateMission(s, second.id, { status: 'skipped', finding: 'skip' });
+    expect([first.id, second.id]).not.toContain(nextAvailableMission(s).id);
+    expect(pausedMissions(s).map((m) => m.id)).toEqual([first.id, second.id]);
+  });
+
+  it('Resume makes it the next one again; skipping it again pauses it again', () => {
+    let s = simple();
+    const first = nextAvailableMission(s);
+    s = updateMission(s, first.id, { status: 'skipped', finding: 'skip' });
+    s = resumeMission(s, first.id, '2026-12-28T10:00:00.000Z');
+    expect(s.missions[first.id].resumedAt).toBe('2026-12-28T10:00:00.000Z');
+    expect(s.missions[first.id].status).toBe('skipped');
+    expect(nextAvailableMission(s).id).toBe(first.id);
+    expect(pausedMissions(s)).toEqual([]);
+    s = updateMission(s, first.id, { status: 'skipped', finding: 'skip' });
+    expect(s.missions[first.id].resumedAt).toBeUndefined();
+    expect(nextAvailableMission(s).id).not.toBe(first.id);
+  });
+
+  it('resumeMission leaves anything that is not paused alone', () => {
+    const s = updateMission(simple(), 'gmail-recon-breach', { status: 'completed', finding: 'no-breaches' });
+    expect(resumeMission(s, 'gmail-recon-breach')).toBe(s);
+    expect(resumeMission(s, 'outlook-recon-breach')).toBe(s);
+  });
+
+  it('right after a deferral: "Choose another task" and "Come back to this later", not the next card yet', () => {
+    const s = updateMission(simple(), 'gmail-recon-breach', { status: 'skipped', finding: 'skip' });
+    const html = renderNext(s, { filed: { id: 'gmail-recon-breach', reaction: { line: 'Kept open.', feeling: 'thinkingA' } } });
+    expect(html).toContain('Saved for later');
+    expect(html).toContain('data-action="next-choose"');
+    expect(html).toContain('Choose another task');
+    expect(html).toContain('data-action="next-later"');
+    expect(html).toContain('Come back to this later');
+    expect(html).not.toContain('data-next-card');
+    expect(html).not.toContain('class="confetti"');
+    const later = renderNext(s, { filed: { id: 'gmail-recon-breach', chose: 'later' } });
+    expect(later).toContain('You can stop here');
+    expect(later).toContain('data-paused-mission="gmail-recon-breach"');
+    // Chosen another: the card is a different mission, and the paused one has a full-strength Resume.
+    const after = renderNext(s);
+    expect(after).toMatch(/data-next-card="next" data-mission="(?!gmail-recon-breach)/);
+    expect(after).toContain('data-action="resume-mission" data-mission="gmail-recon-breach"');
+    expect(after).toContain('btn-resume');
+  });
+
+  it('only paused ones left: not "You did every mission"', () => {
+    let s = simple();
+    for (const m of MISSIONS) if (!m.legacy) s.missions[m.id] = { status: 'completed' };
+    s.missions['gmail-recon-breach'] = { status: 'skipped', finding: 'skip' };
+    const html = renderNext(s);
+    expect(html).not.toContain('You did every mission');
+    expect(html).toContain('data-next-card="paused-only"');
+    expect(html).toContain('data-paused-mission="gmail-recon-breach"');
+  });
+
+  it('in the real app: Resume, then Choose another task', async () => {
+    const s = updateMission(simple(), 'gmail-recon-breach', { status: 'skipped', finding: 'skip' });
+    const h = await bootApp({ state: s, hash: '#/next' });
+    await h.click('resume-mission', { mission: 'gmail-recon-breach' });
+    expect(h.state().missions['gmail-recon-breach'].resumedAt).toBeTruthy();
+    expect(h.location.hash).toBe('#/mission/gmail-recon-breach/briefing');
+    await h.click('next-choose');
+    await h.click('next-later');
+    expect(h.egress().filter((r) => r[0] === 'umami.track' && /resum|paused/.test(JSON.stringify(r)))).toEqual([]);
+  });
+});
+
+describe('(c) My progress lists each account with its checks and their states', () => {
+  it('Done, paused and not started show under their accounts; an account turned off says it doesn’t apply', () => {
+    let s = simple();
+    s = updateMission(s, 'gmail-recon-breach', { status: 'completed', finding: 'no-breaches' });
+    s = updateMission(s, 'outlook-recon-breach', { status: 'skipped', finding: 'skip' });
+    s = toggleAccount(s, 'yahoo', false);
+    const html = accountProgress(s, 'master-keys');
+    expect(html).toContain('data-account-progress="gmail"');
+    expect(html).toMatch(/data-check="gmail-recon-breach" data-check-state="done"/);
+    expect(html).toMatch(/data-check="outlook-recon-breach" data-check-state="paused"/);
+    expect(html).toMatch(/data-check="gmail-recon-login" data-check-state="none"/);
+    expect(html).toMatch(/data-account-progress="yahoo"[\s\S]*?data-state="na"/);
+    expect(renderNext(s)).toContain('data-account-progress-list');
+  });
+});
+
+describe('(d) a paused row in the district: its state in words and a full-strength RESUME', () => {
+  it('no SKIPPED + dim START; not dimmed with the done rows', () => {
+    const m = MISSIONS.find((x) => x.accountId === 'amazon' && x.phase === 'recon' && !x.legacy);
+    const s = updateMission(setReadLevel(createInitialState(), 'full'), m.id, { status: 'skipped' });
+    const html = renderDistrict(s, 'marketplace', 'recon');
+    const row = html.split('class="mission-row').find((r) => r.includes(`data-mission="${m.id}"`)) || '';
+    expect(row).toContain('--paused');
+    expect(row).toContain('Come back later');
+    expect(row).toContain('RESUME');
+    expect(row).toContain('btn-resume');
+    expect(row).not.toContain('SKIPPED');
+  });
+});
+
+describe('(e) the account picker starts with nothing selected', () => {
+  it('a new city: no chip pressed, the question says to tap each one, with "I’m not sure"', () => {
+    const html = renderDistrict(createInitialState(), 'marketplace', 'survey');
+    expect(html).toContain('Tap each one.');
+    expect(html).not.toMatch(/class="survey-chip is-on/);
+    expect(html).not.toMatch(/data-action="survey-have"[^>]*aria-pressed="true"/);
+    expect(html).toContain('data-action="survey-unsure"');
+  });
+
+  it('yes, no and not sure; a save without answers reads from what it holds', () => {
+    let s = createInitialState();
+    expect(accountHave(s, 'amazon')).toBeNull();
+    s = answerHave(s, 'amazon', 'yes');
+    expect(accountHave(s, 'amazon')).toBe('yes');
+    expect(s.accounts.amazon.enabled).toBe(true);
+    s = answerHave(s, 'ebay', 'no');
+    expect(s.accounts.ebay.enabled).toBe(false);
+    expect(accountHave(s, 'ebay')).toBe('no');
+    s = answerHave(s, 'uber', 'unsure');
+    expect(s.accounts.uber.enabled).toBe(true);
+    expect(accountHave(s, 'uber')).toBe('unsure');
+    // An old save: an account worked on counts as yes; one turned off as no.
+    const old = createInitialState();
+    old.missions['netflix-recon-breach'] = { status: 'completed' };
+    old.accounts.temu.enabled = false;
+    expect(accountHave(old, 'netflix')).toBe('yes');
+    expect(accountHave(old, 'temu')).toBe('no');
+  });
+
+  it('in the real app: tap = yes, tap again = don’t have, "I’m not sure about the rest" = needs a look', async () => {
+    const h = await bootApp({ state: createInitialState(), hash: '#/district/marketplace?tab=survey' });
+    await h.click('survey-have', { account: 'amazon' });
+    expect(accountHave(h.state(), 'amazon')).toBe('yes');
+    await h.click('survey-have', { account: 'amazon' });
+    expect(accountHave(h.state(), 'amazon')).toBe('no');
+    expect(h.state().accounts.amazon.enabled).toBe(false);
+    await h.click('survey-unsure', { district: 'marketplace' });
+    expect(accountHave(h.state(), 'netflix')).toBe('unsure');
+    expect(accountHave(h.state(), 'amazon')).toBe('no');
+    // Only the on/off change is sent, as before; the answer itself stays here.
+    const sent = h.egress().filter((r) => r[0] === 'umami.track');
+    expect(sent.every((r) => r[1] === 'account-toggled')).toBe(true);
+    expect(JSON.stringify(sent)).not.toContain('unsure');
+  });
+});
+
+describe('(f) "same address as your iCloud?" only when there is an iCloud check', () => {
+  const APPLE = 'apple_id-recon-breach';
+
+  it('iCloud paused or off: the question and its step are gone, and the check is done on its own', () => {
+    for (const s of [
+      updateMission(simple(), 'icloud-recon-breach', { status: 'skipped', finding: 'skip' }),
+      toggleAccount(simple(), 'icloud', false),
+    ]) {
+      expect(partnerAskGone(s, byId(APPLE))).toBe(true);
+      const m = findMission(s, APPLE);
+      expect(m.debriefQs.map((q) => q.id)).not.toContain('same_address');
+      expect(m.debriefQs[0].id).toBe('finding');
+      expect(m.debriefQs[0].showIf).toBeUndefined();
+      expect(visibleSteps(m, s).some((st) => /same (email )?address/i.test(st.text))).toBe(false);
+      for (const level of ['simplest', 'full']) {
+        const report = renderDebrief(setReadLevel(s, level), APPLE);
+        expect(report).not.toContain('data-question="same_address"');
+        expect(report).toContain('data-question="finding"');
+      }
+      const filed = fileDebrief(s, m, { finding: 'no-breaches', password_exposed: 'no' });
+      expect(filed.state.missions[APPLE].status).toBe('completed');
+      expect(missionEventData(m, filed.state.missions[APPLE]).same_address).toBeUndefined();
+    }
+  });
+
+  it('iCloud checked: asked, with "I don’t have iCloud" and "I’m not sure"; both check this address and are never sent', () => {
+    const s = updateMission(simple(), 'icloud-recon-breach', { status: 'completed', finding: 'no-breaches' });
+    const m = findMission(s, APPLE);
+    const q = m.debriefQs[0];
+    expect(q.id).toBe('same_address');
+    expect(q.options.map((o) => o.text)).toEqual(expect.arrayContaining(['I don’t have iCloud', 'I’m not sure']));
+    for (const v of ['no-partner', 'not-sure-same']) {
+      expect(debriefRecord(m, { same_address: v })).toBeNull(); // the breach question follows
+      const r = debriefRecord(m, { same_address: v, finding: 'no-breaches', password_exposed: 'no' });
+      expect(r.status).toBe('completed');
+      expect(missionEventData(m, r.record).same_address).toBeUndefined();
+    }
+    expect(missionEventData(m, { status: 'completed', same_address: 'different-address' }).same_address).toBe('different-address');
+    expect(renderDebrief(s, APPLE)).toContain('I don’t have iCloud');
+  });
+});
+
+describe('old saves restore without loss', () => {
+  // A save from before this change: skipped missions with no resumedAt, accounts with no `have`,
+  // a skipped step mark, and the old same_address answers.
+  function oldSave() {
+    const s = createInitialState();
+    s.reading = { level: 'simplest' };
+    s.missions['gmail-recon-breach'] = { status: 'completed', finding: 'no-breaches', completedAt: '2026-11-01T10:00:00.000Z' };
+    s.missions['outlook-recon-breach'] = { status: 'skipped', finding: 'skip' };
+    s.missions['apple_id-recon-breach'] = { status: 'completed', same_address: 'same-as-icloud', completedAt: '2026-11-02T10:00:00.000Z' };
+    s.missions['amazon-recon-activity'] = { status: 'skipped' };
+    s.accounts.ebay.enabled = false;
+    s.stepProgress = { 'facebook-recon-password': { marks: { a: 'done', b: 'skipped' }, at: '2026-11-03T10:00:00.000Z' } };
+    for (const a of Object.values(s.accounts)) delete a.have;
+    return s;
+  }
+
+  it('loads every field as it was, and reads the new states from it', () => {
+    const raw = JSON.stringify(oldSave());
+    const s = loadState(store({ 'rc.state': raw }));
+    const before = JSON.parse(raw);
+    for (const [id, rec] of Object.entries(before.missions)) expect(s.missions[id]).toEqual(rec);
+    expect(s.stepProgress).toEqual(before.stepProgress);
+    expect(s.accounts.ebay.enabled).toBe(false);
+    expect(missionState(s, byId('outlook-recon-breach'))).toBe('paused');
+    expect(missionState(s, byId('gmail-recon-breach'))).toBe('done');
+    expect(accountHave(s, 'ebay')).toBe('no');
+    expect(accountHave(s, 'amazon')).toBe('yes');
+    expect(accountHave(s, 'spotify')).toBeNull();
+    expect(nextAvailableMission(s).id).not.toBe('outlook-recon-breach');
+    expect(() => renderNext(s)).not.toThrow();
+  });
+
+  it('restore resends the same events as before: no resumedAt, no have, no new answers', () => {
+    const s = oldSave();
+    const before = restoreEvents(s);
+    let after = resumeMission(s, 'outlook-recon-breach');
+    after = answerHave(after, 'spotify', 'unsure');
+    expect(restoreEvents(after)).toEqual(before);
+    expect(JSON.stringify(before)).not.toMatch(/resumedAt|"have"/);
+  });
+
+  it('a save with the new fields writes and loads back unchanged', () => {
+    let s = oldSave();
+    s = resumeMission(s, 'outlook-recon-breach', '2026-12-28T10:00:00.000Z');
+    s = answerHave(s, 'spotify', 'unsure');
+    const st = store();
+    saveState(s, st);
+    const back = loadState(st);
+    expect(back.missions['outlook-recon-breach'].resumedAt).toBe('2026-12-28T10:00:00.000Z');
+    expect(back.accounts.spotify.have).toBe('unsure');
+    expect(stateCounts([missionState(back, byId('outlook-recon-breach'))])).toEqual({ done: 0, paused: 0, na: 0, look: 0 });
+  });
+});

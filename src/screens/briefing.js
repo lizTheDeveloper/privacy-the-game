@@ -7,7 +7,8 @@ import { DISTRICTS } from '../data/districts.js';
 import { renderHud } from '../components/hud.js';
 import { DISTRICT_DIALOGUE, PASSWORD_DIALOGUE } from '../data/dialogue.js';
 import { missionDistrict, MISSIONS } from '../data/missions.js';
-import { isMissionDoneIn } from '../utils/mission-status.js';
+import { isMissionDoneIn, worthCelebrating, countsLine } from '../utils/mission-status.js';
+import { stateBadge } from '../components/state-badge.js';
 import { esc } from './stats.js';
 import { missionSteps, questionOptions, showIfMatches } from '../utils/debrief.js';
 import { isPasswordMission, passwordResetNeed, notNeededReasons, emailBreachRecord, isPmFlagged, passwordReconNotes, reopenReasonLine, PM_MISSION_ID } from '../utils/password-need.js';
@@ -18,7 +19,7 @@ import { deck, splitWords, countWords } from '../components/deck.js';
 import { renderBankStep, renderBankLine } from '../components/bank-notes.js';
 import { missionUsesBankNotes, bankStepIndex } from '../utils/bank-notes.js';
 import { briefingLore } from '../utils/lore.js';
-import { readLevel, readLevelChosen, intelFor, visibleSteps, gearQuestions, progressFor, stepMarks, stepKey as stepKeyOf, canSayAlready, stepAnswers, readAloudOn, READ_LEVELS, READ_LEVEL_LABELS } from '../utils/reading.js';
+import { readLevel, readLevelChosen, intelFor, visibleSteps, gearQuestions, progressFor, stepMarks, stepKey as stepKeyOf, canSayAlready, stepAnswers, readAloudOn, READ_LEVELS, READ_LEVEL_LABELS, allHandledLine } from '../utils/reading.js';
 import { topTools } from '../components/top-tools.js';
 import { walkStepRow, walkProgress, gearAsk, passwordPlaceAsk, missionTrail, pathChips, helpPanel, devicesAsk, devicesAnswered, missionNeedsDevices, placeChip, placeSay } from '../components/walkthrough.js';
 import { plainText } from '../utils/readability.js';
@@ -879,6 +880,17 @@ function quickCheckPage(p) {
 }
 
 // Ask once. A different address needs its own check, so don't ask about its result yet.
+// The head of the all-handled card: "ALL 4 STEPS DONE ✓" only when all four were done; else what
+// they came to, each with its icon ("1 done ✓ · 3 for later ⏸").
+function allDoneHead(progress) {
+  const c = progress.counts || { done: progress.done, paused: progress.skipped, na: 0, look: 0 };
+  if (c.done === progress.total) {
+    return `<div class="focus-card-head">ALL ${progress.total} STEPS DONE &#10003;</div>`;
+  }
+  const parts = ['done', 'paused', 'na', 'look'].filter((k) => c[k]).map((k) => stateBadge(k, { word: countsLine({ [k]: c[k] }) }));
+  return `<div class="focus-card-head focus-card-head--counts" data-step-counts>${parts.join(' ')}</div>`;
+}
+
 function sharedAddressPage(p, step) {
   const { mission, state, level } = p;
   const { q, answers } = askOf(state, mission, step);
@@ -995,14 +1007,16 @@ function stepModePage(p) {
   const report = stepReportAnswers(state, mission);
   const sends = Boolean(report && (allDone || progress.handled === total - 1));
   const phone = simple && step ? phoneCard(p, step, opened, sends, bankHere) : null;
+  // Confetti and "Nice work" only for real work with nothing left for later.
+  const celebrate = worthCelebrating(progress.counts);
   const card = phone ? phone.html : allDone
     ? `
       <div class="focus-card is-done" data-step-card>
-        <div class="focus-card-head">ALL ${total} STEPS DONE &#10003;${progress.skipped ? ` <span>(${progress.skipped} skipped)</span>` : ''}</div>
+        ${allDoneHead(progress)}
         ${sends
-          ? `<p class="focus-step-text">Nice work. Scout has your answers.</p>
+          ? `<p class="focus-step-text">${celebrate ? 'Nice work. ' : ''}Scout has your answers.</p>
         <button class="btn-primary focus-go" data-action="file-from-steps" data-mission="${mission.id}">SEND IT TO SCOUT &#9654;</button>`
-          : `<p class="focus-step-text">Nice work. Now tell Scout what you found.</p>
+          : `<p class="focus-step-text">${celebrate ? 'Nice work. Now tell Scout what you found.' : progress.counts?.paused ? 'Tell Scout what you found so far. The steps for later stay on your list.' : 'Now tell Scout what you found.'}</p>
         <a class="btn-primary focus-go" href="#/mission/${mission.id}/debrief" data-action="i-did-it" data-mission="${mission.id}">REPORT BACK &#9654;</a>`}
         ${simple ? '' : `<button class="walk-link" data-action="step-back" data-mission="${mission.id}">&#8592; Back to the last step</button>`}
       </div>`
@@ -1040,14 +1054,14 @@ function stepModePage(p) {
     const settings = simplePlaceAsk(state, mission, missionStepList, current) + gearAsk(state, gearQuestions(allSteps)) + accountSite(mission, missionStepList, p.goUrl);
     const simpleBody = `
       ${walkProgress(progress, { bare: true, key: `steps:${mission.id}`, size: 'big' })}
-      ${allDone ? confetti() : ''}
+      ${allDone && celebrate ? confetti() : ''}
       ${card}
       ${settings ? `<details class="focus-steps-peek"><summary>Options</summary>${settings}</details>` : ''}
       ${p.extras ? `<details class="focus-steps-peek"><summary>More info</summary>${p.extras}</details>` : ''}
       ${bankLine}
       ${allDone ? '' : `<div class="focus-actions focus-actions--quiet"><a class="walk-link" href="#/mission/${mission.id}/debrief" data-action="i-did-it" data-mission="${mission.id}">Finished already? Report back</a></div>`}
 `;
-    return pageShell(state, p, simpleBody, 'brief-steps-mode brief-simple', top, topTools(state, level, phone?.say || ['All steps done.'], phone?.upcoming || []));
+    return pageShell(state, p, simpleBody, 'brief-steps-mode brief-simple', top, topTools(state, level, phone?.say || [`${allHandledLine(progress)}.`], phone?.upcoming || []));
   }
   const body = `
       <div class="focus-mission">${titleTop ? `${titleTop}: ` : ''}${titleBottom}</div>

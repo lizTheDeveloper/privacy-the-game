@@ -17,6 +17,7 @@ import { phoneStepsFor } from '../data/phone-routes.js';
 // Everything here stays in this browser. None of it is ever sent to track().
 
 import { missionSteps } from './debrief.js';
+import { answerState, stepState, stateCounts, countsLine, partnerAskGone } from './mission-status.js';
 import { plainText } from './readability.js';
 
 // Two levels (Liz 2026-11-17: "merge simple and simplest into a single view"). Simple is the
@@ -197,6 +198,9 @@ export function setGear(state, group, value) {
 export { stepKey } from './step-key.js';
 import { stepKey } from './step-key.js';
 
+// The "same address as your iCloud?" step, in Advanced and in Simple (data/missions.js, mission-simple.js).
+const SAME_ADDRESS_STEP = /^(Same address as your|Is this the same (email )?address as your)\b/;
+
 // The steps this player sees, in order: the Simplest ones where the mission has them, minus
 // steps for devices the player said they don't have.
 export function visibleSteps(mission, state, level = readLevel(state)) {
@@ -209,7 +213,10 @@ export function visibleSteps(mission, state, level = readLevel(state)) {
   const all = simple ? phoneStepsFor(mission, original, phone).map(st => forPhone(st, phone)) : original;
   const hasOtherSteps = phoneOnly && mission.id !== 'device_security-fortify-computer' && all.some(step => gearTag(step)?.group !== 'computer');
   const asked = Object.fromEntries(gearQuestions(all).map((q) => [q.group, q.options]));
+  // No "Same address as your iCloud?" step when that question isn't asked (mission-status.js).
+  const noPartnerAsk = Boolean(mission.partnerAskGone) || partnerAskGone(state, mission);
   return all.filter((st) => {
+    if (noPartnerAsk && (st.ask === 'same_address' || SAME_ADDRESS_STEP.test(plainText(st.text || '')))) return false;
     const tag = gearTag(st);
     if (hasOtherSteps && tag?.group === 'computer') return false;
     if (!tag || !asked[tag.group]) return true;
@@ -253,24 +260,44 @@ export function setStepAnswer(state, missionId, questionId, value, now = new Dat
 }
 
 // Where the player is: how many steps are handled, and which one is next (-1 when all are).
+// counts: the four plain states over the steps (utils/mission-status.js): a skipped step is
+// "for later", a step whose answer says so is "needs a look" or "doesn't apply".
 export function progressFor(state, missionId, steps) {
   const marks = stepMarks(state, missionId);
+  const answers = stepAnswers(state, missionId);
   let done = 0;
   let skipped = 0;
   let current = -1;
+  const states = [];
   steps.forEach((st, i) => {
     const m = marks[stepKey(st)];
     if (m === 'done') done++;
     else if (m === 'skipped') skipped++;
     else if (current === -1) current = i;
+    states.push(stepState(m, st.ask ? answerState(null, answers[st.ask]) : null));
   });
-  return { done, skipped, total: steps.length, handled: done + skipped, current };
+  return { done, skipped, total: steps.length, handled: done + skipped, current, counts: stateCounts(states) };
+}
+
+// Each step's state (or null while it is still to do), in order.
+export function stepStates(state, mission, steps) {
+  const marks = stepMarks(state, mission.id);
+  const answers = stepAnswers(state, mission.id);
+  const q = (id) => mission.debriefQs?.find((x) => x.id === id) || null;
+  return steps.map((st) => stepState(marks[stepKey(st)], st.ask ? answerState(q(st.ask), answers[st.ask]) : null));
+}
+
+// Every step handled, said honestly: "All steps done" only when they all were; else the counts,
+// like "1 done, 3 for later" (the walkthrough read "ALL 4 STEPS DONE (3 skipped)").
+export function allHandledLine(p) {
+  const c = p.counts || { done: p.done, paused: p.skipped };
+  return c.done === p.total ? 'All steps done' : countsLine(c);
 }
 
 // The short line for a mission row or the city's "pick up where you left off".
 export function progressLabel(p) {
   if (!p.total || !p.handled) return '';
-  if (p.current === -1) return 'All steps done — file your report';
+  if (p.current === -1) return `${allHandledLine(p)} — file your report`;
   return `Step ${p.current + 1} of ${p.total}`;
 }
 

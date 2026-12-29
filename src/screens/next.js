@@ -6,7 +6,7 @@ import { findMission } from '../data/custom-missions.js';
 import { ACCOUNTS } from '../data/accounts.js';
 import { nextAvailableMission } from './city-map.js';
 import { notMineButton } from './briefing.js';
-import { missionsInProgress, visibleSteps, progressFor, intelFor, simpleTitle } from '../utils/reading.js';
+import { missionsInProgress, visibleSteps, progressFor, intelFor, simpleTitle, plainWords, simpleLead, stepStates } from '../utils/reading.js';
 import { esc } from './stats.js';
 import { fillBar } from '../components/fill-bar.js';
 import { confetti } from '../components/celebrate.js';
@@ -15,7 +15,8 @@ import { browserStatus, saveNote } from '../components/browser-warning.js';
 import { QUICK_QUESTS, isFeatured } from '../data/quests.js';
 import { questTarget } from './quick-quest.js';
 import { MISSIONS, missionDistrict } from '../data/missions.js';
-import { isMissionDoneIn } from '../utils/mission-status.js';
+import { isMissionDoneIn, isMissionInPlay, isPaused, isFiledForNow, missionState, stateCounts, countsLine } from '../utils/mission-status.js';
+import { stateBadge } from '../components/state-badge.js';
 
 // Good news gets confetti (Liz 2026-11-18: "a little bit more celebration when things are good").
 const GOOD = new Set(['happy', 'proud', 'hug']);
@@ -61,7 +62,8 @@ export { simpleTitle };
 
 // The mission to show, and how: half-done first (so nobody loses their place), then the next one.
 export function nextUp(state) {
-  for (const id of missionsInProgress(state, (rec) => Boolean(rec?.status))) {
+  // A resumed paused mission with new ticks is half-done again (isFiledForNow).
+  for (const id of missionsInProgress(state, isFiledForNow)) {
     const mission = findMission(state, id);
     if (!mission) continue;
     const progress = progressFor(state, id, visibleSteps(mission, state, 'simplest'));
@@ -71,11 +73,77 @@ export function nextUp(state) {
   return mission ? { mission, progress: null, kind: 'next' } : null;
 }
 
+// Paused missions ("Couldn't check", "I'll come back"), in the game's order: never the next one
+// on their own (city-map.js nextAvailableMission), so each has its own RESUME here.
+export function pausedMissions(state) {
+  const ids = Object.entries(state?.missions || {}).filter(([, rec]) => isPaused(rec)).map(([id]) => id);
+  const order = new Map(MISSIONS.map((m, i) => [m.id, i]));
+  return ids
+    .map((id) => findMission(state, id))
+    .filter((m) => m && !m.legacy && isMissionInPlay(state, m))
+    .sort((a, b) => (order.get(a.id) ?? 1e9) - (order.get(b.id) ?? 1e9));
+}
+
+// RESUME: full strength (the walkthrough's dim START on a skipped row looked switched off).
+export function resumeButton(mission) {
+  return `<button type="button" class="btn-secondary btn-resume" data-action="resume-mission" data-mission="${mission.id}">Resume</button>`;
+}
+
+function pausedList(state, list = pausedMissions(state)) {
+  if (!list.length) return '';
+  return `<section class="next-paused" data-next-paused>
+      <h2 class="next-paused-head">${stateBadge('paused', { word: 'For later' })}</h2>
+      <ul class="state-list">${list.map((m) => `<li data-paused-mission="${m.id}"><span class="state-list-name">${esc(simpleTitle(m))}<span class="state-list-what">${esc(simpleLead(m) || '')}</span></span>${resumeButton(m)}</li>`).join('')}</ul>
+    </section>`;
+}
+
+// What a check is called under its account in My progress: its plain line, else the start of its name.
+function checkName(mission) {
+  return simpleLead(mission) || plainWords(mission.title.split(':')[0]);
+}
+
+// My progress, account by account (the walkthrough: only a part bar, never which checks were done or
+// skipped): each account in the district with each of its checks and the state it is in.
+export function accountProgress(state, districtId) {
+  if (!districtId) return '';
+  const accounts = Object.entries(ACCOUNTS).filter(([, a]) => a.district === districtId);
+  const rows = accounts.map(([id, account]) => {
+    const missions = MISSIONS.filter((m) => m.accountId === id && !m.legacy && (isMissionInPlay(state, m) || state.missions?.[m.id]?.status));
+    const off = state.accounts?.[id]?.enabled === false;
+    if (off) {
+      return `<li class="account-progress" data-account-progress="${id}"><div class="account-progress-head account-progress-head--off"><span>${esc(account.name)}</span>${stateBadge('na')}</div></li>`;
+    }
+    if (!state.accounts?.[id] || !missions.length) return '';
+    const unsure = state.accounts[id].have === 'unsure';
+    const states = missions.map((m) => missionState(state, m));
+    const started = missions.map((m, i) => !states[i] && progressFor(state, m.id, visibleSteps(m, state, 'simplest')).handled > 0);
+    const checks = missions.map((m, i) => {
+      const st = states[i];
+      const none = started[i] ? 'Started' : 'Not started';
+      return `<li data-check="${m.id}" data-check-state="${st || 'none'}"><span class="state-list-name">${esc(checkName(m))}</span>${st ? stateBadge(st) : `<span class="state-none">${none}</span>`}</li>`;
+    }).join('');
+    // Folded, one line each: the account and what its checks came to ("1 done, 1 for later, 3 to do").
+    const todo = states.filter((x) => !x).length;
+    const line = [countsLine(stateCounts(states)), todo ? `${todo} to do` : ''].filter(Boolean).join(', ');
+    const open = states.some(Boolean) || started.some(Boolean);
+    return `<li class="account-progress" data-account-progress="${id}"><details${open ? ' open' : ''}><summary class="account-progress-head"><span>${esc(account.name)}</span><span class="account-progress-line">${unsure ? stateBadge('look') : ''}${esc(line)}</span></summary><ul class="state-list">${checks}</ul></details></li>`;
+  }).join('');
+  return rows ? `<ul class="account-progress-list" data-account-progress-list>${rows}</ul>` : '';
+}
+
 function guideLead(mission) {
   return mission.simple?.quickCheck ? 'Was your email leaked?' : intelFor(mission, 'simplest').intel;
 }
 
 function nextCard(state, up, first) {
+  if (!up && pausedMissions(state).length) {
+    // Not "You did every mission": the ones for later are still there.
+    return `<section class="next-card" data-next-card="paused-only">
+      <div class="next-label">FOR LATER</div>
+      <h1 class="focus-title"><span class="focus-title-main">The rest are for later.</span></h1>
+      <p class="focus-lead">Everything else is done. Tap Resume on one when you are ready.</p>
+    </section>`;
+  }
   if (!up) {
     return `<section class="next-card" data-next-card="done">
       <div class="next-label">ALL DONE</div>
@@ -91,7 +159,7 @@ function nextCard(state, up, first) {
   // Bars, not numbers (Liz 2026-11-18): how far along, or how long it is.
   const meta = kind === 'resume'
     ? (progress.current === -1
-      ? 'You did all the steps. Now tell Scout what you found.'
+      ? (progress.skipped ? `${countsLine(stepCountsOf(state, mission))}. Tell Scout what you found so far.` : 'You did all the steps. Now tell Scout what you found.')
       : `${fillBar({ key: `steps:${mission.id}`, done: progress.handled, total: progress.total, size: 'big', label: `Step ${progress.current + 1} of ${progress.total}` })}Pick up where you left off.`)
     : `${steps > 1 && !mission.simple?.quickCheck ? fillBar({ key: `steps:${mission.id}`, done: 0, total: steps, label: `${steps} steps` }) : ''}About ${mission.estimatedMinutes} min`;
   const go = kind === 'resume' ? 'KEEP GOING' : 'START';
@@ -119,12 +187,39 @@ export function featuredNudge(state, now = new Date(), shownId = null) {
   }).join('');
 }
 
+function stepCountsOf(state, mission) {
+  return stateCounts(stepStates(state, mission, visibleSteps(mission, state, 'simplest')));
+}
+
+// Right after a "Couldn't check" / "I'll come back": two plain ways on, not the next card at once.
+function deferredChoice(state, filed) {
+  if (filed.chose === 'later') {
+    return `<div class="next-sent" data-next-sent data-deferred="later">
+        <div class="next-sent-head next-sent-head--paused">${stateBadge('paused', { word: 'Saved for later' })}</div>
+        <p class="next-sent-text">You can stop here. It waits under “For later”, with a Resume button.</p>
+        <button type="button" class="btn-secondary next-choice" data-action="next-choose">Choose another task</button>
+      </div>`;
+  }
+  return `<div class="next-sent" data-next-sent data-deferred="ask">
+        <div class="next-sent-head next-sent-head--paused">${stateBadge('paused', { word: 'Saved for later' })}</div>
+        ${filed.reaction ? renderScout(filed.reaction.line, { feeling: filed.reaction.feeling }) : ''}
+        <div class="next-choices">
+          <button type="button" class="btn-primary next-choice" data-action="next-choose">Choose another task</button>
+          <button type="button" class="btn-secondary next-choice" data-action="next-later">Come back to this later</button>
+        </div>
+      </div>`;
+}
+
 export function renderNext(state, { filed = null, notMine = null, now = new Date() } = {}) {
   const up = nextUp(state);
+  // Just paused: the choice comes first; the next card waits until "Choose another task".
+  const deferred = Boolean(filed && isPaused(state.missions?.[filed.id]));
   const anyDone = Object.values(state.missions || {}).some((m) => m?.status);
   const good = Boolean(filed && GOOD.has(filed.reaction?.feeling));
   const clean = filed && state.missions?.[filed.id]?.finding === 'no-breaches' && findMission(state, filed.id)?.simple?.quickCheck;
-  const sent = clean
+  const sent = deferred
+    ? deferredChoice(state, filed)
+    : clean
     ? `<div class="next-sent" data-next-sent data-celebrate>${confetti()}<div class="next-cheer">Nice work!</div>
         <p>${simpleTitle(findMission(state, filed.id))} checked. You can stop here.</p></div>`
     : filed && state.missions?.[filed.id]?.status
@@ -134,6 +229,7 @@ export function renderNext(state, { filed = null, notMine = null, now = new Date
         ${filed.reaction ? renderScout(filed.reaction.line, { feeling: filed.reaction.feeling }) : ''}
       </div>`
     : '';
+  const progressDistrict = missionDistrict(findMission(state, filed?.id) || up?.mission || {}) || '';
   const account = notMine && ACCOUNTS[notMine];
   const dropped = account && state.accounts?.[notMine]?.enabled === false
     ? `<div class="next-sent" data-not-mine>
@@ -144,14 +240,16 @@ export function renderNext(state, { filed = null, notMine = null, now = new Date
   return `
   <div class="brief brief-focus brief-simple next-page scanlines" style="min-height: 100vh; display: flex; flex-direction: column; background: linear-gradient(180deg, #090B10 0%, #0d1018 40%, #121828 100%);">
     ${renderHud(state, { nextLink: false, tools: topTools(state, 'simplest', [
-      ...htmlLines(sent || dropped), ...(up ? [simpleTitle(up.mission), guideLead(up.mission), up.kind === 'resume' ? 'Tap Keep going.' : 'Tap Start.'] : ['You did every mission.'])
+      ...htmlLines(sent || dropped), ...(deferred ? [] : up ? [simpleTitle(up.mission), guideLead(up.mission), up.kind === 'resume' ? 'Tap Keep going.' : 'Tap Start.'] : pausedMissions(state).length ? ['The rest are for later.'] : ['You did every mission.'])
     ]) })}
     <div class="focus-col">
       ${sent}${dropped}
-      ${nextCard(state, up, !anyDone && !sent)}
-      ${featuredNudge(state, now, up?.mission?.id)}
+      ${deferred ? '' : nextCard(state, up, !anyDone && !sent)}
+      ${deferred ? '' : featuredNudge(state, now, up?.mission?.id)}
+      ${deferred && filed.chose !== 'later' ? '' : pausedList(state)}
       ${browserStatus()?.kind ? `<p class="next-saved">${saveNote('next')}</p>` : ''}
-      <details class="guide-progress"><summary>My progress</summary>${browserStatus()?.kind ? '' : `<p class="next-saved">${saveNote('next')}</p>`}${districtBar(state, missionDistrict(findMission(state, filed?.id) || up?.mission || {}) || '', barMission(state, filed, up))}
+      <details class="guide-progress"><summary>My progress</summary>${browserStatus()?.kind ? '' : `<p class="next-saved">${saveNote('next')}</p>`}${districtBar(state, progressDistrict, barMission(state, filed, up))}
+      ${accountProgress(state, progressDistrict)}
       <a class="focus-notnow next-city" href="#/city">See the whole city</a></details>
     </div>
   </div>`;

@@ -8,11 +8,12 @@ import { twoFactorAction, twoFactorMethod } from './two-factor.js';
 import { updateMission } from '../state.js';
 import { isPasswordMission, passwordResetNeed, reopenStaleNotNeeded, PM_MISSION_ID } from './password-need.js';
 import { pmNumbers, applyBurst } from './pm-numbers.js';
-import { isMissionDone } from './mission-status.js';
+import { isMissionDone, answerState } from './mission-status.js';
 import { checklistFor } from '../data/broker-checklists.js';
 import { materializeLegacy, recordChecklist } from './broker-state.js';
 
 const DEFERRED = new Set(['skip', 'later']);
+const SENT_SAME_ADDRESS = /^(same-as-[a-z_]+|different-address|skip)$/;
 
 export function questionOptions(q, state) {
   if (q.optionsFrom === 'password-accounts') {
@@ -107,8 +108,8 @@ export function debriefRecord(mission, answers) {
   }
   // Deferred: a "skip"/"later" value, or any option marked severity 'skip'
   // (like "Need to create an account first -- I'll come back").
-  const deferred = shown.some((q) => [a[q.id]].flat().some((v) => DEFERRED.has(v)
-    || q.options?.some((o) => o.value === v && o.severity === 'skip')));
+  // Which answers pause a check is read from one table (mission-status.js answerState).
+  const deferred = shown.some((q) => [a[q.id]].flat().some((v) => DEFERRED.has(v) || answerState(q, v) === 'paused'));
   let status = deferred ? 'skipped' : 'completed';
   // Every answered question is kept by its id, so a reopened debrief shows it.
   // Local only: missionEventData sends just its own keys.
@@ -156,7 +157,8 @@ export function missionEventData(mission, record) {
     method: record.method ? twoFactorMethod(record) : undefined,
     // Recon X4 (ruling 2026-10-07): which address a Google / Apple ID /
     // Microsoft check is, so build.sql counts a different address on its own.
-    same_address: record.same_address,
+    // Only the answers the collective job reads; "I don't have iCloud" / "I'm not sure" stay here.
+    same_address: SENT_SAME_ADDRESS.test(record.same_address ?? '') ? record.same_address : undefined,
   };
   for (const k of Object.keys(data)) if (data[k] === undefined || data[k] === null) delete data[k];
   return data;
