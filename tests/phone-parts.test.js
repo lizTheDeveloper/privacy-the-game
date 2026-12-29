@@ -78,3 +78,20 @@ it('offers a way past scanning a code on the same phone and preserves progress k
   expect(phoneParts(steps[1])[steps[1].passkeyChoice]).toMatch(/Passkey/);
   expect(phoneParts(steps[1]).join(' ')).toContain('manual setup');
 });
+
+it('keeps the updated broker opt-outs in short phone steps', () => {
+  const whitepages = mobileSteps('people_search-fortify-web-forms', 'iphone')
+    .find(step => step.url === 'https://www.whitepages.com/suppression-requests');
+  expect(phoneParts(whitepages)).toEqual([
+    'In another tab, search your name on whitepages.com.',
+    'Copy the web address of your listing.',
+    'Return to the opt-out page. Paste that address.',
+  ]);
+  const spydialer = mobileSteps('people_search-fortify-extended-sweep-2', 'android')
+    .find(step => step.url === 'https://www.spydialer.com/optout');
+  expect(phoneParts(spydialer)).toEqual([
+    'On SpyDialer, enter your name and email to request the opt-out link.',
+    'Open the link SpyDialer emails you.',
+    'Fill in the form to match your listing.',
+  ]);
+});

@@ -721,9 +721,15 @@ export const PHONE_STEPS = {
     "On Experian’s own site, sign in or create an account.",
     "Verify your identity there using your Social Security number and personal details."
   ],
-  "Whitepages: Go to suppression requests, search your name, find your listing, request removal": [
-    "On Whitepages, open suppression requests. Search for your name.",
-    "Find your listing. Request removal."
+  "Whitepages: search your name on whitepages.com, copy the web address of your listing, and paste it on the opt-out page": [
+    "In another tab, search your name on whitepages.com.",
+    "Copy the web address of your listing.",
+    "Return to the opt-out page. Paste that address."
+  ],
+  "SpyDialer: ask for its opt-out link by email (then fill in the form that link opens, to match your listing)": [
+    "On SpyDialer, enter your name and email to request the opt-out link.",
+    "Open the link SpyDialer emails you.",
+    "Fill in the form to match your listing."
   ],
   "BeenVerified: Go to their opt-out FAQ, follow the steps to search and remove": [
     "Open BeenVerified’s opt-out FAQ. Search for your listing.",

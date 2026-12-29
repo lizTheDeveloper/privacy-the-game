@@ -298,7 +298,7 @@ export const RECLAMATION_MISSIONS = [
       { text: "Spokeo: search your name on spokeo.com and copy the web address of the page about you", url: "https://www.spokeo.com" },
       { text: "Spokeo: on the opt-out page, paste that web address with your email and tap “Opt Out”", url: "https://www.spokeo.com/optout" },
       { text: "Spokeo: tap the link in the email Spokeo sends you", elsewhere: true },
-      { text: "Whitepages: Go to suppression requests, search your name, find your listing, request removal", url: "https://www.whitepages.com/suppression-requests" },
+      { text: "Whitepages: search your name on whitepages.com, copy the web address of your listing, and paste it on the opt-out page", url: "https://www.whitepages.com/suppression-requests" },
       { text: "BeenVerified: Go to their opt-out FAQ, follow the steps to search and remove", url: "https://www.beenverified.com/faq/opt-out/" },
     ],
     debriefQs: OPTOUT_DEBRIEF,
@@ -422,7 +422,7 @@ export const RECLAMATION_MISSIONS = [
     briefing: "Phone-lookup and people-finder sites that aggregate public records. PeopleWhiz runs a whole network of mirror sites (Peoplewhizr, Peoplewiz, Peoplewizard, etc.) — one opt-out covers them all. SpyDialer, Anywho, and QuickPeopleTrace each need their own removal.",
     steps: [
       { text: 'PeopleWhiz (covers all Peoplewiz* mirrors): use the opt-out link on its site' },
-      { text: "SpyDialer: on the consumer page, find your listing and submit the opt-out", url: "https://www.spydialer.com/consumers/" },
+      { text: "SpyDialer: ask for its opt-out link by email (then fill in the form that link opens, to match your listing)", url: "https://www.spydialer.com/optout" },
       { text: 'Anywho: its opt-out link now leads to Spokeo’s opt-out form', url: 'https://www.anywho.com/optout' },
       { text: 'QuickPeopleTrace: use the opt-out link on its site', elsewhere: true },
       { text: 'Usatrace: use the opt-out link on its site' },
