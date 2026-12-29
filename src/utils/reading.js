@@ -74,14 +74,20 @@ export function intelFor(mission, level) {
 export function simpleTitle(mission) {
   if (mission.simpleTitle) return mission.simpleTitle;
   const colon = mission.title.indexOf(':');
-  return colon > -1 ? mission.title.slice(colon + 1).trim() : mission.title;
+  return plainWords(colon > -1 ? mission.title.slice(colon + 1).trim() : mission.title);
 }
 
 // Simple's plain words for the jargon in a mission's name, wherever a side screen shows it in full
-// (What you can do, the Big Check): 2FA is "Two-step sign-in", a sweep is a check. Advanced keeps
-// the names as they are.
+// (What you can do, the Big Check): 2FA is "Two-step sign-in", a sweep, an audit or a recon is a
+// check. Advanced keeps the names as they are.
 export function plainWords(text) {
   return String(text ?? '')
+    .replace(/\bPassword & Activity Recon:/g, 'Check password and activity:')
+    .replace(/\bBreach Recon:/g, 'Check for leaks:')
+    .replace(/\b(Password|Account|Claims) Recon:/g, (_, what) => `Check your ${what.toLowerCase()}:`)
+    .replace(/^Audit\b/, 'Check')
+    // The streaming mission's own name is left as it is.
+    .replace(/(?<!Password )\bAudit\b/g, 'Check')
     .replace(/\b2FA\b/g, 'Two-step sign-in')
     .replace(/\bSWEEP\b/g, 'CHECK')
     .replace(/\bSweep\b/g, 'Check')

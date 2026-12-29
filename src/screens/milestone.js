@@ -87,7 +87,7 @@ export function renderMilestone(state, districtId) {
     <div class="milestone-stats" style="position: relative; display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin-bottom: 44px;">
       <div style="min-width: 150px; padding: 20px 28px; text-align: center; background: rgba(198,255,0,0.06); border: 1px solid rgba(198,255,0,0.25);">
         <div style="font-family: var(--font-mono); font-size: 36px; font-weight: 700; color: var(--lime); text-shadow: 0 0 15px rgba(198,255,0,0.3);">${accountsSecured}</div>
-        <div style="font-family: var(--font-title); font-size: 11px; font-weight: 600; letter-spacing: 1px; color: var(--lime); margin-top: 6px;">ACCOUNTS SECURED</div>
+        <div style="font-family: var(--font-title); font-size: 11px; font-weight: 600; letter-spacing: 1px; color: var(--lime); margin-top: 6px;">${simple ? 'ACCOUNTS CHECKED AND FIXED' : 'ACCOUNTS SECURED'}</div>
       </div>
       ${addressesBreached === null ? '' : `<div style="min-width: 150px; padding: 20px 28px; text-align: center; background: rgba(255,159,0,0.06); border: 1px solid rgba(255,159,0,0.25);">
         <div style="font-family: var(--font-mono); font-size: 36px; font-weight: 700; color: var(--amber); text-shadow: 0 0 15px rgba(255,159,0,0.3);">${addressesBreached}</div>

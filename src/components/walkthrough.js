@@ -2,6 +2,7 @@
 // lit with DONE and Help, menu paths (Settings → Privacy → Ads) are chips, and a bar says
 // how far along the player is. See utils/reading.js for the why.
 
+import { PWNED_PASSWORDS_URL } from '../data/pwned-passwords-step.js';
 import { plainText } from '../utils/readability.js';
 import { GEAR_GROUPS, gearChoice, stepKey, stepMarks, readLevel } from '../utils/reading.js';
 import { PASSWORD_MANAGERS } from '../data/missions-passwords.js';
@@ -47,6 +48,21 @@ function splitOutsideBrackets(text) {
 // The words "Stuck?" opens for a step: the step's own help, else what usually helps.
 const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
+// Sites that are checked without signing in (look-ups and opt-out forms). "Sign in first" there
+// reads as "type your password here", which the game tells players never to do.
+const NO_SIGN_IN = new Set(['haveibeenpwned.com', 'coveryourtracks.eff.org', 'exif.tools', 'namechk.com',
+  'transparencyreport.google.com', 'global-privacy-control.vercel.app', 'spokeo.com', 'whitepages.com',
+  'truepeoplesearch.com', 'fastpeoplesearch.com', 'beenverified.com', 'usphonebook.com', 'thatsthem.com',
+  'smartbackgroundchecks.com', 'searchpeoplefree.com', 'spydialer.com', 'anywho.com']);
+
+function openHelp(url) {
+  const open = 'Tap the OPEN button. A new page opens.';
+  // The one page that asks for a password (data/pwned-passwords-step.js).
+  if (url.startsWith(PWNED_PASSWORDS_URL)) return `${open} You don’t need to sign in. Type a password there only if the address says haveibeenpwned.com.`;
+  if (NO_SIGN_IN.has(hostOf(url))) return `${open} This site never needs your password. If it asks for one, close it.`;
+  return `${open} If it asks you to sign in, sign in first.`;
+}
+
 // What to try when a step won't work: a few short lines about THIS step, in plain words.
 // `site` is the page the step happens on when it has no link of its own.
 // No line says "skip": the panel's own button does that (helpPanel).
@@ -67,7 +83,7 @@ export function stuckHelp(step, { site } = {}) {
   }
   const label = text.match(/["“]([^"”]{2,40})["”]/)?.[1];
   if (/^(Enter|Type)\b/i.test(text)) lines.push('Find the empty box on the page. Tap it and type. Then tap the button next to it.');
-  else if (step.url) lines.push('Tap the OPEN button. A new page opens. If it asks you to sign in, sign in first.');
+  else if (step.url) lines.push(openHelp(step.url));
   else if (/^(Note|Read|Look|Review|Check|Scroll|Flag)\b/i.test(text) || /results/i.test(text)) {
     lines.push('The answer is on the page you have open. Scroll down to see all of it.');
   } else if (/^(Open|Go)\b/i.test(text) && !site) {

@@ -190,7 +190,7 @@ function deviceList(state, accountId) {
           <input class="devices-input" type="text" maxlength="40" autocomplete="off" data-device-input aria-label="Add a device" placeholder="e.g. old tablet">
           <button type="button" class="interior-btn interior-btn--quiet" data-action="add-device" data-building="${esc(accountId)}">ADD</button>
         </div>
-        <div class="dim interior-note">Kept on this phone only. Nothing here is sent anywhere.</div>
+        <div class="dim interior-note">Kept in this browser only. Nothing here is sent anywhere.</div>
         </details>
       </div>`;
 }

@@ -476,8 +476,19 @@ export const RECON_ACCOUNT_MISSIONS = [
     steps: [
       ...pmSteps('Amazon', { ask: true }),
       { text: 'Open Your Orders and look through them.', url: 'https://www.amazon.com/your-orders/orders', ask: 'orders' },
-      { text: 'In Your Account, check your saved addresses and Your Payments. Any address or card you don’t know?' },
-      { text: 'Open Login & security.' },
+      // Neither of these is on Your Orders. `page`: where the step happens, for its "Open again"
+      // link (screens/briefing.js simpleWhere), which otherwise repeats the step before. Not `url`:
+      // the step is done on the card, with no OPEN gate.
+      {
+        text: 'In Your Account, check your saved addresses and Your Payments. Any address or card you don’t know?',
+        page: 'https://www.amazon.com/a/addresses',
+        help: '<a href="https://www.amazon.com/a/addresses" target="_blank" rel="noopener">Open <b>Your Addresses</b> &#8599;</a>. Then look at your cards: <a href="https://www.amazon.com/cpe/yourpayments/wallet" target="_blank" rel="noopener">open <b>Your Payments</b> &#8599;</a>. To find both yourself, tap <b>Account &amp; Lists</b> (top right), then <b>Account</b>.',
+      },
+      {
+        text: 'Open Login & security.',
+        page: 'https://www.amazon.com/your-account',
+        help: '<a href="https://www.amazon.com/your-account" target="_blank" rel="noopener">Open <b>Your Account</b> &#8599;</a>. Tap <b>Login &amp; security</b>. To find it yourself, tap <b>Account &amp; Lists</b> (top right), then <b>Account</b>.',
+      },
       { text: 'Check that the email and phone number are yours.', ask: 'activity' },
     ],
     debriefQs: [

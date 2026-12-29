@@ -30,7 +30,7 @@ describe('What’s next (#/next)', () => {
     expect(h).toContain('<span class="focus-title-main">Gmail</span>');
     expect(h).toContain(`href="#/mission/${GMAIL}/briefing" data-action="start-guide" data-mission="${GMAIL}">START</a>`);
     expect(h).toContain('data-action="not-mine" data-account="gmail" data-href="#/next">I don’t have Gmail</button>');
-    expect(h).toContain('Your progress is saved on this phone.');
+    expect(h).toContain('Your progress is saved in this browser on this device.');
   });
 
   it('half-done comes first, and says which step', () => {

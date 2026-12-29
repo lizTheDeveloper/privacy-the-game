@@ -212,20 +212,20 @@ describe('the warning', () => {
 describe('the lines that promised saving', () => {
   const simple = () => setReadLevel(createInitialState(), 'simplest');
   it('in a normal browser, they still promise it', () => {
-    expect(renderNext(simple())).toContain('Your progress is saved on this phone. You can stop and come back any time.');
-    expect(renderPasswordFinder(simple())).toContain('Your answers stay on this phone. You can stop and come back any time.');
-    expect(renderSaints(createInitialState())).toContain('Candles stay on this phone.');
-    expect(devicesAsk(simple())).toContain('Your answers stay on this phone.');
+    expect(renderNext(simple())).toContain('Your progress is saved in this browser on this device. A private window, or clearing your browsing data, loses it.');
+    expect(renderPasswordFinder(simple())).toContain('Your answers stay in this browser on this device. A private window, or clearing your browsing data, loses them.');
+    expect(renderSaints(createInitialState())).toContain('Candles stay in this browser on this device.');
+    expect(devicesAsk(simple())).toContain('Your answers stay in this browser on this device.');
   });
 
   it('in an app’s browser, a private window or broken storage, they say it won’t keep', () => {
     setBrowserStatus(IG);
     let next = renderNext(simple());
-    expect(next).not.toMatch(/saved on this phone|come back any time/);
+    expect(next).not.toMatch(/saved in this browser|come back any time/);
     expect(next).toContain('This browser won’t keep your progress. Open this page in Safari to save it.');
     expect(renderPasswordFinder(simple())).toContain('This browser won’t keep your answers. Open this page in Safari to save them.');
-    expect(renderSaints(createInitialState())).not.toContain('Candles stay on this phone.');
-    expect(devicesAsk(simple())).not.toContain('stay on this phone');
+    expect(renderSaints(createInitialState())).not.toContain('Candles stay in this browser');
+    expect(devicesAsk(simple())).not.toContain('stay in this browser');
     expect(devicesAsk(simple())).toContain('Your answers aren’t sent anywhere.');
 
     setBrowserStatus(PRIVATE);
@@ -234,13 +234,13 @@ describe('the lines that promised saving', () => {
     setBrowserStatus(NO_STORAGE);
     next = renderNext(simple());
     expect(next).toContain('This browser can’t save your progress. Open this page in a normal Safari or Chrome window to save it.');
-    expect(renderPasswordFinder(simple())).not.toMatch(/stay on this phone|come back any time/);
+    expect(renderPasswordFinder(simple())).not.toMatch(/stay in this browser|come back any time/);
   });
 
   it('no other screen promises the save stays on this phone', () => {
     const files = ['src/screens/next.js', 'src/screens/password-finder.js', 'src/screens/saints.js', 'src/components/walkthrough.js'];
     for (const f of files) expect(readFileSync(f, 'utf8')).not.toMatch(/saved on this phone|stay on this phone|come back any time/);
-    expect(saveNote('next', { kind: null })).toContain('come back any time');
+    expect(saveNote('next', { kind: null })).toContain('A private window, or clearing your browsing data, loses it.');
   });
 });
 

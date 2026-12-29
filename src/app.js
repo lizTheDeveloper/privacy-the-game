@@ -1,5 +1,5 @@
 import { movePhone } from './utils/phone.js';
-import { floatGuide, syncGuide } from './components/float-guide.js';
+import { floatGuide, syncGuide, finishGuide } from './components/float-guide.js';
 import { isAnalyticsOff, setAnalyticsOff, getOptedOutAt, setOptedOutAt, getOptedOutNonce, newNonce } from './utils/analytics-pref.js';
 import { sendRestore, clearConfirmed } from './utils/restore-send.js';
 import { track, trackNow, trackPageview, trackThenStop, waitForTracker } from './utils/analytics.js';
@@ -436,7 +436,7 @@ function modeChoice() {
 function renderWelcome() {
   return `
   <div class="scanlines" style="min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 32px 24px;">
-    <img class="guide-mascot" src="assets/characters/scout_0.png" alt="">
+    <img class="guide-mascot" src="assets/characters/scout_0.png" alt="" width="100" height="100">
     <div class="welcome-logo" style="font-family: var(--font-logo);">RECLAIM CITY</div>
     <p class="guide-intro">Let’s make your accounts safer.</p>
     ${modeChoice()}
@@ -1220,6 +1220,7 @@ function submitDebrief(missionId) {
   const ticks = [...app.querySelectorAll('[data-broker-checklist] input[name="filed"]:checked')].map((el) => el.value);
   const withTicks = applyChecklistFiling(filed.state, missionId, filed.event?.status, ticks, localDay());
   setState(ensureBurst(streakAfterFiling(noteFirstTwoFactor(withTicks, mission, withTicks.missions[missionId]), filed.event)));
+  finishGuide();
   afterMissionRecorded(mission, filed.event);
 }
 
@@ -1230,6 +1231,7 @@ function fileFromSteps(mission) {
   const filed = answers && fileDebrief(state, mission, answers);
   if (!filed) return false;
   setState(ensureBurst(streakAfterFiling(noteFirstTwoFactor(filed.state, mission, filed.state.missions[mission.id]), filed.event)));
+  finishGuide();
   afterMissionRecorded(mission, filed.event);
   return true;
 }

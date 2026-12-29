@@ -339,7 +339,7 @@ function renderMissionRow(state, mission, { lead = true, hoisted = false } = {})
     // re-check): it keeps its status and progress, but no longer claims it.
     statusCell = `<a class="badge" style="letter-spacing: 1px; color: rgba(237,239,243,0.55); background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.12); text-decoration: none;" href="#/mission/${mission.id}/briefing">FILED</a>`;
   } else if (completed) {
-    statusCell = `<div class="badge" style="letter-spacing: 1px; color: var(--lime); background: rgba(198,255,0,0.08); border-color: rgba(198,255,0,0.2);">SECURED</div>`;
+    statusCell = `<div class="badge" style="letter-spacing: 1px; color: var(--lime); background: rgba(198,255,0,0.08); border-color: rgba(198,255,0,0.2);">${isSimple(state) ? 'DONE' : 'SECURED'}</div>`;
   } else if (skipped) {
     statusCell = `
       <div class="badge badge--skip" style="letter-spacing: 1px;">SKIPPED</div>
@@ -597,13 +597,13 @@ function renderSurvey(state, districtId, districtAccounts, allDisabled) {
     ${surveyChips(state, districtAccounts, questionFn)}
     ${district?.askPasswordManager ? renderPasswordManagerQuestion(state) : ''}
     ${customRows}
-    ${customAccounts.length ? `<div style="font-size: 12px; color: rgba(237,239,243,0.45); line-height: 1.5; margin: 4px 0 8px;">Each account you add gets its own missions under Recon, Fortify and Reclaim: steps that work on almost any account. Its name stays in this browser.</div>` : ''}
+    ${customAccounts.length ? `<div style="font-size: 12px; color: rgba(237,239,243,0.45); line-height: 1.5; margin: 4px 0 8px;">Each account you add gets its own missions under ${isSimple(state) ? `“${PART_NAMES.recon}”, “${PART_NAMES.fortify}” and “${PART_NAMES.reclaim}”` : 'Recon, Fortify and Reclaim'}: steps that work on almost any account. Its name stays in this browser.</div>` : ''}
     <div class="panel" style="display: flex; align-items: center; gap: 8px; padding: 10px 14px; margin-bottom: 8px; margin-top: 16px;">
       <input id="custom-account-input" type="text" placeholder="Add another account..." style="flex: 1; background: transparent; border: 1px solid rgba(237,239,243,0.15); color: var(--offwhite); font-size: 14px; padding: 8px 12px; font-family: inherit; outline: none;" />
       <span data-action="add-custom-account" data-district="${districtId}" class="btn-secondary" style="cursor: pointer; padding: 8px 16px; font-family: var(--font-title); font-size: 11px; font-weight: 700; letter-spacing: 0.5px;">+ ADD</span>
     </div>
     <div class="${pinSurveyDone(state, district) ? 'pin-bottom ' : ''}survey-done" style="margin-top: 20px; text-align: right;">
-      <a class="btn-primary" style="text-decoration: none; display: inline-block; max-width: 100%;" href="#/district/${districtId}?tab=recon">DONE WITH SURVEY — START RECON</a>
+      <a class="btn-primary" style="text-decoration: none; display: inline-block; max-width: 100%;" href="#/district/${districtId}?tab=recon">${isSimple(state) ? 'DONE WITH SURVEY — CHECK YOUR ACCOUNTS' : 'DONE WITH SURVEY — START RECON'}</a>
     </div>
   </div>`;
 }
@@ -730,8 +730,9 @@ function renderFacilitySection(state, facilityId, district, leadId = null, hoist
 
   const pctWidth = total > 0 ? Math.round((completed / total) * 100) : 0;
   const statusColor = allDone ? 'var(--lime)' : 'var(--text-quiet)';
-  const statusText = facilityBadge(completed, total);
   const simple = isSimple(state);
+  const badge = facilityBadge(completed, total);
+  const statusText = simple && badge === 'SECURED' ? 'DONE' : badge;
 
   const missionRows = rowsShown.map((m) => {
     const record = state.missions[m.id];
@@ -934,12 +935,12 @@ function renderFacilityDistrict(state, district, reaction, notMine, firstVisit, 
           <div class="badge badge--quiet" style="letter-spacing: 1px;">CHAPTER ${district.chapter}</div>
         </div>
         <div class="district-desc">${esc(district.description)}</div>
-        ${fillBar({ key: `district:${district.id}`, done: progress.completed, total: progress.total, size: 'mid', label: `${progress.percent}% secured` })}${resetsLeftNote(progress)}
+        ${fillBar({ key: `district:${district.id}`, done: progress.completed, total: progress.total, size: 'mid', label: `${progress.percent}% ${isSimple(state) ? 'done' : 'secured'}` })}${resetsLeftNote(progress)}
         ${renderCategoryQuiet(state, district.id)}
       </div>
       <div class="hud-stat hud-stat--progress" style="flex-shrink: 0;">
         <span class="stat-value">${progress.percent}%</span>
-        <span class="stat-label">SECURED</span>
+        <span class="stat-label">${isSimple(state) ? 'DONE' : 'SECURED'}</span>
       </div>
     </div>
     ${nextUp}
@@ -1069,7 +1070,7 @@ export function renderDistrict(state, districtId, activeTab, { reaction = null, 
         <div style="font-size: 13px; color: rgba(237,239,243,0.55); line-height: 1.6; margin-bottom: 20px;">${vehicleCount > 0 ? `You have ${vehicleCount} vehicle${vehicleCount === 1 ? '' : 's'} in your garage. Add more or start missions.` : 'Add your vehicles to see what data they collect and how to opt out.'}</div>
         <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
           <a class="btn-primary" style="text-decoration: none;" href="#/garage">OPEN GARAGE</a>
-          ${vehicleCount > 0 ? `<a class="btn-secondary" style="text-decoration: none;" href="#/district/freeway?tab=recon">START RECON</a>` : ''}
+          ${vehicleCount > 0 ? `<a class="btn-secondary" style="text-decoration: none;" href="#/district/freeway?tab=recon">${isSimple(state) ? 'CHECK YOUR ACCOUNTS' : 'START RECON'}</a>` : ''}
         </div>
       </div>
     </div>`;
@@ -1107,12 +1108,12 @@ export function renderDistrict(state, districtId, activeTab, { reaction = null, 
           <div class="badge badge--quiet" style="letter-spacing: 1px;">CHAPTER ${district.chapter}</div>
         </div>
         <div class="district-desc">${esc(district.description)}</div>
-        ${fillBar({ key: `district:${district.id}`, done: progress.completed, total: progress.total, size: 'mid', label: `${progress.percent}% secured` })}${resetsLeftNote(progress)}
+        ${fillBar({ key: `district:${district.id}`, done: progress.completed, total: progress.total, size: 'mid', label: `${progress.percent}% ${isSimple(state) ? 'done' : 'secured'}` })}${resetsLeftNote(progress)}
         ${renderCategoryQuiet(state, district.id)}
       </div>
       <div class="hud-stat hud-stat--progress" style="flex-shrink: 0;">
         <span class="stat-value">${progress.percent}%</span>
-        <span class="stat-label">SECURED</span>
+        <span class="stat-label">${isSimple(state) ? 'DONE' : 'SECURED'}</span>
       </div>
     </div>
     ${nextUp}

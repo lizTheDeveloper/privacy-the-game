@@ -71,6 +71,9 @@ export function storageWorks(getStorage = () => globalThis.localStorage) {
 }
 
 // Private windows get a small, memory-only quota. Under this, it's probably one.
+// Desktop Chrome 133+ reports usage + 10 GB or more in every window, incognito too, on purpose
+// (https://groups.google.com/a/chromium.org/g/blink-dev/c/7q0YGQNVkjs), so it is missed there and
+// no quota rule can find it. The "saved" line says what a private window does (saveNote).
 export const SMALL_QUOTA = 120 * 1024 * 1024;
 
 // A hint, never proof, that this is a private window: true only on a signal that a

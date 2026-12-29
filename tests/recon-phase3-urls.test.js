@@ -14,9 +14,11 @@ function stepUrls() {
     const lists = [m.steps || [], ...Object.values(m.stepsByManager || {}), ...Object.values(m.reportSteps || {})];
     for (const list of lists) {
       for (const s of list) {
-        if (!s.url) continue;
-        if (!out.has(s.url)) out.set(s.url, []);
-        out.get(s.url).push(m.id);
+        // `page` is a link too: the "Open again" link on a step with no url of its own.
+        for (const url of [s.url, s.page].filter(Boolean)) {
+          if (!out.has(url)) out.set(url, []);
+          out.get(url).push(m.id);
+        }
       }
     }
   }

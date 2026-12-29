@@ -18,7 +18,7 @@ import { deck, splitWords, countWords } from '../components/deck.js';
 import { renderBankStep, renderBankLine } from '../components/bank-notes.js';
 import { missionUsesBankNotes, bankStepIndex } from '../utils/bank-notes.js';
 import { briefingLore } from '../utils/lore.js';
-import { readLevel, readLevelChosen, intelFor, visibleSteps, gearQuestions, progressFor, stepMarks, stepKey as stepKeyOf, canSayAlready, stepAnswers, readAloudOn, READ_LEVELS, READ_LEVEL_LABELS } from '../utils/reading.js';
+import { readLevel, readLevelChosen, intelFor, visibleSteps, gearQuestions, progressFor, stepMarks, stepKey as stepKeyOf, canSayAlready, stepAnswers, readAloudOn, plainWords, READ_LEVELS, READ_LEVEL_LABELS } from '../utils/reading.js';
 import { topTools } from '../components/top-tools.js';
 import { walkStepRow, walkProgress, gearAsk, passwordPlaceAsk, missionTrail, pathChips, helpPanel, devicesAsk, devicesAnswered, missionNeedsDevices, placeChip, placeSay } from '../components/walkthrough.js';
 import { plainText } from '../utils/readability.js';
@@ -85,7 +85,8 @@ export function renderBriefing(state, missionId, opts = {}) {
 
   const colon = mission.title.lastIndexOf(':');
   const titleTop = colon > -1 ? mission.title.slice(0, colon) : '';
-  const titleBottom = colon > -1 ? mission.title.slice(colon + 1).trim() : mission.title;
+  const fullName = colon > -1 ? mission.title.slice(colon + 1).trim() : mission.title;
+  const titleBottom = readLevel(state) === 'simplest' ? plainWords(fullName) : fullName;
 
   // A step's row; `notes` lets a phone slide carry only the first note (the rest get slides).
   // The next step to do is lit with DONE, Help and Read it to me (components/walkthrough.js).
@@ -383,7 +384,7 @@ function sharesNote(state, mission) {
   const rows = shared.map((m) => {
     const done = isMissionDoneIn(state, m);
     const where = DISTRICTS.find((d) => d.id === missionDistrict(m))?.name || '';
-    return `<li><a href="#/mission/${m.id}/briefing" style="color: var(--cyan);">${done ? '&#10003; ' : ''}${esc(m.title)}</a> <span style="color: var(--text-dim);">(${esc(where)})</span></li>`;
+    return `<li><a href="#/mission/${m.id}/briefing" style="color: var(--cyan);">${done ? '&#10003; ' : ''}${esc(readLevel(state) === 'simplest' ? plainWords(m.title) : m.title)}</a> <span style="color: var(--text-dim);">(${esc(where)})</span></li>`;
   }).join('');
   return `<div data-shares style="margin: 0 0 20px; padding: 12px 14px; border-left: 2px solid var(--cyan); background: rgba(0,229,255,0.04);">
     <div style="font-family: var(--font-mono); font-size: 11px; letter-spacing: 1px; color: var(--cyan); margin-bottom: 6px;">ALREADY IN RECLAIM CITY &mdash; PART OF THIS JOB</div>
@@ -612,6 +613,7 @@ function accountSite(mission, steps, goUrl) {
 // the steps after it aren't on it either.
 function stepSite(steps, i, account) {
   if (steps[i]?.elsewhere) return '';
+  if (steps[i]?.page) return steps[i].page;
   if (steps[i]?.url) return steps[i].url;
   const before = [...steps.slice(0, i)].reverse().find((st) => st.url || st.elsewhere);
   if (before) return before.elsewhere ? '' : before.url;
@@ -788,6 +790,7 @@ function namesSite(step) {
 // The site an earlier step opened, for a Simplest step without a link of its own. Only a
 // step's own link counts: the account's security page would name the wrong place.
 function simpleWhere(steps, i) {
+  if (steps[i]?.page) return steps[i].page;
   if (steps[i]?.elsewhere) return '';
   const before = [...steps.slice(0, i)].reverse().find((st) => st.url || st.elsewhere);
   return before?.elsewhere ? '' : before?.url || '';
@@ -844,12 +847,14 @@ function quickCheckPage(p) {
   const answers = stepAnswers(state, id);
   const opened = wasOpened(id, key) || Boolean(answers.finding || answers['finding:yes']);
   const lines = ['Type your email.', 'Tap “Check”.'];
-  const instructions = `<ol>${lines.map(line => `<li>${line}</li>`).join('')}</ol>`;
+  // The way back, on the card and in the floating window (data-after: shown, not read aloud).
+  const after = 'Scroll down to see your answer. Then come back to Reclaim City and tap what it said.';
+  const instructions = `<ol>${[...lines, after].map(line => `<li>${line}</li>`).join('')}</ol>`;
   const result = stepAsk(state, mission, steps[2], true, true);
   const ready = stepReportAnswers(state, mission);
   const link = `href="${steps[0].url}" target="_blank" rel="noopener" data-action="mission-step" data-mission="${id}" data-step="${key}"`;
   const body = `<div class="focus-card guide-card" data-step-card data-step-key="${key}">
-    <div class="guide-heading"><img src="assets/characters/scout_0.png" alt="">${p.titleBottom}</div>
+    <div class="guide-heading"><img src="assets/characters/scout_0.png" alt="" width="52" height="52">${p.titleBottom}</div>
     ${opened ? `${result}
       ${answers.finding === 'skip' ? '<p>Try again later.</p>' : ''}
       ${ready ? `<button class="btn-primary focus-go" data-action="file-from-steps" data-mission="${id}">Save</button>` : ''}
@@ -859,7 +864,7 @@ function quickCheckPage(p) {
       ${instructions}
       <p class="guide-safe">Never enter your password.</p>
       <a class="btn-primary focus-go focus-open simple-open" ${link}>Open website<span class="simple-host">haveibeenpwned.com</span></a>
-      <button hidden class="simple-pill" data-action="float-guide" data-lines="${attrEsc(JSON.stringify(lines))}">Float steps</button>
+      <button hidden class="simple-pill" data-action="float-guide" data-lines="${attrEsc(JSON.stringify(lines))}" data-after="${after}">Float steps</button>
       <p role="status"></p>`}
     <details><summary>${opened ? 'Help' : 'Why?'}</summary>
       <p>${opened ? '“Good news” means no leaks were found.' : 'This site checks your email against lists of stolen information.'}</p>
@@ -889,7 +894,7 @@ function sharedAddressPage(p, step) {
       data-action="step-answer" data-mission="${mission.id}" data-question="${q.id}" data-value="${attrEsc(o.value)}"
       aria-pressed="${value === o.value}">${shortText(o.text)}</button>`).join('');
   const body = `<div class="focus-card guide-card" data-step-card data-step-key="${key}">
-    <div class="guide-heading"><img src="assets/characters/scout_0.png" alt="">${p.titleBottom}</div>
+    <div class="guide-heading"><img src="assets/characters/scout_0.png" alt="" width="52" height="52">${p.titleBottom}</div>
     <fieldset class="focus-ask-q"><legend>${q.label}</legend><div class="focus-ask-opts">${choices}</div></fieldset>
 
     ${value === 'skip' ? '<p>Try again later.</p>' : ''}
@@ -946,7 +951,9 @@ function phoneCard(p, step, opened, sends, bank) {
   const hint = openOnly && !question ? (parts[1] || (!ask && following) || text) : text;
   const preview = openOnly && !opened && hint !== text
     ? `<details class="focus-note" data-phone-preview><summary>Once there</summary><p>${pathText(hint)}</p></details>` : '';
-  const floating = !question && !step.mode ? `<button hidden class="simple-pill" data-action="float-guide" data-lines="${attrEsc(JSON.stringify([plainText(hint)]))}">Float steps</button><p role="status"></p>` : '';
+  const comeBack = hostOf(step.url || where) === 'haveibeenpwned.com'
+    ? 'Scroll down to see your answer. Then come back to Reclaim City.' : 'Then come back to Reclaim City.';
+  const floating = !question && !step.mode ? `<button hidden class="simple-pill" data-action="float-guide" data-lines="${attrEsc(JSON.stringify([plainText(hint)]))}" data-after="${comeBack}">Float steps</button><p role="status"></p>` : '';
   const say = question ? htmlLines(answers.replace(/<details[\s\S]*?<\/details>|<button class="walk-link"[\s\S]*?<\/button>/g, '').replace(/&#10003;/g, '')) : [
     ...(index ? [] : placeSay(steps, current)), ...stepSay(piece),
   ];

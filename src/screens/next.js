@@ -96,7 +96,7 @@ function nextCard(state, up, first) {
     : `${steps > 1 && !mission.simple?.quickCheck ? fillBar({ key: `steps:${mission.id}`, done: 0, total: steps, label: `${steps} steps` }) : ''}About ${mission.estimatedMinutes} min`;
   const go = kind === 'resume' ? 'KEEP GOING' : 'START';
   return `<section class="next-card" data-next-card="${kind}" data-mission="${mission.id}">
-      <div class="guide-heading"><img src="assets/characters/scout_0.png" alt=""><div class="next-label">${label}</div></div>
+      <div class="guide-heading"><img src="assets/characters/scout_0.png" alt="" width="52" height="52"><div class="next-label">${label}</div></div>
       <h1 class="focus-title"><span class="focus-title-main">${simpleTitle(mission)}</span></h1>
       <p class="focus-lead">${guideLead(mission)}</p>
       ${mission.simple?.quickCheck && kind === 'next' ? '' : `<div class="next-meta">${meta}</div>`}
