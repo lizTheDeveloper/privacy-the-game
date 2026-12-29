@@ -126,10 +126,10 @@ describe('Password Reset missions use where the passwords are saved', () => {
     expect(resetStepsByManager([{ text: 'Set a PIN' }], 'X')).toBeNull();
   });
 
-  it('the mission asks where the passwords are, with "Help me find where they are" first in Simple mode', () => {
+  it('the mission asks where the passwords are, with the finder first in Simple mode', () => {
     const m = resets.find((x) => x.id === 'gmail-fortify-password');
     const simple = passwordPlaceAsk(setReadLevel(createInitialState(), 'simplest'), m);
-    expect(simple).toContain('href="#/passwords?from=gmail-fortify-password" data-finder-go>Help me find where they are &#9654;</a>');
+    expect(simple).toContain('href="#/passwords?from=gmail-fortify-password" data-finder-go>I don’t know. Help me find them &#9654;</a>');
     expect(simple).toContain('<details class="walk-gear-know"><summary>I know where</summary>');
     const advanced = passwordPlaceAsk(setReadLevel(createInitialState(), 'full'), m);
     expect(advanced).toContain('data-finder-go');

@@ -93,7 +93,7 @@ export const PLACES = {
     manager: 'edge',
     name: 'Edge on your computer',
     short: 'Edge on your computer',
-    steps: ['In Edge, click the three dots (⋯) at the top right.', 'Click “Settings”.', 'Type “passwords” in the search box.', 'Click “Passwords”.'],
+    steps: ['In Edge, click the three dots (⋯) at the top right.', 'Click “Settings”.', 'Click “Passwords and autofill”.', 'Click “Microsoft Password Manager”.'],
   },
   firefox: {
     mine: 'Firefox on my computer',

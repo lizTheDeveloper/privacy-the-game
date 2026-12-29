@@ -52,6 +52,7 @@ export function prefillAnswer(q, mission, state) {
     const v = state?.missions?.[`${mission.accountId}-recon-breach`]?.same_address;
     return q.options.some((o) => o.value === v && o.value !== 'skip') ? v : undefined;
   }
+  if (state?.passwordManager === 'none' && q.options?.some((o) => o.value === 'pw-none')) return 'pw-none';
   if (q.prefill !== 'pm-report') return undefined;
   const report = state?.missions?.[PM_MISSION_ID];
   if (report?.status !== 'completed') return undefined;
@@ -149,7 +150,8 @@ export function missionEventData(mission, record) {
   const data = {
     mission: mission.id,
     district: missionDistrict(mission),
-    finding: record.finding,
+    // Whether someone saves passwords at all stays on their device.
+    finding: record.finding === 'pw-none' ? undefined : record.finding,
     phase: mission.phase,
     status: record.status,
     password_exposed: record.password_exposed,
@@ -162,10 +164,28 @@ export function missionEventData(mission, record) {
   return data;
 }
 
+// Apple on a Mac, or Google on a computer: the taps differ from the phone's ("About your
+// devices"). Only missions that have such steps find them (reportStepsByManager).
+function deviceKey(state) {
+  const key = placesKey(state);
+  const { phone, computer } = state?.gear || {};
+  if (key === 'apple' && computer === 'mac' && phone !== 'iphone') return 'apple:mac';
+  if (key === 'google' && phone !== 'android' && ['windows', 'mac', 'chromebook'].includes(computer)) return 'google:computer';
+  return key;
+}
+
+// "I don't save passwords": there is no password report, so the report question's answer is
+// already known (pw-none, "doesn't apply"). {} otherwise.
+export function notApplicableAnswers(state, mission) {
+  if (state?.passwordManager !== 'none') return {};
+  const q = mission?.debriefQs?.find((x) => x.options?.some((o) => o.value === 'pw-none'));
+  return q ? { [q.id]: 'pw-none' } : {};
+}
+
 // A mission's steps for this player (the password-manager report is tailored).
 export function missionSteps(mission, state) {
   // Two places: the steps that cover both (utils/password-places.js), else the first place's.
-  if (mission.stepsByManager) return mission.stepsByManager[placesKey(state)] || mission.stepsByManager[state?.passwordManager] || mission.steps;
+  if (mission.stepsByManager) return mission.stepsByManager[deviceKey(state)] || mission.stepsByManager[placesKey(state)] || mission.stepsByManager[state?.passwordManager] || mission.steps;
   if (mission.stepsBuilder === 'pm-burst') return pmBurstSteps(mission, state);
   return mission.steps;
 }

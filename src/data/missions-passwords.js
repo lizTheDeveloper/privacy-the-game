@@ -5,6 +5,7 @@
 // manager), and two BONUS missions — an upgrade from text/email codes and a
 // backup way in for the most critical accounts. Saves that never answered
 // the manager question keep exactly their old totals.
+import { stepKey } from '../utils/step-key.js';
 import { ACCOUNTS } from './accounts.js';
 import { PWNED_PASSWORDS_URL, PASSWORD_SAFE_NOTE } from './pwned-passwords-step.js';
 import { TWO_PLACE_PAIRS, pairKey, phonePlace, computerPlace } from './two-places.js';
@@ -78,7 +79,7 @@ export const PASSWORD_MANAGERS = [
   { value: 'dashlane', text: 'Dashlane' },
   { value: 'lastpass', text: 'LastPass' },
   { value: 'other', text: 'Somewhere else' },
-  { value: 'none', text: 'I don’t save passwords' },
+  { value: 'none', text: 'I don’t save passwords (or I write them down)' },
 ];
 
 // The report's number is what the report back asks for.
@@ -128,8 +129,9 @@ const PM_STEPS = {
     NOTE_STEP,
   ],
   edge: [
-    { text: 'In Microsoft Edge, open Settings → Passwords', elsewhere: true },
-    { text: 'Open Password Monitor and look at the leaked passwords it lists' },
+    // Edge's menu as of 2026-12-28 (support.microsoft.com, "Password Monitor").
+    { text: 'In Microsoft Edge, open Settings → Passwords and autofill → Microsoft Password Manager', elsewhere: true, phoneLines: ['In Edge, open Settings, then “Passwords and autofill”.', 'Open “Microsoft Password Manager”.'] },
+    { text: 'Choose “Password security check”, then “Check”, and look at the leaked passwords it lists' },
     NOTE_STEP,
   ],
   other: [
@@ -163,6 +165,100 @@ for (const [a, b] of TWO_PLACE_PAIRS) {
     ...PM_ON_COMPUTER[b].map((st) => ({ ...st, place: computer })),
     NOTE_BOTH_STEP,
   ];
+}
+
+// --- One account's lines in the report ---------------------------------------------------------
+// A step that sends the player to their password report for one account (pmSteps,
+// data/missions-recon-accounts.js; "Check your streaming passwords") is told for where the
+// passwords are saved, like the password check itself: the same answer, asked once. A step
+// marked `report` belongs to that trip; the one with `open` is replaced by the taps below.
+// Labels checked 2026-12-28 (Apple's Passwords guides, Google and Chrome help, Microsoft and
+// Mozilla support).
+const NOT_THERE = 'Can’t find it in the lists? Then it isn’t flagged there, or it isn’t saved there.';
+const REPORT_OPEN = {
+  apple: {
+    lines: (what) => ['On your iPhone, open the “Passwords” app. Its picture is a set of keys.', 'Tap “Security”. It lists the accounts with a problem.', `Look for ${what}.`],
+    help: ['Can’t find the app? Swipe down on your home screen and type “Passwords”.', 'Don’t see “Security”? Tap Back until you see the list of groups.', 'Older iPhone: open Settings, then “Passwords”, then “Security Recommendations”.'],
+  },
+  'apple:mac': {
+    lines: (what) => ['On your Mac, open the “Passwords” app. Its picture is a set of keys.', 'Click “Security” in the list on the left. It shows the accounts with a problem.', `Look for ${what}.`],
+    help: ['Can’t find the app? Press Command and the space bar, then type “Passwords”.', 'Older Mac: open Safari, click “Safari” at the top, then “Settings”, then “Passwords”.'],
+  },
+  google: {
+    lines: (what) => ['Open Google’s “Password Checkup” page. Sign in if it asks.', 'Tap “Check passwords” if you see it.', `Look for ${what} in the lists of compromised, reused and weak passwords.`],
+    url: 'https://passwords.google.com/checkup',
+    help: ['This page belongs to Google. Sign in with the Google account on your phone.', 'Tap a group, like “compromised”, to see which accounts are in it.'],
+  },
+  'google:computer': {
+    lines: (what) => ['On your computer, open Chrome. Click the three dots (⋮) at the top right.', 'Click “Passwords and autofill”, then “Google Password Manager”.', `Click “Checkup” on the left. Look for ${what}.`],
+    help: ['No “Passwords and autofill”? Click “Settings” and type “passwords” in the search box.', 'Chrome not on this computer? Open passwords.google.com and sign in.'],
+  },
+  edge: {
+    lines: (what) => ['Open Edge. Click the three dots (⋯) at the top right, then “Settings”.', 'Click “Passwords and autofill”, then “Microsoft Password Manager”.', `Click “Password security check”, then “Check”. Look for ${what}.`],
+    help: ['Can’t see it? Type “passwords” in the search box at the top of Settings.'],
+  },
+  firefox: {
+    lines: (what) => ['Open Firefox. Click the three lines (☰) at the top right, then “Passwords”.', `A warning sign beside a site means it had a leak. Look for ${what}.`],
+    help: ['You can also type about:logins in the address bar. It opens the same page.'],
+  },
+  '1password': {
+    lines: (what) => ['Open 1Password and choose “Watchtower”.', `Look for ${what} in its lists of compromised and reused passwords.`],
+    help: ['“Watchtower” is 1Password’s name for its safety report. Look in the side menu.'],
+  },
+  bitwarden: {
+    lines: (what) => ['Open Bitwarden’s website and sign in. Choose “Reports”.', `Run “Exposed passwords” and “Reused passwords”. Look for ${what}.`],
+    url: 'https://vault.bitwarden.com/#/reports',
+    help: ['Some of these reports need a paid Bitwarden plan.'],
+  },
+  proton: {
+    lines: (what) => ['Open Proton Pass and choose “Pass Monitor”.', `Look for ${what} in its lists of leaked, reused and weak passwords.`],
+    help: ['“Pass Monitor” is Proton Pass’s name for its safety report.'],
+  },
+  dashlane: {
+    lines: (what) => ['Open Dashlane and choose “Password Health”.', `Look for ${what}.`],
+    help: ['“Password Health” is Dashlane’s name for its safety report.'],
+  },
+  lastpass: {
+    lines: (what) => ['Open LastPass and choose “Security Dashboard”.', `Look for ${what} in the at-risk passwords.`],
+    help: ['“Security Dashboard” is LastPass’s name for its safety report.'],
+  },
+  other: {
+    lines: (what) => ['Open the app where your passwords are saved.', 'Look for a page called Security, Health or Checkup.', `Look for ${what}.`],
+    help: ['No page like that? Choose “Couldn’t check” in your report. That’s fine.'],
+  },
+};
+
+// key: the same tick whichever place the step is told for, the one the step had before.
+const asReportStep = (place, what, key) => {
+  const { lines, url, help } = REPORT_OPEN[place];
+  const words = lines(what);
+  return { key, report: what, open: true, text: words.join(' '), phoneLines: words, help: [...help, NOT_THERE], ...(url ? { url } : {}) };
+};
+
+// stepsByManager for a mission with `report` steps, or null. The other steps are left alone.
+export function reportStepsByManager(steps) {
+  const at = steps.findIndex((st) => st.report && st.open);
+  if (at === -1) return null;
+  const what = steps[at].report;
+  const key = stepKey(steps[at]);
+  const before = steps.slice(0, at);
+  const trip = steps.slice(at + 1).filter((st) => st.report);
+  const after = steps.slice(at + 1).filter((st) => !st.report);
+  const build = (middle) => [...before, ...middle, ...after];
+  const out = {};
+  for (const place of Object.keys(REPORT_OPEN)) out[place] = build([asReportStep(place, what, key), ...trip]);
+  // Nothing saved: there is no report to open. The report back records "doesn't apply" (pw-none).
+  const none = ['You don’t save passwords, so there is no report to check here.', `If you use the same password for ${what} and something else, change it.`];
+  out.none = build([{ key, report: what, text: none.join(' '), phoneLines: none, help: 'Phones often save passwords without asking. Not sure? Use the link below to look.' }]);
+  for (const [a, b] of TWO_PLACE_PAIRS) {
+    const onComputer = { apple: 'apple:mac', google: 'google:computer' }[b] || b;
+    out[pairKey(a, b)] = build([
+      { ...asReportStep(a, what, key), place: phonePlace(a) },
+      { ...asReportStep(onComputer, what, `${key}-computer`), place: computerPlace(b, 'Now do the same on your computer.') },
+      ...trip,
+    ]);
+  }
+  return out;
 }
 
 // Before the player says where their passwords are saved: the two places most people's are.
