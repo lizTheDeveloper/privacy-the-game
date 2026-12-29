@@ -111,6 +111,8 @@ let resetAnywayMission = null;
 let notMine = { hash: null, id: null };
 // Simple mode: the report just sent, shown on What's next (#/next) once it lands there.
 let justFiled = null;
+// The district whose survey DONE is asking "What about the ones you didn't tap?".
+let surveyRest = null;
 // Read it to me (the switch): the lines last read, so a re-draw of the same screen (an answer
 // picked) doesn't start Scout over; a new screen or step reads from the top.
 let lastSaid = null;
@@ -226,6 +228,7 @@ const screens = {
     notMine: notMine.hash === location.hash ? notMine.id : null,
     firstVisit: districtVisit?.id === id ? districtVisit.first : undefined,
     openLists,
+    surveyRest,
   }),
   passwords: ({ from }) => renderPasswordFinder(state, { from: from && findMission(state, from) ? from : null }),
   next: () => renderNext(state, { filed: justFiled, notMine: notMine.hash === location.hash ? notMine.id : null }),
@@ -613,6 +616,7 @@ function startScreenVisit(route) {
     const arriving = !landingReaction.landed && route.screen === 'district' && route.params.id === landingReaction.districtId;
     landingReaction = arriving ? { ...landingReaction, landed: true } : null;
   }
+  if (surveyRest && !(route.screen === 'district' && route.params.id === surveyRest)) surveyRest = null;
   if (justFiled) justFiled = route.screen === 'next' ? { ...justFiled, landed: true } : justFiled.landed ? null : justFiled;
   if (route.screen === 'debrief' && twoFactorHugDue(state, route.params.id)) twoFactorHugShown = true;
 }
@@ -1855,10 +1859,11 @@ app.addEventListener('click', async (e) => {
     setState(resumeMission(state, id));
     if (el.tagName !== 'A') navigate(`#/mission/${id}/briefing`);
   } else if (action === 'next-choose') {
-    // After a "Couldn't check" / "I'll come back": the next card, which is never the paused one.
-    justFiled = null;
+    // After a "Couldn't check" / "I'll come back": two or three real choices, never the paused one
+    // (next.js nextChoices). With nothing filed just now, the plain card.
+    justFiled = justFiled ? { ...justFiled, chose: 'another' } : null;
     renderCurrentRoute();
-    app.querySelector('[data-next-card] .focus-go')?.focus?.({ preventScroll: true });
+    app.querySelector('[data-next-choices] a, [data-next-card] .focus-go')?.focus?.({ preventScroll: true });
   } else if (action === 'next-later') {
     if (justFiled) justFiled = { ...justFiled, chose: 'later' };
     renderCurrentRoute();
@@ -1873,6 +1878,28 @@ app.addEventListener('click', async (e) => {
     justFiled = null;
     if (location.hash === el.dataset.href) renderCurrentRoute();
     else location.hash = el.dataset.href;
+  } else if (action === 'survey-done') {
+    // DONE with accounts nobody tapped: ask once, never assume (district.js surveyRestAsk).
+    const id = el.dataset.district;
+    const left = Object.entries(ACCOUNTS).some(([aid, a]) => a.district === id && state.accounts[aid] && !accountHave(state, aid));
+    if (!left) return;
+    e.preventDefault?.();
+    surveyRest = id;
+    renderCurrentRoute();
+    app.querySelector('[data-survey-rest] button')?.focus?.({ preventScroll: true });
+  } else if (action === 'survey-rest') {
+    const id = el.dataset.district;
+    const have = el.dataset.value === 'no' ? 'no' : 'unsure';
+    let next = state;
+    for (const [aid, a] of Object.entries(ACCOUNTS)) {
+      if (a.district !== id || !next.accounts[aid] || accountHave(next, aid)) continue;
+      const was = Boolean(next.accounts[aid].enabled);
+      next = answerHave(next, aid, have);
+      if (Boolean(next.accounts[aid].enabled) !== was) track('account-toggled', { account: aid, enabled: !was });
+    }
+    surveyRest = null;
+    setState(next);
+    navigate(`#/district/${id}?tab=recon`);
   } else if (action === 'survey-have' || action === 'survey-unsure') {
     // "Which of these do you have?": a chip says yes, tapped again "don't have"; "I'm not sure about
     // the rest" keeps the unanswered ones on the list as Needs a look. Only on/off is tracked.

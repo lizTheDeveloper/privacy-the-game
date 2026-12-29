@@ -13,7 +13,7 @@ import { controllableProgress } from '../utils/interior-state.js';
 import { DISTRICT_DIALOGUE, PASSWORD_DIALOGUE, pick } from '../data/dialogue.js';
 import { PASSWORD_MANAGERS } from '../data/missions-passwords.js';
 import { passwordPlaces } from '../utils/password-places.js';
-import { isMissionDone, isMissionDoneIn, isMissionInPlay, isPaused, ITEM_STATES, accountHave } from '../utils/mission-status.js';
+import { isMissionDone, isMissionDoneIn, isMissionInPlay, isPaused, ITEM_STATES, accountHave, missionState, missionStateWord } from '../utils/mission-status.js';
 import { stateBadge } from '../components/state-badge.js';
 import { isPasswordMission, passwordResetNeed, isPmFlagged } from '../utils/password-need.js';
 import { twoFactorMethod } from '../utils/two-factor.js';
@@ -324,8 +324,11 @@ function renderMissionRow(state, mission, { lead = true, hoisted = false } = {})
   const completed = isMissionDone(record);
   // Paused ("Couldn't check", "I'll come back"): not dimmed, so its RESUME reads as a button
   // (the walkthrough: a dim START on a SKIPPED row looked switched off). A resumed one is open again.
-  const skipped = isPaused(record);
-  const dimmed = completed;
+  // Steps still for later (a report filed with some put off, or every step put off): paused too,
+  // "Report filed · 2 for later" with RESUME (Liz's coordinator, 2026-12-29).
+  const laterSteps = !isPaused(record) && missionState(state, mission) === 'paused';
+  const skipped = isPaused(record) || laterSteps;
+  const dimmed = completed && !laterSteps;
   const summary = completed && !notNeeded ? missionSummary(mission, record) : '';
   const timeline = completed ? '' : timelineLine(timelineNote(state, mission));
   const noResetYet = !completed && isPasswordMission(mission) && passwordResetNeed(state, mission.accountId) === 'not-needed';
@@ -341,6 +344,10 @@ function renderMissionRow(state, mission, { lead = true, hoisted = false } = {})
     // Filed "not needed" on evidence that no longer says so (an old email
     // re-check): it keeps its status and progress, but no longer claims it.
     statusCell = `<a class="badge" style="letter-spacing: 1px; color: rgba(237,239,243,0.55); background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.12); text-decoration: none;" href="#/mission/${mission.id}/briefing">FILED</a>`;
+  } else if (laterSteps) {
+    statusCell = `
+      ${stateBadge('paused', { word: missionStateWord(state, mission, 'paused') })}
+      <a class="btn-secondary btn-sm btn-resume" href="#/mission/${mission.id}/briefing" data-action="resume-mission" data-mission="${mission.id}">RESUME</a>`;
   } else if (completed) {
     statusCell = `<div class="badge" style="letter-spacing: 1px; color: var(--lime); background: rgba(198,255,0,0.08); border-color: rgba(198,255,0,0.2);">${isSimple(state) ? 'DONE' : 'SECURED'}</div>`;
   } else if (skipped) {
@@ -557,7 +564,8 @@ export function surveyAsk(questionFn) {
 // it is "Don't have". "I'm not sure" leaves the rest on the list as Needs a look.
 const HAVE_MARK = { yes: '✓', no: ITEM_STATES.na.icon, unsure: ITEM_STATES.look.icon };
 const HAVE_WORD = { no: 'Don’t have', unsure: 'Not sure' };
-function surveyChips(state, districtAccounts, questionFn, districtId) {
+// everywhere: Simple mode's plain picker at every width (no desktop rows with their tags).
+function surveyChips(state, districtAccounts, questionFn, districtId, { everywhere = false } = {}) {
   let unanswered = 0;
   const chips = districtAccounts.map(([id, account]) => {
     if (!state.accounts[id]) {
@@ -572,12 +580,26 @@ function surveyChips(state, districtAccounts, questionFn, districtId) {
   const unsure = unanswered
     ? `<button type="button" class="btn-secondary survey-unsure" data-action="survey-unsure" data-district="${districtId}">I’m not sure about the rest</button>`
     : '';
-  return `<div class="phone-only survey-chips"><div class="survey-ask">${esc(surveyAsk(questionFn))} <span class="survey-ask-how">Tap each one.</span></div><div class="survey-chip-grid">${chips}</div>${unsure}</div><!-- /survey-chips -->`;
+  return `<div class="${everywhere ? '' : 'phone-only '}survey-chips"><div class="survey-ask">${esc(surveyAsk(questionFn))} <span class="survey-ask-how">Tap each one.</span></div><div class="survey-chip-grid">${chips}</div>${unsure}</div><!-- /survey-chips -->`;
 }
 
-function renderSurvey(state, districtId, districtAccounts, allDisabled) {
+// DONE with accounts nobody tapped asks once what they are (Liz's coordinator, 2026-12-29: no
+// silent assumption either way). "I don't have them" switches them off, as "Don't have" does;
+// "I'm not sure" keeps them in play as Needs a look.
+function surveyRestAsk(districtId) {
+  return `<div class="survey-rest" data-survey-rest role="group" aria-labelledby="survey-rest-q">
+      <p id="survey-rest-q" class="survey-rest-q">What about the ones you didn’t tap?</p>
+      <div class="survey-rest-opts">
+        <button type="button" class="btn-secondary survey-rest-opt" data-action="survey-rest" data-district="${districtId}" data-value="no">I don’t have them</button>
+        <button type="button" class="btn-secondary survey-rest-opt" data-action="survey-rest" data-district="${districtId}" data-value="unsure">I’m not sure</button>
+      </div>
+    </div>`;
+}
+
+function renderSurvey(state, districtId, districtAccounts, allDisabled, restAsk = false) {
   const district = DISTRICTS.find((d) => d.id === districtId);
   const questionFn = district?.surveyQuestion || haveAccount;
+  const unanswered = districtAccounts.filter(([id]) => state.accounts[id] && !accountHave(state, id)).length;
 
   const rows = districtAccounts
     .map(([id, account]) => {
@@ -611,8 +633,8 @@ function renderSurvey(state, districtId, districtAccounts, allDisabled) {
   <div style="padding: 12px 24px 24px;">
     <div class="section-label" style="color: rgba(0,229,255,0.4); margin-bottom: 14px;">INVENTORY SURVEY</div>
     ${allDisabled ? `<div class="panel" style="padding: 14px 16px; margin-bottom: 12px; font-family: var(--font-mono); font-size: 11px; line-height: 1.6; color: rgba(237,239,243,0.5);">All accounts for this district are disabled. Turn any of them back on to start recon.</div>` : ''}
-    <div class="desktop-only survey-rows">${rows}</div>
-    ${surveyChips(state, districtAccounts, questionFn, districtId)}
+    ${isSimple(state) ? '' : `<div class="desktop-only survey-rows">${rows}</div>`}
+    ${surveyChips(state, districtAccounts, questionFn, districtId, { everywhere: isSimple(state) })}
     ${district?.askPasswordManager ? renderPasswordManagerQuestion(state) : ''}
     ${customRows}
     ${customAccounts.length ? `<div style="font-size: 12px; color: rgba(237,239,243,0.45); line-height: 1.5; margin: 4px 0 8px;">Each account you add gets its own missions under ${isSimple(state) ? `“${PART_NAMES.recon}”, “${PART_NAMES.fortify}” and “${PART_NAMES.reclaim}”` : 'Recon, Fortify and Reclaim'}: steps that work on almost any account. Its name stays in this browser.</div>` : ''}
@@ -620,8 +642,9 @@ function renderSurvey(state, districtId, districtAccounts, allDisabled) {
       <input id="custom-account-input" type="text" placeholder="Add another account..." style="flex: 1; background: transparent; border: 1px solid rgba(237,239,243,0.15); color: var(--offwhite); font-size: 14px; padding: 8px 12px; font-family: inherit; outline: none;" />
       <span data-action="add-custom-account" data-district="${districtId}" class="btn-secondary" style="cursor: pointer; padding: 8px 16px; font-family: var(--font-title); font-size: 11px; font-weight: 700; letter-spacing: 0.5px;">+ ADD</span>
     </div>
-    <div class="${pinSurveyDone(state, district) ? 'pin-bottom ' : ''}survey-done" style="margin-top: 20px; text-align: right;">
-      <a class="btn-primary" style="text-decoration: none; display: inline-block; max-width: 100%;" href="#/district/${districtId}?tab=recon">${isSimple(state) ? 'DONE WITH SURVEY — CHECK YOUR ACCOUNTS' : 'DONE WITH SURVEY — START RECON'}</a>
+    ${restAsk ? surveyRestAsk(districtId) : ''}
+    <div class="${pinSurveyDone(state, district) && !restAsk ? 'pin-bottom ' : ''}survey-done" style="margin-top: 20px; text-align: right;">
+      <a class="btn-primary" style="text-decoration: none; display: inline-block; max-width: 100%;" href="#/district/${districtId}?tab=recon"${unanswered ? ` data-action="survey-done" data-district="${districtId}"` : ''}>${isSimple(state) ? 'DONE WITH SURVEY — CHECK YOUR ACCOUNTS' : 'DONE WITH SURVEY — START RECON'}</a>
     </div>
   </div>`;
 }
@@ -754,8 +777,9 @@ function renderFacilitySection(state, facilityId, district, leadId = null, hoist
 
   const missionRows = rowsShown.map((m) => {
     const record = state.missions[m.id];
-    const done = isMissionDone(record);
-    const skipped = isPaused(record);
+    const later = missionState(state, m) === 'paused';
+    const done = isMissionDone(record) && !later;
+    const skipped = later;
     const summary = done ? missionSummary(m, record) : '';
 
     // A done row is dimmed piece by piece, so RE-CHECK stays full strength like RETRY.
@@ -768,7 +792,7 @@ function renderFacilitySection(state, facilityId, district, leadId = null, hoist
         action = `<div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">${action}<a class="btn-secondary btn-xs" href="#/mission/${m.id}/recheck">RE-CHECK</a></div>`;
       }
     } else if (skipped) {
-      action = `<div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end;">${stateBadge('paused')}<a class="btn-secondary btn-xs btn-resume" href="#/mission/${m.id}/briefing" data-action="resume-mission" data-mission="${m.id}">RESUME</a></div>`;
+      action = `<div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end;">${stateBadge('paused', { word: missionStateWord(state, m, 'paused') })}<a class="btn-secondary btn-xs btn-resume" href="#/mission/${m.id}/briefing" data-action="resume-mission" data-mission="${m.id}">RESUME</a></div>`;
     } else {
       const begun = progressFor(state, m.id, visibleSteps(m, state)).handled > 0;
       const lit = m.id === leadId && !hoisted;
@@ -1043,7 +1067,7 @@ export function afterTab(state, district, activeTab, progress = calcDistrictProg
 
 // firstVisit: this is the player's first visit to the district (app.js knows; else the save says).
 // openLists: the tabs whose Simple list the player opened with "Show all" (listKey; app.js).
-export function renderDistrict(state, districtId, activeTab, { reaction = null, notMine = null, firstVisit, openLists = null } = {}) {
+export function renderDistrict(state, districtId, activeTab, { reaction = null, notMine = null, firstVisit, openLists = null, surveyRest = null } = {}) {
   const district = DISTRICTS.find((d) => d.id === districtId);
   if (!district) return renderNotFound();
   const first = firstVisit ?? !districtVisited(state, districtId);
@@ -1108,7 +1132,7 @@ export function renderDistrict(state, districtId, activeTab, { reaction = null, 
   } else if (allDisabled && activeTab !== 'survey') {
     content = renderDisabledPanel(districtId) + renderCustomMissions(state, districtId, activeTab);
   } else if (activeTab === 'survey') {
-    content = renderSurvey(state, districtId, districtAccounts, allDisabled);
+    content = renderSurvey(state, districtId, districtAccounts, allDisabled, surveyRest === districtId);
   } else {
     content = renderMissionList(state, districtId, activeTab, { hoisted, openLists });
   }

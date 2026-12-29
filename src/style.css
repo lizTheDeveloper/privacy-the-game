@@ -1488,3 +1488,11 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px
 .survey-chip--no { color: var(--text-quiet); }
 .survey-chip--unsure { border-color: rgba(255,45,155,0.55); }
 .survey-unsure { display: block; width: 100%; margin-top: 12px; font-family: var(--font-body); font-size: 17px; letter-spacing: 0; text-transform: none; padding: 12px 16px; min-height: 48px; }
+.survey-rest { margin: 16px 0 0; padding: 14px 16px; border: 1px solid rgba(0,229,255,0.45); background: rgba(0,229,255,0.05); }
+.survey-rest-q { font-size: 18px; font-weight: 700; color: var(--text-strong); margin: 0 0 10px; }
+.survey-rest-opts { display: flex; flex-wrap: wrap; gap: 10px; }
+.survey-rest-opt { font-family: var(--font-body); font-size: 17px; letter-spacing: 0; text-transform: none; padding: 12px 18px; min-height: 48px; }
+.state-list-end { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.state-list-end .btn-resume { font-family: var(--font-body); font-size: 15px; letter-spacing: 0; text-transform: none; padding: 8px 12px; min-height: 44px; }
+.account-progress-district { margin: 14px 0 0; }
+.account-progress-district-name { font-size: 15px; font-weight: 700; color: var(--cyan); margin: 0 0 6px; text-align: left; }

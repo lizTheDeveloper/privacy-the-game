@@ -128,6 +128,9 @@ export function missionState(state, mission) {
   const rec = state?.missions?.[mission.id];
   if (isPaused(rec)) return 'paused';
   if (rec?.status === 'not-needed') return 'na';
+  // A report filed with steps still for later is not Done yet (Liz's coordinator, 2026-12-29):
+  // "Report filed · 2 for later", with RESUME, everywhere it is listed (missionStateWord).
+  if (rec?.status === 'completed' && stepsLeftForLater(state, mission) > 0) return 'paused';
   if (rec?.status === 'completed') {
     // From every answer given: "Doesn't apply" only when every answered question says so. A real
     // answer (money moved, an order nobody made) wins over "I don't save passwords" on the same
@@ -144,6 +147,15 @@ export function missionState(state, mission) {
   // Every step put off for later (Liz's coordinator, 2026-12-29): paused, under For later.
   if (allStepsForLater(state, mission)) return 'paused';
   return null;
+}
+
+// The word on a mission's state badge: the state's own word, except a filed report whose steps
+// are still for later, which says so.
+export function missionStateWord(state, mission, st = missionState(state, mission)) {
+  if (st === 'paused' && state?.missions?.[mission.id]?.status === 'completed') {
+    return `Report filed · ${stepsLeftForLater(state, mission)} for later`;
+  }
+  return ITEM_STATES[st]?.word || '';
 }
 
 // Not filed, and every step this player sees is marked "for later" (skipped). Such a mission is

@@ -13,7 +13,7 @@ import {
 } from '../src/utils/mission-status.js';
 import { visibleSteps, stepKey, markStep, progressFor, progressLabel, setReadLevel } from '../src/utils/reading.js';
 import { nextAvailableMission } from '../src/screens/city-map.js';
-import { renderNext, nextUp, pausedMissions, accountProgress } from '../src/screens/next.js';
+import { renderNext, nextUp, pausedMissions, accountProgress, allAccountProgress, nextChoices } from '../src/screens/next.js';
 import { renderBriefing } from '../src/screens/briefing.js';
 import { renderDebrief } from '../src/screens/debrief.js';
 import { renderDistrict } from '../src/screens/district.js';
@@ -402,7 +402,7 @@ describe('coordinator rulings (2026-12-29)', () => {
     expect(renderNext(s)).toContain('PICKED UP AGAIN');
   });
 
-  it('a report filed with steps still for later: no confetti, "Report filed · 2 steps for later", and a Resume for them', () => {
+  it('a report filed with steps still for later: no confetti, "Report filed · 2 for later", and a Resume for them', () => {
     let s = simple();
     const keys = visibleSteps(FB, s).map(stepKey);
     s = markStep(s, FB.id, keys[0], 'done');
@@ -414,12 +414,109 @@ describe('coordinator rulings (2026-12-29)', () => {
     expect(html).not.toContain('class="confetti"');
     expect(html).not.toContain('Nice work');
     expect(html).toContain('Report filed');
-    expect(html).toContain('2 steps for later');
+    expect(html).toContain('2 for later');
     expect(html).toContain(`data-action="resume-mission" data-mission="${FB.id}"`);
     // Later, it still waits under For later with the same words.
-    expect(renderNext(s)).toContain('Report filed · 2 steps for later');
+    expect(renderNext(s)).toContain('Report filed · 2 for later');
     // Without steps for later, the same filing still celebrates.
     const clean = updateMission(simple(), FB.id, { status: 'completed' });
     expect(renderNext(clean, { filed: { id: FB.id, reaction: { line: 'Good.', feeling: 'happy' } } })).toContain('class="confetti"');
+  });
+});
+
+describe('persona replay, round 3 (2026-12-29)', () => {
+  const FB = byId('facebook-recon-password');
+  const filedWithLater = () => {
+    let s = simple();
+    for (const k of visibleSteps(FB, s).map(stepKey)) s = markStep(s, FB.id, k, 'skipped');
+    return updateMission(s, FB.id, { status: 'completed', pw_status: 'pw-clean' });
+  };
+
+  it('N1: a report filed with every step for later reads "Report filed · 4 for later" with Resume in My progress and the district', () => {
+    const s = filedWithLater();
+    expect(missionState(s, FB)).toBe('paused');
+    const mine = accountProgress(s, 'master-keys').split(`data-check="${FB.id}"`)[1].split('</li>')[0];
+    expect(mine).toContain('Report filed · 4 for later');
+    expect(mine).not.toContain('>Done<');
+    expect(mine).toContain('data-action="resume-mission"');
+    for (const level of ['simplest', 'full']) {
+      const html = renderDistrict(setReadLevel(s, level), 'master-keys', 'recon');
+      expect(html, level).toContain('Report filed · 4 for later');
+    }
+    expect(renderNext(s)).toContain(`data-paused-mission="${FB.id}"`);
+    // Resume brings the steps back and it is no longer "for later".
+    const back = resumeMission(s, FB.id);
+    expect(missionState(back, FB)).toBe('done');
+  });
+
+  it('N2: Simple mode draws the plain picker at every width, with "I’m not sure"; Advanced keeps its rows', () => {
+    const html = renderDistrict(simple(), 'master-keys', 'survey');
+    expect(html).not.toContain('survey-rows');
+    expect(html).not.toContain('TAP IF YES');
+    expect(html).toContain('<div class="survey-chips">');
+    expect(html).toContain('data-action="survey-unsure"');
+    expect(renderDistrict(setReadLevel(createInitialState(), 'full'), 'master-keys', 'survey')).toContain('desktop-only survey-rows');
+  });
+
+  it('N5: DONE with untapped accounts asks once; nothing is switched off until the player answers', async () => {
+    const plain = renderDistrict(simple(), 'marketplace', 'survey');
+    expect(plain).toMatch(/data-action="survey-done" data-district="marketplace"/);
+    expect(plain).not.toContain('data-survey-rest');
+    const asked = renderDistrict(simple(), 'marketplace', 'survey', { surveyRest: 'marketplace' });
+    expect(asked).toContain('What about the ones you didn’t tap?');
+    expect(asked).toContain('I don’t have them');
+    expect(asked).toContain('I’m not sure');
+
+    const h = await bootApp({ state: simple(), hash: '#/district/marketplace?tab=survey' });
+    await h.click('survey-have', { account: 'amazon' });
+    await h.click('survey-done', { district: 'marketplace' });
+    // Asking changed nothing: every untapped account is still on and unanswered.
+    for (const id of ['ebay', 'uber', 'temu', 'shein']) {
+      expect(h.state().accounts[id].enabled, id).toBe(true);
+      expect(accountHave(h.state(), id), id).toBeNull();
+    }
+    expect(h.location.hash).not.toBe('#/milestone/marketplace');
+    await h.click('survey-rest', { district: 'marketplace', value: 'no' });
+    for (const id of ['ebay', 'uber', 'temu', 'shein']) expect(h.state().accounts[id].enabled, id).toBe(false);
+    expect(accountHave(h.state(), 'amazon')).toBe('yes');
+    expect(h.location.hash).toBe('#/district/marketplace?tab=recon');
+  });
+
+  it('N5: "I’m not sure" keeps them in play as Needs a look', async () => {
+    const h = await bootApp({ state: simple(), hash: '#/district/marketplace?tab=survey' });
+    await h.click('survey-done', { district: 'marketplace' });
+    await h.click('survey-rest', { district: 'marketplace', value: 'unsure' });
+    expect(h.state().accounts.ebay.enabled).toBe(true);
+    expect(accountHave(h.state(), 'ebay')).toBe('unsure');
+  });
+
+  it('N7: "Choose another task" offers 2-3 real choices, none paused, each with its account and a plain line', () => {
+    let s = simple();
+    const first = nextAvailableMission(s);
+    s = updateMission(s, first.id, { status: 'skipped', finding: 'skip' });
+    const list = nextChoices(s);
+    expect(list.length).toBe(3);
+    expect(list.map((m) => m.id)).not.toContain(first.id);
+    expect(new Set(list.map((m) => m.id)).size).toBe(3);
+    const html = renderNext(s, { filed: { id: first.id, chose: 'another' } });
+    expect(html).toContain('data-next-choices');
+    for (const m of list) expect(html).toContain(`data-choice="${m.id}"`);
+    expect(html).not.toContain(`data-choice="${first.id}"`);
+    expect(html).not.toContain('data-next-card');
+  });
+
+  it('My progress shows every account worked on or answered, grouped by district, the current district first', () => {
+    let s = simple();
+    const amazon = MISSIONS.find((m) => m.accountId === 'amazon' && m.phase === 'recon' && !m.legacy);
+    s = updateMission(s, amazon.id, { status: 'completed' });
+    s = answerHave(s, 'ebay', 'no');
+    const html = allAccountProgress(s, 'master-keys');
+    expect(html.indexOf('data-progress-district="master-keys"')).toBe(html.indexOf('data-progress-district'));
+    expect(html).toContain('data-progress-district="marketplace"');
+    expect(html).toContain('data-account-progress="amazon"');
+    expect(html).toContain('data-account-progress="ebay"');
+    // Untouched accounts elsewhere are left out; default-off cars too.
+    expect(html).not.toContain('data-account-progress="uber"');
+    expect(html).not.toContain('data-progress-district="freeway"');
   });
 });
