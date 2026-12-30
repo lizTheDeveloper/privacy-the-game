@@ -19,6 +19,8 @@
 
 const SKIP = { value: 'skip', text: 'Couldn’t check right now', severity: 'skip' };
 
+export const NO_REPORT = { value: 'pw-none', text: 'I don’t save passwords, so there’s no report' };
+
 // Q-PW. Pre-filled from the password manager report when it's filed.
 export function pwQuestion(service) {
   return {
@@ -31,6 +33,8 @@ export function pwQuestion(service) {
       { value: 'pw-reused', text: 'Listed as reused', severity: 'crit' },
       { value: 'pw-clean', text: 'Not flagged', severity: 'safe' },
       { value: 'pw-not-saved', text: 'It isn’t saved in a password manager', severity: 'warn' },
+      // No saved passwords at all: the check doesn't apply. Not a leak, not "couldn't check".
+      NO_REPORT,
       SKIP,
     ],
   };
@@ -95,13 +99,17 @@ function changedSinceQuestion(service, since) {
   };
 }
 
+// Before the player has said where their passwords are saved (the answer replaces this step,
+// data/missions-passwords.js reportStepsByManager).
+export const REPORT_HELP = 'This is the list of passwords your phone or browser has saved, with warnings on the unsafe ones. First find out where yours are saved.';
+
 // The password manager check, one action a step: search, then read what it says.
 // `ask`: the reading step asks Q-PW on its card, for a mission whose every question is asked
 // on a step (then the last DONE files the report, utils/step-report.js).
 // `elsewhere`: after a step with a link, the report is not on that site (components/site-preview.js).
 export const pmSteps = (what, { ask = false, elsewhere = false } = {}) => [
-  { text: `Open the security report where your passwords are saved (your phone, browser or password manager) and search for ${what}`, ...(elsewhere ? { elsewhere: true } : {}) },
-  { text: 'Note whether it says leaked, compromised or reused.', ...(ask ? { ask: 'pw_status' } : {}) },
+  { text: `Open the security report where your passwords are saved (your phone, browser or password manager) and search for ${what}`, report: what, open: true, help: REPORT_HELP, ...(elsewhere ? { elsewhere: true } : {}) },
+  { text: 'Note whether it says leaked, compromised or reused.', report: what, help: `Look beside ${what} for words like compromised, leaked or reused. Not listed? It isn’t flagged there, or it isn’t saved there.`, ...(ask ? { ask: 'pw_status' } : {}) },
 ];
 
 // Scout, in his understated voice. Every line is true whatever else the
@@ -111,6 +119,7 @@ const PW_LINES = {
   'pw-reused': '"Reused. The same key is lying around somewhere else. A new, unique one fixes that."',
   'pw-clean': '"Your manager has nothing on this one. We leave it alone."',
   'pw-not-saved': '"Not in a manager, so nothing can vouch for it. If you’ve used this password anywhere else, change it."',
+  'pw-none': '"No saved passwords, so there’s no report to read. One thing still counts: a password used in two places should be changed."',
   skip: '"No rush. This mission will be here when you’re ready."',
 };
 
@@ -145,7 +154,7 @@ export const RECON_ACCOUNT_MISSIONS = [
     briefing: 'Facebook’s best-known leak is a 2021 dataset of 509 million phone numbers tied to names. It was matched by phone number, so an email search almost never finds it, and Have I Been Pwned’s website no longer searches phone numbers. That dataset is why Facebook-themed scam texts work. Whether your Facebook password is safe is a question for your password manager.',
     steps: [
       ...pmSteps('Facebook'),
-      { text: 'In your Have I Been Pwned results from The Master Keys, look for “Facebook Marketplace” (2023) or “Facebook” (the 2021 scrape). Most people who were in the scrape won’t see it there, because it was matched by phone number.' },
+      { text: 'In your Have I Been Pwned results from The Master Keys, look for “Facebook Marketplace” (2023) or “Facebook” (the 2021 scrape). Most people who were in the scrape won’t see it there, because it was matched by phone number.', elsewhere: true },
       { text: 'Open Facebook → Accounts Center → Password and security → Security Checkup, and follow it.', url: 'https://accountscenter.facebook.com/password_and_security' },
     ],
     debriefQs: [
@@ -476,8 +485,21 @@ export const RECON_ACCOUNT_MISSIONS = [
     steps: [
       ...pmSteps('Amazon', { ask: true }),
       { text: 'Open Your Orders and look through them.', url: 'https://www.amazon.com/your-orders/orders', ask: 'orders' },
-      { text: 'In Your Account, check your saved addresses and Your Payments. Any address or card you don’t know?' },
-      { text: 'Open Login & security.' },
+      // Neither of these is on Your Orders. `page`: where the step happens, for its "Open again"
+      // link (screens/briefing.js simpleWhere), which otherwise repeats the step before. Not `url`:
+      // the step is done on the card, with no OPEN gate.
+      {
+        text: 'In Your Account, check your saved addresses and Your Payments. Any address or card you don’t know?',
+        page: 'https://www.amazon.com/a/addresses',
+        // A phone shows this as two cards (data/phone-specific.js): each opens its own page.
+        pages: ['https://www.amazon.com/a/addresses', 'https://www.amazon.com/cpe/yourpayments/wallet'],
+        help: '<a href="https://www.amazon.com/a/addresses" target="_blank" rel="noopener">Open <b>Your Addresses</b> &#8599;</a>. Then look at your cards: <a href="https://www.amazon.com/cpe/yourpayments/wallet" target="_blank" rel="noopener">open <b>Your Payments</b> &#8599;</a>. To find both yourself, tap <b>Account &amp; Lists</b> (top right), then <b>Account</b>.',
+      },
+      {
+        text: 'Open Login & security.',
+        page: 'https://www.amazon.com/your-account',
+        help: '<a href="https://www.amazon.com/your-account" target="_blank" rel="noopener">Open <b>Your Account</b> &#8599;</a>. Tap <b>Login &amp; security</b>. To find it yourself, tap <b>Account &amp; Lists</b> (top right), then <b>Account</b>.',
+      },
       { text: 'Check that the email and phone number are yours.', ask: 'activity' },
     ],
     debriefQs: [

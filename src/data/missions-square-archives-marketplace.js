@@ -1,4 +1,5 @@
 import { PASSWORD_EXPOSED_QUESTION } from './missions-passwords.js';
+import { REPORT_HELP, NO_REPORT } from './missions-recon-accounts.js';
 // Missions for The Square (Ch. 3), The Archives (Ch. 4), The Marketplace (Ch. 5)
 // Breaks from rigid 5-per-account format -- missions are purposeful and distinct.
 // Low-stakes accounts grouped by action. Messaging apps get unique missions.
@@ -119,6 +120,8 @@ const SECRETS_DEBRIEF = [
     ],
   },
 ];
+
+const STREAMING = 'your streaming accounts';
 
 const PASSWORD_HEALTH_DEBRIEF = [
   {
@@ -373,7 +376,7 @@ export const MISSIONS_SQUARE_ARCHIVES_MARKETPLACE = [
     briefing: "A hijacked Twitter account posts to a public audience under your name. Twitter removed free SMS 2FA in 2023 -- an authenticator app is free, more secure, and the only reasonable option now.",
     steps: [
       { text: 'Open Twitter Settings', url: 'https://x.com/settings/your_twitter_data/account' },
-      { text: `Go to "Your Account" → "Change your password" -- open your password manager, generate a 20+ character random password, save it, paste into both fields` },
+      { text: `Go to "Your Account" → "Change your password" -- open your password manager, generate a 20+ character random password, save it, paste into both fields`, page: 'https://x.com/settings/your_twitter_data/account' },
       { text: `Go to Settings → "Security and account access" → "Security" → "Two-factor authentication"` },
       { text: `Choose "Authentication app." Scan the QR code with your authenticator app. Enter the 6-digit code to confirm` },
     ],
@@ -398,8 +401,8 @@ export const MISSIONS_SQUARE_ARCHIVES_MARKETPLACE = [
     steps: [
       { text: 'Open Twitter Privacy', url: 'https://x.com/settings/audience_and_tagging' },
       { text: `Under "Discoverability and contacts" → turn OFF "Let people who have your email address find you" and same for phone` },
-      { text: `Go to Settings → "Privacy and safety" → "Ads preferences" → turn off "Personalized ads"` },
-      { text: `Go to "Data sharing with business partners" and turn it off` },
+      { text: `Go to Settings → "Privacy and safety" → "Ads preferences" → turn off "Personalized ads"`, page: 'https://x.com/settings/privacy_and_safety' },
+      { text: `Go to "Data sharing with business partners" and turn it off`, page: 'https://x.com/settings/privacy_and_safety' },
     ],
     debriefQs: PRIVACY_DEBRIEF,
     scoutDialog: {
@@ -518,7 +521,7 @@ export const MISSIONS_SQUARE_ARCHIVES_MARKETPLACE = [
       { text: 'Open LinkedIn Settings', url: 'https://www.linkedin.com/psettings/sign-in-and-security' },
       { text: `Click "Where you're signed in"` },
       { text: "Review every session -- end any you don't recognize" },
-      { text: 'Also open Data privacy → Other applications → Permitted services, and remove old app integrations you don’t use' },
+      { text: 'Also open Data privacy → Other applications → Permitted services, and remove old app integrations you don’t use', page: 'https://www.linkedin.com/mypreferences/d/categories/privacy' },
     ],
     debriefQs: LOGIN_DEBRIEF,
     scoutDialog: {
@@ -731,7 +734,7 @@ export const MISSIONS_SQUARE_ARCHIVES_MARKETPLACE = [
     briefing: "Discord token-stealing malware is an entire genre. A stolen token can act as you without your password, because it’s a session that has already signed in. The check is the apps you’ve authorized and any sessions Discord shows you, then a new password if anything looks wrong.",
     steps: [
       { text: 'Open Discord and click the cog (User Settings)', url: 'https://discord.com/channels/@me' },
-      { text: 'Go to Authorized Apps → Deauthorize anything you don’t actively use' },
+      { text: 'Go to Authorized Apps → Deauthorize anything you don’t actively use', page: 'https://discord.com/channels/@me' },
       { text: 'If you see Devices in your settings, review the sessions there and log out any you don’t recognize. If you don’t have it, skip this' },
       { text: 'Found anything suspicious? Change your password' },
       { text: 'Turn on two-factor if it’s off' },
@@ -1130,7 +1133,7 @@ export const MISSIONS_SQUARE_ARCHIVES_MARKETPLACE = [
       { text: 'Open GitHub Settings → "Password and authentication"', url: 'https://github.com/settings/security' },
       { text: "Change your password -- open your password manager, generate 20+ characters, save, paste" },
       { text: `Under "Two-factor authentication" → enable with authenticator app if not already on` },
-      { text: `Go to Settings → "Developer settings" → "Personal access tokens" → revoke any old tokens with broad scopes` },
+      { text: `Go to Settings → "Developer settings" → "Personal access tokens" → revoke any old tokens with broad scopes`, page: 'https://github.com/settings/tokens' },
       { text: "Create new fine-grained tokens with minimal permissions for anything that still needs API access" },
     ],
     debriefQs: LOCKDOWN_DEBRIEF,
@@ -1231,7 +1234,7 @@ export const MISSIONS_SQUARE_ARCHIVES_MARKETPLACE = [
     steps: [
       { text: 'Open Amazon Advertising Preferences', url: 'https://www.amazon.com/adprefs' },
       { text: `Turn off "Interest-Based Ads from Amazon"` },
-      { text: `Go to Amazon → Account → "Manage Your Data" → review what Amazon has collected` },
+      { text: `Go to Amazon → Account → "Manage Your Data" → review what Amazon has collected`, page: 'https://www.amazon.com/your-account' },
       { text: `If you use Alexa: Alexa app → More → Alexa Privacy → Review Alexa History, and review or delete your voice recordings there`, elsewhere: true },
     ],
     debriefQs: PRIVACY_DEBRIEF,
@@ -1251,21 +1254,22 @@ export const MISSIONS_SQUARE_ARCHIVES_MARKETPLACE = [
     id: "streaming-fortify-passwords",
     accountId: "netflix",
     phase: "fortify",
-    title: "Streaming Password Audit",
-    briefing: `Netflix, Spotify, and other streaming accounts are individually low-stakes, but they're the canary in the coal mine. If your Netflix password matches your bank password, the Netflix breach is really a bank breach. Your password manager's health report shows you in thirty seconds.`,
+    title: "Check your streaming passwords",
+    briefing: `Netflix, Spotify, and other streaming accounts are individually low-stakes, but they're the canary in the coal mine. If your Netflix password matches your bank password, the Netflix breach is really a bank breach. The password report where your passwords are saved shows you.`,
     steps: [
-      { text: `Open your password manager's password health or audit feature (1Password: Watchtower, Bitwarden: Reports, LastPass: Security Dashboard)` },
-      { text: 'Filter for streaming and entertainment accounts: Netflix, Spotify, Disney+, Hulu, YouTube, HBO Max, Apple TV+' },
-      { text: `For any that show 'reused" or "weak": click the account, open the service's settings, and generate a new unique password` },
-      { text: `The goal isn't to protect Netflix -- it's to make sure Netflix's password doesn't unlock something that matters` },
+      { text: `Open the security report where your passwords are saved (your phone, browser or password manager) and look for your streaming accounts`, report: STREAMING, open: true, help: REPORT_HELP },
+      { text: `Look for Netflix, Spotify, Disney+, Hulu, YouTube, HBO Max and Apple TV+`, report: STREAMING },
+      { text: `For any that say “reused” or “weak”: open that service’s account settings and change the password to a new one you use nowhere else`, report: STREAMING },
+      { text: `The goal isn't to protect Netflix -- it's to make sure Netflix's password doesn't unlock something that matters`, report: STREAMING },
     ],
-    debriefQs: PASSWORD_HEALTH_DEBRIEF,
+    debriefQs: [{ ...PASSWORD_HEALTH_DEBRIEF[0], options: [...PASSWORD_HEALTH_DEBRIEF[0].options.slice(0, -1), NO_REPORT, PASSWORD_HEALTH_DEBRIEF[0].options.at(-1)] }],
     scoutDialog: {
       briefing: `"The real risk isn't losing Netflix -- it's that the password you used for Netflix is the same one you used for your email. Your password manager tells you in thirty seconds."`,
       debrief: {
         'no-breaches': '"All unique. No reuse vectors from your streaming accounts."',
         '1-2-breaches': '"Found reused passwords and changed them. You just closed a cascade path."',
         '3plus-breaches': `"Multiple reused passwords found. The ones you've changed are fixed -- come back for the rest."`,
+        'pw-none': '"No saved passwords, so there’s no report to read. Give your email a password you use nowhere else."',
         'skip': '"Worth doing when you have your password manager open."',
       },
     },

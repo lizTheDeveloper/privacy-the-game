@@ -1,6 +1,6 @@
 import { prismTag, prismMark } from '../components/prism-tag.js';
 import { fillBar } from '../components/fill-bar.js';
-import { visibleSteps, progressFor, progressLabel, readLevel, simpleTitle, simpleLead } from '../utils/reading.js';
+import { visibleSteps, progressFor, progressLabel, readLevel, simpleTitle, simpleLead, plainWords } from '../utils/reading.js';
 import { DISTRICTS, haveAccount } from '../data/districts.js';
 import { ACCOUNTS } from '../data/accounts.js';
 import { getMissionsForDistrict, missionDistrict } from '../data/missions.js';
@@ -13,7 +13,8 @@ import { controllableProgress } from '../utils/interior-state.js';
 import { DISTRICT_DIALOGUE, PASSWORD_DIALOGUE, pick } from '../data/dialogue.js';
 import { PASSWORD_MANAGERS } from '../data/missions-passwords.js';
 import { passwordPlaces } from '../utils/password-places.js';
-import { isMissionDone, isMissionDoneIn, isMissionInPlay } from '../utils/mission-status.js';
+import { isMissionDone, isMissionDoneIn, isMissionInPlay, isPaused, ITEM_STATES, accountHave, missionState, missionStateWord, filedStepsToDo, needsAttention } from '../utils/mission-status.js';
+import { stateBadge } from '../components/state-badge.js';
 import { isPasswordMission, passwordResetNeed, isPmFlagged } from '../utils/password-need.js';
 import { twoFactorMethod } from '../utils/two-factor.js';
 import { renderPasswordProgress, renderCategoryAsk, renderCategoryQuiet } from '../components/password-progress.js';
@@ -321,8 +322,15 @@ function renderMissionRow(state, mission, { lead = true, hoisted = false } = {})
   const record = state.missions[mission.id];
   const notNeeded = record?.status === 'not-needed';
   const completed = isMissionDone(record);
-  const skipped = record?.status === 'skipped';
-  const dimmed = completed || skipped;
+  // Paused ("Couldn't check", "I'll come back"): not dimmed, so its RESUME reads as a button
+  // (the walkthrough: a dim START on a SKIPPED row looked switched off). A resumed one is open again.
+  // Steps still for later (a report filed with some put off, or every step put off): paused too,
+  // "Report filed · 2 for later" with RESUME (Liz's coordinator, 2026-12-29).
+  const laterSteps = !isPaused(record) && missionState(state, mission) === 'paused';
+  const skipped = isPaused(record) || laterSteps;
+  // A filed report picked up again: its steps are back to do, never "DONE" (round 4).
+  const toDo = filedStepsToDo(state, mission);
+  const dimmed = completed && !laterSteps && !toDo;
   const summary = completed && !notNeeded ? missionSummary(mission, record) : '';
   const timeline = completed ? '' : timelineLine(timelineNote(state, mission));
   const noResetYet = !completed && isPasswordMission(mission) && passwordResetNeed(state, mission.accountId) === 'not-needed';
@@ -338,12 +346,20 @@ function renderMissionRow(state, mission, { lead = true, hoisted = false } = {})
     // Filed "not needed" on evidence that no longer says so (an old email
     // re-check): it keeps its status and progress, but no longer claims it.
     statusCell = `<a class="badge" style="letter-spacing: 1px; color: rgba(237,239,243,0.55); background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.12); text-decoration: none;" href="#/mission/${mission.id}/briefing">FILED</a>`;
+  } else if (toDo) {
+    statusCell = `
+      <span class="state-none state-todo">Report filed · ${toDo} to do</span>
+      <a class="btn-secondary btn-sm btn-resume" href="#/mission/${mission.id}/briefing">KEEP GOING</a>`;
+  } else if (laterSteps) {
+    statusCell = `
+      ${stateBadge('paused', { word: missionStateWord(state, mission, 'paused') })}
+      <a class="btn-secondary btn-sm btn-resume" href="#/mission/${mission.id}/briefing" data-action="resume-mission" data-mission="${mission.id}">RESUME</a>`;
   } else if (completed) {
-    statusCell = `<div class="badge" style="letter-spacing: 1px; color: var(--lime); background: rgba(198,255,0,0.08); border-color: rgba(198,255,0,0.2);">SECURED</div>`;
+    statusCell = `<div class="badge" style="letter-spacing: 1px; color: var(--lime); background: rgba(198,255,0,0.08); border-color: rgba(198,255,0,0.2);">${isSimple(state) ? 'DONE' : 'SECURED'}</div>`;
   } else if (skipped) {
     statusCell = `
-      <div class="badge badge--skip" style="letter-spacing: 1px;">SKIPPED</div>
-      <a class="btn-secondary btn-sm" href="#/mission/${mission.id}/briefing">START</a>`;
+      ${stateBadge('paused')}
+      <a class="btn-secondary btn-sm btn-resume" href="#/mission/${mission.id}/briefing" data-action="resume-mission" data-mission="${mission.id}">RESUME</a>`;
   } else {
     statusCell = lead && !hoisted
       ? `<a class="btn-primary btn-sm" href="#/mission/${mission.id}/briefing">${stepsStarted ? 'CONTINUE' : 'START'}</a>`
@@ -351,7 +367,7 @@ function renderMissionRow(state, mission, { lead = true, hoisted = false } = {})
   }
 
   return `
-  <div class="mission-row${dimmed ? ' mission-row--done' : lead ? ' mission-row--lead' : ' mission-row--rest'}" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px;">
+  <div class="mission-row${dimmed ? ' mission-row--done' : skipped || toDo ? ' mission-row--paused' : lead ? ' mission-row--lead' : ' mission-row--rest'}" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px;">
     ${missionIcon(state, mission)}
     <div class="mission-text" style="flex: 1; min-width: 0;">
       <div style="font-size: ${simple ? 16 : 14}px; font-weight: ${dimmed ? 400 : 600}; color: ${dimmed ? 'rgba(237,239,243,0.6)' : 'var(--offwhite)'};">${esc(missionName(state, mission))}</div>
@@ -381,7 +397,7 @@ function renderCustomMissions(state, districtId, activeTab) {
   if (!missions.length) return '';
   // One bright button per screen: the game's next mission has it when there is one; else the
   // first of these not done yet.
-  const open = (m) => !isMissionDone(state.missions[m.id]) && state.missions[m.id]?.status !== 'skipped';
+  const open = (m) => !isMissionDone(state.missions[m.id]) && !isPaused(state.missions[m.id]);
   const leadId = tabLeadMission(state, districtId, activeTab) ? null : missions.find(open)?.id;
   return `
   <div class="custom-account" style="padding: 0 24px 24px;">
@@ -421,7 +437,7 @@ export function tabLeadMission(state, districtId, activeTab) {
   const prereq = PHASE_PREREQ[activeTab];
   const missions = tabMissions(state, districtId, activeTab)
     .filter((m) => !prereq || getAccountPhaseGate(state, districtId, m.accountId, prereq).unlocked);
-  const open = (m) => !isMissionDone(state.missions[m.id]) && state.missions[m.id]?.status !== 'skipped';
+  const open = (m) => !isMissionDone(state.missions[m.id]) && !isPaused(state.missions[m.id]);
   const begun = (m) => progressFor(state, m.id, visibleSteps(m, state)).handled > 0;
   return missions.find((m) => open(m) && begun(m)) || missions.find((m) => open(m) && !m.optional) || missions.find(open) || null;
 }
@@ -473,12 +489,16 @@ export const SIMPLE_LIST_SHOWN = 3;
 // place (showAll), and the missions already done wait in a folded "Done (N)" at the end.
 // Nothing is removed: every mission is one tap away.
 function simpleFolded(state, districtId, activeTab, missions, items, leadId) {
-  const isDone = (item) => item.mission && isMissionDone(state.missions[item.mission.id]);
+  // Paused, for later or picked up again: never folded under Done, and always on show (round 4:
+  // a "Report filed · 4 for later" row sat inside a collapsed "Done (1)").
+  const attention = (item) => item.mission && needsAttention(state, item.mission);
+  const isDone = (item) => item.mission && isMissionDone(state.missions[item.mission.id]) && !attention(item);
   const open = items.filter((item) => !isDone(item));
   const done = items.filter(isDone);
   const at = open.findIndex((item) => item.mission?.id === leadId);
   const order = at > -1 ? [...open.slice(at), ...open.slice(0, at)] : open;
-  const shown = order.slice(0, SIMPLE_LIST_SHOWN);
+  const first = order.slice(0, SIMPLE_LIST_SHOWN);
+  const shown = [...first, ...order.slice(SIMPLE_LIST_SHOWN).filter(attention)];
   const hidden = open.length - shown.length;
   const bonusShown = shown.some((item) => item.mission?.optional);
   const list = shown.length
@@ -549,20 +569,47 @@ export function surveyAsk(questionFn) {
 
 // On a phone the accounts are chips under one question; each chip is a button, pressed when
 // the account is on, named with its own full question. From 900px, the rows as before.
-function surveyChips(state, districtAccounts, questionFn) {
+// Nothing starts ticked (the walkthrough: all seven Marketplace accounts were, before any answer).
+// A chip is pressed once the player said yes (utils/mission-status.js accountHave); tapped again
+// it is "Don't have". "I'm not sure" leaves the rest on the list as Needs a look.
+const HAVE_MARK = { yes: '✓', no: ITEM_STATES.na.icon, unsure: ITEM_STATES.look.icon };
+const HAVE_WORD = { no: 'Don’t have', unsure: 'Not sure' };
+// everywhere: Simple mode's plain picker at every width (no desktop rows with their tags).
+function surveyChips(state, districtAccounts, questionFn, districtId, { everywhere = false } = {}) {
+  let unanswered = 0;
   const chips = districtAccounts.map(([id, account]) => {
     if (!state.accounts[id]) {
       return `<button type="button" class="survey-chip survey-chip--soon" disabled>${esc(account.name)} <span class="survey-chip-soon">COMING SOON</span></button>`;
     }
-    const on = !!state.accounts[id].enabled;
-    return `<button type="button" class="survey-chip${on ? ' is-on' : ''}" data-action="toggle-account" data-account="${id}" aria-pressed="${on}" aria-label="${esc(questionFn(account.name))}"><span class="survey-chip-mark" aria-hidden="true">${on ? '✓' : ''}</span>${esc(account.name)}${prismMark(id)}</button>`;
+    const have = accountHave(state, id);
+    if (!have) unanswered++;
+    const on = have === 'yes';
+    const word = HAVE_WORD[have] ? ` <span class="survey-chip-word">${HAVE_WORD[have]}</span>` : '';
+    return `<button type="button" class="survey-chip${on ? ' is-on' : ''}${have ? ` survey-chip--${have}` : ''}" data-action="survey-have" data-account="${id}" aria-pressed="${on}" aria-label="${esc(questionFn(account.name))}"><span class="survey-chip-mark" aria-hidden="true">${HAVE_MARK[have] || ''}</span>${esc(account.name)}${word}${prismMark(id)}</button>`;
   }).join('');
-  return `<div class="phone-only survey-chips"><div class="survey-ask">${esc(surveyAsk(questionFn))}</div><div class="survey-chip-grid">${chips}</div></div><!-- /survey-chips -->`;
+  const unsure = unanswered
+    ? `<button type="button" class="btn-secondary survey-unsure" data-action="survey-unsure" data-district="${districtId}">I’m not sure about the rest</button>`
+    : '';
+  return `<div class="${everywhere ? '' : 'phone-only '}survey-chips"><div class="survey-ask">${esc(surveyAsk(questionFn))} <span class="survey-ask-how">Tap each one.</span></div><div class="survey-chip-grid">${chips}</div>${unsure}</div><!-- /survey-chips -->`;
 }
 
-function renderSurvey(state, districtId, districtAccounts, allDisabled) {
+// DONE with accounts nobody tapped asks once what they are (Liz's coordinator, 2026-12-29: no
+// silent assumption either way). "I don't have them" switches them off, as "Don't have" does;
+// "I'm not sure" keeps them in play as Needs a look.
+function surveyRestAsk(districtId) {
+  return `<div class="survey-rest" data-survey-rest role="group" aria-labelledby="survey-rest-q">
+      <p id="survey-rest-q" class="survey-rest-q">What about the ones you didn’t tap?</p>
+      <div class="survey-rest-opts">
+        <button type="button" class="btn-secondary survey-rest-opt" data-action="survey-rest" data-district="${districtId}" data-value="no">I don’t have them</button>
+        <button type="button" class="btn-secondary survey-rest-opt" data-action="survey-rest" data-district="${districtId}" data-value="unsure">I’m not sure</button>
+      </div>
+    </div>`;
+}
+
+function renderSurvey(state, districtId, districtAccounts, allDisabled, restAsk = false) {
   const district = DISTRICTS.find((d) => d.id === districtId);
   const questionFn = district?.surveyQuestion || haveAccount;
+  const unanswered = districtAccounts.filter(([id]) => state.accounts[id] && !accountHave(state, id)).length;
 
   const rows = districtAccounts
     .map(([id, account]) => {
@@ -573,11 +620,14 @@ function renderSurvey(state, districtId, districtAccounts, allDisabled) {
         <div class="badge" style="letter-spacing: 1px; color: rgba(237,239,243,0.4); background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.08);">COMING SOON</div>
       </div>`;
       }
-      const enabled = state.accounts[id].enabled;
+      // As the chips: nothing reads YES until the player says so.
+      const have = accountHave(state, id);
+      const enabled = have === 'yes';
+      const label = { yes: 'YES ✓', no: 'NO —', unsure: 'NOT SURE !' }[have] || 'TAP IF YES';
       return `
       <div class="panel" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 8px;">
-        <div style="flex: 1; font-size: 14px; color: ${enabled ? 'var(--offwhite)' : 'rgba(237,239,243,0.45)'};">${esc(questionFn(account.name))}${prismTag(id, { simple: isSimple(state) })}</div>
-        <span data-action="toggle-account" data-account="${id}" style="cursor: pointer; font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 1px; padding: 6px 14px; border: 1px solid ${enabled ? 'rgba(198,255,0,0.4)' : 'rgba(237,239,243,0.15)'}; background: ${enabled ? 'rgba(198,255,0,0.08)' : 'rgba(255,255,255,0.02)'}; color: ${enabled ? 'var(--lime)' : 'rgba(237,239,243,0.35)'};">${enabled ? 'ON' : 'OFF'}</span>
+        <div style="flex: 1; font-size: 14px; color: ${have !== 'no' ? 'var(--offwhite)' : 'rgba(237,239,243,0.45)'};">${esc(questionFn(account.name))}${prismTag(id, { simple: isSimple(state) })}</div>
+        <span data-action="survey-have" data-account="${id}" role="button" tabindex="0" aria-pressed="${enabled}" style="cursor: pointer; font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 1px; padding: 6px 14px; border: 1px solid ${enabled ? 'rgba(198,255,0,0.4)' : 'rgba(237,239,243,0.3)'}; background: ${enabled ? 'rgba(198,255,0,0.08)' : 'rgba(255,255,255,0.02)'}; color: ${enabled ? 'var(--lime)' : 'var(--text-quiet)'};">${label}</span>
       </div>`;
     })
     .join('');
@@ -591,19 +641,20 @@ function renderSurvey(state, districtId, districtAccounts, allDisabled) {
 
   return `
   <div style="padding: 12px 24px 24px;">
-    <div class="section-label" style="color: rgba(0,229,255,0.4); margin-bottom: 14px;">INVENTORY SURVEY</div>
+    <div class="section-label" style="color: rgba(0,229,255,0.4); margin-bottom: 14px;">${isSimple(state) ? 'WHICH DO YOU HAVE?' : 'INVENTORY SURVEY'}</div>
     ${allDisabled ? `<div class="panel" style="padding: 14px 16px; margin-bottom: 12px; font-family: var(--font-mono); font-size: 11px; line-height: 1.6; color: rgba(237,239,243,0.5);">All accounts for this district are disabled. Turn any of them back on to start recon.</div>` : ''}
-    <div class="desktop-only survey-rows">${rows}</div>
-    ${surveyChips(state, districtAccounts, questionFn)}
+    ${isSimple(state) ? '' : `<div class="desktop-only survey-rows">${rows}</div>`}
+    ${surveyChips(state, districtAccounts, questionFn, districtId, { everywhere: isSimple(state) })}
     ${district?.askPasswordManager ? renderPasswordManagerQuestion(state) : ''}
     ${customRows}
-    ${customAccounts.length ? `<div style="font-size: 12px; color: rgba(237,239,243,0.45); line-height: 1.5; margin: 4px 0 8px;">Each account you add gets its own missions under Recon, Fortify and Reclaim: steps that work on almost any account. Its name stays in this browser.</div>` : ''}
+    ${customAccounts.length ? `<div style="font-size: 12px; color: rgba(237,239,243,0.45); line-height: 1.5; margin: 4px 0 8px;">Each account you add gets its own missions under ${isSimple(state) ? `“${PART_NAMES.recon}”, “${PART_NAMES.fortify}” and “${PART_NAMES.reclaim}”` : 'Recon, Fortify and Reclaim'}: steps that work on almost any account. Its name stays in this browser.</div>` : ''}
     <div class="panel" style="display: flex; align-items: center; gap: 8px; padding: 10px 14px; margin-bottom: 8px; margin-top: 16px;">
       <input id="custom-account-input" type="text" placeholder="Add another account..." style="flex: 1; background: transparent; border: 1px solid rgba(237,239,243,0.15); color: var(--offwhite); font-size: 14px; padding: 8px 12px; font-family: inherit; outline: none;" />
       <span data-action="add-custom-account" data-district="${districtId}" class="btn-secondary" style="cursor: pointer; padding: 8px 16px; font-family: var(--font-title); font-size: 11px; font-weight: 700; letter-spacing: 0.5px;">+ ADD</span>
     </div>
-    <div class="${pinSurveyDone(state, district) ? 'pin-bottom ' : ''}survey-done" style="margin-top: 20px; text-align: right;">
-      <a class="btn-primary" style="text-decoration: none; display: inline-block; max-width: 100%;" href="#/district/${districtId}?tab=recon">DONE WITH SURVEY — START RECON</a>
+    ${restAsk ? surveyRestAsk(districtId) : ''}
+    <div class="${pinSurveyDone(state, district) && !restAsk ? 'pin-bottom ' : ''}survey-done" style="margin-top: 20px; text-align: right;">
+      <a class="btn-primary" style="text-decoration: none; display: inline-block; max-width: 100%;" href="#/district/${districtId}?tab=recon"${unanswered ? ` data-action="survey-done" data-district="${districtId}"` : ''}>${isSimple(state) ? 'DONE' : 'DONE WITH SURVEY — START RECON'}</a>
     </div>
   </div>`;
 }
@@ -708,7 +759,7 @@ function renderQuizPanel(state, lead = false, hoisted = false) {
 export function facilityLeadId(state, district) {
   const order = district.facilityOrder || Object.entries(ACCOUNTS).filter(([, a]) => a.district === district.id).map(([id]) => id);
   const rows = order.flatMap((id) => getMissionsForDistrict(district.id).filter((m) => m.accountId === id && !m.legacy));
-  const open = rows.filter((m) => !isMissionDone(state.missions[m.id]) && state.missions[m.id]?.status !== 'skipped');
+  const open = rows.filter((m) => !isMissionDone(state.missions[m.id]) && !isPaused(state.missions[m.id]));
   const begun = open.find((m) => progressFor(state, m.id, visibleSteps(m, state)).handled > 0);
   const next = nextAvailableMission(state);
   return (begun || open.find((m) => m.id === next?.id) || open[0])?.id || null;
@@ -730,13 +781,16 @@ function renderFacilitySection(state, facilityId, district, leadId = null, hoist
 
   const pctWidth = total > 0 ? Math.round((completed / total) * 100) : 0;
   const statusColor = allDone ? 'var(--lime)' : 'var(--text-quiet)';
-  const statusText = facilityBadge(completed, total);
   const simple = isSimple(state);
+  const badge = facilityBadge(completed, total);
+  const statusText = simple && badge === 'SECURED' ? 'DONE' : badge;
 
   const missionRows = rowsShown.map((m) => {
     const record = state.missions[m.id];
-    const done = isMissionDone(record);
-    const skipped = record?.status === 'skipped';
+    const later = missionState(state, m) === 'paused';
+    const toDo = filedStepsToDo(state, m);
+    const done = isMissionDone(record) && !later && !toDo;
+    const skipped = later;
     const summary = done ? missionSummary(m, record) : '';
 
     // A done row is dimmed piece by piece, so RE-CHECK stays full strength like RETRY.
@@ -748,8 +802,10 @@ function renderFacilitySection(state, facilityId, district, leadId = null, hoist
       if (record.status === 'completed' && checklistFor(m.id)) {
         action = `<div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">${action}<a class="btn-secondary btn-xs" href="#/mission/${m.id}/recheck">RE-CHECK</a></div>`;
       }
+    } else if (toDo) {
+      action = `<div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end;"><span class="state-none state-todo">Report filed · ${toDo} to do</span><a class="btn-secondary btn-xs btn-resume" href="#/mission/${m.id}/briefing">KEEP GOING</a></div>`;
     } else if (skipped) {
-      action = `<a class="btn-secondary btn-xs" href="#/mission/${m.id}/briefing">RETRY</a>`;
+      action = `<div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end;">${stateBadge('paused', { word: missionStateWord(state, m, 'paused') })}<a class="btn-secondary btn-xs btn-resume" href="#/mission/${m.id}/briefing" data-action="resume-mission" data-mission="${m.id}">RESUME</a></div>`;
     } else {
       const begun = progressFor(state, m.id, visibleSteps(m, state)).handled > 0;
       const lit = m.id === leadId && !hoisted;
@@ -758,7 +814,7 @@ function renderFacilitySection(state, facilityId, district, leadId = null, hoist
 
     return `
     <div class="facility-row${m.id === leadId ? ' facility-row--lead' : ''}" style="display: flex; align-items: center; gap: 10px; padding: 10px 14px;">
-      <div style="${dim} font-family: var(--font-mono); font-size: 11px; color: ${done ? 'var(--lime)' : 'var(--text-dim)'}; width: 16px; text-align: center;">${done ? '✓' : skipped ? '↺' : '▸'}</div>
+      <div style="${dim} font-family: var(--font-mono); font-size: 11px; color: ${done ? 'var(--lime)' : 'var(--text-dim)'}; width: 16px; text-align: center;">${done ? '✓' : skipped ? ITEM_STATES.paused.icon : '▸'}</div>
       <div style="${dim} flex: 1; min-width: 0;">
         <div style="font-size: ${simple ? 16 : 13}px; font-weight: ${done ? 400 : 500}; color: ${done ? 'rgba(237,239,243,0.5)' : 'var(--offwhite)'};">${esc(missionName(state, m))}</div>
         ${simple && !done && simpleLead(m) ? `<div class="mission-about">${esc(simpleLead(m))}</div>` : ''}
@@ -807,11 +863,12 @@ function facilityShortList(state, district, facilityOrder, leadId, hoisted, show
     return `<div data-facility-list="all">${facilityOrder.map((id) => section(id, null)).join('')}
       <div style="padding: 0 16px;"><button type="button" class="list-more" data-action="show-fewer-missions" data-list="${key}" aria-expanded="true">Show fewer</button></div></div>`;
   }
-  const done = rows.filter((m) => isMissionDoneIn(state, m));
-  const open = rows.filter((m) => !isMissionDoneIn(state, m));
+  const doneNow = (m) => isMissionDoneIn(state, m) && !needsAttention(state, m);
+  const done = rows.filter(doneNow);
+  const open = rows.filter((m) => !doneNow(m));
   const at = open.findIndex((m) => m.id === leadId);
   const order = at > -1 ? [...open.slice(at), ...open.slice(0, at)] : open;
-  const shown = new Set(order.slice(0, SIMPLE_LIST_SHOWN).map((m) => m.id));
+  const shown = new Set([...order.slice(0, SIMPLE_LIST_SHOWN), ...order.slice(SIMPLE_LIST_SHOWN).filter((m) => needsAttention(state, m))].map((m) => m.id));
   // With every mission done, the phishing training is what's left to do here.
   if (!open.length && facilityOrder.includes('scam_defense')) shown.add(QUIZ_ROW);
   const list = open.length || shown.size
@@ -933,13 +990,13 @@ function renderFacilityDistrict(state, district, reaction, notMine, firstVisit, 
           <div class="district-name">${esc(district.name)}</div>
           <div class="badge badge--quiet" style="letter-spacing: 1px;">CHAPTER ${district.chapter}</div>
         </div>
-        <div class="district-desc">${esc(district.description)}</div>
-        ${fillBar({ key: `district:${district.id}`, done: progress.completed, total: progress.total, size: 'mid', label: `${progress.percent}% secured` })}${resetsLeftNote(progress)}
+        <div class="district-desc">${esc(isSimple(state) ? plainWords(district.description) : district.description)}</div>
+        ${fillBar({ key: `district:${district.id}`, done: progress.completed, total: progress.total, size: 'mid', label: `${progress.percent}% ${isSimple(state) ? 'done' : 'secured'}` })}${resetsLeftNote(progress)}
         ${renderCategoryQuiet(state, district.id)}
       </div>
       <div class="hud-stat hud-stat--progress" style="flex-shrink: 0;">
         <span class="stat-value">${progress.percent}%</span>
-        <span class="stat-label">SECURED</span>
+        <span class="stat-label">${isSimple(state) ? 'DONE' : 'SECURED'}</span>
       </div>
     </div>
     ${nextUp}
@@ -1024,7 +1081,7 @@ export function afterTab(state, district, activeTab, progress = calcDistrictProg
 
 // firstVisit: this is the player's first visit to the district (app.js knows; else the save says).
 // openLists: the tabs whose Simple list the player opened with "Show all" (listKey; app.js).
-export function renderDistrict(state, districtId, activeTab, { reaction = null, notMine = null, firstVisit, openLists = null } = {}) {
+export function renderDistrict(state, districtId, activeTab, { reaction = null, notMine = null, firstVisit, openLists = null, surveyRest = null } = {}) {
   const district = DISTRICTS.find((d) => d.id === districtId);
   if (!district) return renderNotFound();
   const first = firstVisit ?? !districtVisited(state, districtId);
@@ -1069,7 +1126,7 @@ export function renderDistrict(state, districtId, activeTab, { reaction = null, 
         <div style="font-size: 13px; color: rgba(237,239,243,0.55); line-height: 1.6; margin-bottom: 20px;">${vehicleCount > 0 ? `You have ${vehicleCount} vehicle${vehicleCount === 1 ? '' : 's'} in your garage. Add more or start missions.` : 'Add your vehicles to see what data they collect and how to opt out.'}</div>
         <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
           <a class="btn-primary" style="text-decoration: none;" href="#/garage">OPEN GARAGE</a>
-          ${vehicleCount > 0 ? `<a class="btn-secondary" style="text-decoration: none;" href="#/district/freeway?tab=recon">START RECON</a>` : ''}
+          ${vehicleCount > 0 ? `<a class="btn-secondary" style="text-decoration: none;" href="#/district/freeway?tab=recon">${isSimple(state) ? 'CHECK YOUR ACCOUNTS' : 'START RECON'}</a>` : ''}
         </div>
       </div>
     </div>`;
@@ -1089,7 +1146,7 @@ export function renderDistrict(state, districtId, activeTab, { reaction = null, 
   } else if (allDisabled && activeTab !== 'survey') {
     content = renderDisabledPanel(districtId) + renderCustomMissions(state, districtId, activeTab);
   } else if (activeTab === 'survey') {
-    content = renderSurvey(state, districtId, districtAccounts, allDisabled);
+    content = renderSurvey(state, districtId, districtAccounts, allDisabled, surveyRest === districtId);
   } else {
     content = renderMissionList(state, districtId, activeTab, { hoisted, openLists });
   }
@@ -1106,13 +1163,13 @@ export function renderDistrict(state, districtId, activeTab, { reaction = null, 
           <div class="district-name">${esc(district.name)}</div>
           <div class="badge badge--quiet" style="letter-spacing: 1px;">CHAPTER ${district.chapter}</div>
         </div>
-        <div class="district-desc">${esc(district.description)}</div>
-        ${fillBar({ key: `district:${district.id}`, done: progress.completed, total: progress.total, size: 'mid', label: `${progress.percent}% secured` })}${resetsLeftNote(progress)}
+        <div class="district-desc">${esc(isSimple(state) ? plainWords(district.description) : district.description)}</div>
+        ${fillBar({ key: `district:${district.id}`, done: progress.completed, total: progress.total, size: 'mid', label: `${progress.percent}% ${isSimple(state) ? 'done' : 'secured'}` })}${resetsLeftNote(progress)}
         ${renderCategoryQuiet(state, district.id)}
       </div>
       <div class="hud-stat hud-stat--progress" style="flex-shrink: 0;">
         <span class="stat-value">${progress.percent}%</span>
-        <span class="stat-label">SECURED</span>
+        <span class="stat-label">${isSimple(state) ? 'DONE' : 'SECURED'}</span>
       </div>
     </div>
     ${nextUp}

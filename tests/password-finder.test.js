@@ -63,10 +63,15 @@ describe('the finder asks one thing at a time', () => {
     expect(renderPasswordFinder(s)).toContain('Good news: those two share.');
   });
 
-  it('nothing saved: start saving in the place they looked', () => {
-    const s = answer({}, ['where', 'computer'], ['browser', 'edge'], ['browserSaw', 'empty']);
-    expect(finderResult(s.passwordFinder).start).toBe('edge');
-    expect(renderPasswordFinder(s)).toContain('data-action="finder-done" data-pm="edge">OK, SAVE THEM THERE &#10003;</button>');
+  it('nothing found is recorded like "I don’t save passwords", with a way to change it', () => {
+    for (const saw of ['empty', 'lost']) {
+      const s = answer({}, ['where', 'computer'], ['browser', 'edge'], ['browserSaw', saw]);
+      const html = renderPasswordFinder(s);
+      expect(html).toContain('data-action="finder-done" data-pm="none">OK &#10003;</button>');
+      expect(html).toContain('Phones often save passwords without asking. You can change this if you find them later.');
+      expect(html).toContain('data-action="finder-back">Change my answer</button>');
+      expect(html).not.toContain('data-pm="edge"');
+    }
   });
 
   it('a password app is asked by name', () => {
@@ -126,10 +131,10 @@ describe('Password Reset missions use where the passwords are saved', () => {
     expect(resetStepsByManager([{ text: 'Set a PIN' }], 'X')).toBeNull();
   });
 
-  it('the mission asks where the passwords are, with "Help me find where they are" first in Simple mode', () => {
+  it('the mission asks where the passwords are, with the finder first in Simple mode', () => {
     const m = resets.find((x) => x.id === 'gmail-fortify-password');
     const simple = passwordPlaceAsk(setReadLevel(createInitialState(), 'simplest'), m);
-    expect(simple).toContain('href="#/passwords?from=gmail-fortify-password" data-finder-go>Help me find where they are &#9654;</a>');
+    expect(simple).toContain('href="#/passwords?from=gmail-fortify-password" data-finder-go>I don’t know. Help me find them &#9654;</a>');
     expect(simple).toContain('<details class="walk-gear-know"><summary>I know where</summary>');
     const advanced = passwordPlaceAsk(setReadLevel(createInitialState(), 'full'), m);
     expect(advanced).toContain('data-finder-go');

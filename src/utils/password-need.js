@@ -196,7 +196,7 @@ export function passwordReconNotes(state, accountId) {
   const notes = [];
   const call = fraudContactLine(state, accountId);
   if (call) notes.push(call);
-  if (evidence(state, accountId).pw === 'pw-not-saved' && passwordResetNeed(state, accountId) !== 'needed') {
+  if (['pw-not-saved', 'pw-none'].includes(evidence(state, accountId).pw) && passwordResetNeed(state, accountId) !== 'needed') {
     notes.push('If you’ve used this password anywhere else, change it.');
   }
   return notes;
@@ -221,7 +221,7 @@ export function reopenStaleNotNeeded(state) {
 // Scout on a reset that was "not needed" and is back on, by the first reason.
 const REOPEN_LINES = {
   pm: 'Your password manager has flagged this password since you filed it as not needed. So the reset is back on.',
-  activity: 'Your recon found activity on this account you didn’t recognize or didn’t do. So the reset is back on.',
+  activity: 'Your account check found activity on this account you didn’t recognize or didn’t do. So the reset is back on.',
   service: 'This service’s own breach included passwords, and you haven’t changed it since. So the reset is back on.',
   login: 'Your login check found someone else in this account. So the reset is back on.',
   breach: 'Your breach check found a leak that may include this password. So the reset is back on.',

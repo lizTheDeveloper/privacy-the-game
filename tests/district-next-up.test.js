@@ -127,7 +127,7 @@ describe('an in-place bright button stays where it is', () => {
     const html = strip(renderDistrict({ ...fresh('simplest'), passwordManager: 'apple' }, 'master-keys', 'survey'));
     expect(primaryAt(html)).toHaveLength(1);
     expect(html).not.toContain('data-next-up');
-    expect(html).toMatch(/<div class="pin-bottom survey-done"[^>]*>\s*<a class="btn-primary"[^>]*>DONE WITH SURVEY/);
+    expect(html).toMatch(/<div class="pin-bottom survey-done"[^>]*>\s*<a class="btn-primary"[^>]*>DONE<\/a>/);
   });
 });
 
@@ -342,8 +342,8 @@ describe('Survey: DONE WITH SURVEY does not pin over the passwords question', ()
     const html = strip(renderDistrict(fresh('simplest'), 'master-keys', 'survey'));
     expect(pinSurveyDone(fresh(), mk)).toBe(false);
     expect(html).not.toContain('pin-bottom');
-    expect(html).toMatch(/<div class="survey-done"[^>]*>\s*<a class="btn-primary"[^>]*>DONE WITH SURVEY/);
-    expect(html.indexOf('data-pm-question')).toBeLessThan(html.indexOf('DONE WITH SURVEY'));
+    expect(html).toMatch(/<div class="survey-done"[^>]*>\s*<a class="btn-primary"[^>]*>DONE<\/a>/);
+    expect(html.indexOf('data-pm-question')).toBeLessThan(html.indexOf('>DONE</a>'));
   });
   it('answered (one place or two): pinned again', () => {
     expect(pinSurveyDone({ ...fresh(), passwordManager: 'none' }, mk)).toBe(true);

@@ -15,7 +15,7 @@ import { CLINIC_MISSIONS } from './missions-clinic.js';
 import { TRAIL_MISSIONS } from './missions-trail.js';
 import { FIELD_MISSIONS } from './missions-field.js';
 import { OSINT_SIEVE_MISSIONS } from './missions-osint-sieve.js';
-import { PASSWORD_EXPOSED_QUESTION, TWO_FA_METHOD_DEBRIEF, PASSWORD_MISSIONS } from './missions-passwords.js';
+import { PASSWORD_EXPOSED_QUESTION, TWO_FA_METHOD_DEBRIEF, PASSWORD_MISSIONS, reportStepsByManager } from './missions-passwords.js';
 import { REPLACEMENT_FOR } from './missions-recon-accounts.js';
 
 const BREACH_DEBRIEF = [
@@ -120,12 +120,19 @@ function sameAddressQuestion(partner, prefill) {
     options: [
       { value: `same-as-${partner}`, text: `Yes — it’s my ${name} address` },
       { value: 'different-address', text: 'No — it’s a different address' },
+      // Walkthrough (2026-12): every "does X match Y" question has a way to say "I don't have it"
+      // and "I'm not sure". Both check this address on its own (the follow-ups show); neither is
+      // sent (debrief.js missionEventData), so the collective counts them as it counts no answer.
+      { value: 'no-partner', text: `I don’t have ${name}` },
+      { value: 'not-sure-same', text: 'I’m not sure' },
       { value: 'skip', text: 'Couldn’t check right now', severity: 'skip' },
     ],
   };
 }
 
-const onlyIfDifferent = (q) => ({ ...q, showIf: { question: 'same_address', values: ['different-address'] } });
+// The answers that mean "check this address itself".
+export const OWN_ADDRESS_ANSWERS = ['different-address', 'no-partner', 'not-sure-same'];
+const onlyIfDifferent = (q) => ({ ...q, showIf: { question: 'same_address', values: OWN_ADDRESS_ANSWERS } });
 
 function pairedBreachDebrief(partner) {
   return [sameAddressQuestion(partner, false), onlyIfDifferent(BREACH_DEBRIEF[0]), PASSWORD_EXPOSED_QUESTION];
@@ -1269,6 +1276,9 @@ function withReadingCopy(list) {
       const byManager = resetStepsByManager(m.steps, SAVED_AS[m.accountId] || ACCOUNTS[m.accountId].name);
       if (byManager) m.stepsByManager = byManager;
     }
+    // A trip to the password report is told for where the passwords are saved, too.
+    const reportSteps = !m.stepsByManager && reportStepsByManager(m.steps);
+    if (reportSteps) m.stepsByManager = reportSteps;
     if (MISSION_LEADS[m.id]) m.lead = MISSION_LEADS[m.id];
     // A copy of the step, so a shared step object (PWNED_PASSWORD_STEP) is never changed.
     for (const [i, qid] of askSteps(m)) m.steps[i] = { ...m.steps[i], ask: qid };

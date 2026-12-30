@@ -2,8 +2,10 @@
 // lit with DONE and Help, menu paths (Settings → Privacy → Ads) are chips, and a bar says
 // how far along the player is. See utils/reading.js for the why.
 
+import { pageWasOpened } from '../utils/opened-steps.js';
+import { PWNED_PASSWORDS_URL } from '../data/pwned-passwords-step.js';
 import { plainText } from '../utils/readability.js';
-import { GEAR_GROUPS, gearChoice, stepKey, stepMarks, readLevel } from '../utils/reading.js';
+import { GEAR_GROUPS, gearChoice, stepKey, stepMarks, readLevel, allHandledLine } from '../utils/reading.js';
 import { PASSWORD_MANAGERS } from '../data/missions-passwords.js';
 import { fillBar } from './fill-bar.js';
 import { twoPlaceNames } from '../data/two-places.js';
@@ -47,11 +49,26 @@ function splitOutsideBrackets(text) {
 // The words "Stuck?" opens for a step: the step's own help, else what usually helps.
 const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
+// Sites that are checked without signing in (look-ups and opt-out forms). "Sign in first" there
+// reads as "type your password here", which the game tells players never to do.
+const NO_SIGN_IN = new Set(['haveibeenpwned.com', 'coveryourtracks.eff.org', 'exif.tools', 'namechk.com',
+  'transparencyreport.google.com', 'global-privacy-control.vercel.app', 'spokeo.com', 'whitepages.com',
+  'truepeoplesearch.com', 'fastpeoplesearch.com', 'beenverified.com', 'usphonebook.com', 'thatsthem.com',
+  'smartbackgroundchecks.com', 'searchpeoplefree.com', 'spydialer.com', 'anywho.com']);
+
+function openHelp(url) {
+  const open = 'Tap the OPEN button. A new page opens.';
+  // The one page that asks for a password (data/pwned-passwords-step.js).
+  if (url.startsWith(PWNED_PASSWORDS_URL)) return `${open} You don’t need to sign in. Type a password there only if the address says haveibeenpwned.com.`;
+  if (NO_SIGN_IN.has(hostOf(url))) return `${open} This site never needs your password. If it asks for one, close it.`;
+  return `${open} If it asks you to sign in, sign in first.`;
+}
+
 // What to try when a step won't work: a few short lines about THIS step, in plain words.
 // `site` is the page the step happens on when it has no link of its own.
 // No line says "skip": the panel's own button does that (helpPanel).
 export function stuckHelp(step, { site } = {}) {
-  if (step.help) return [step.help];
+  if (step.help) return [step.help].flat();
   const lines = [];
   // The doing word: past a device label ("Samsung:") and a lead-in ("Separately,", "Also").
   const text = plainText(step.text).replace(/^[A-Z][\w&/ .-]{0,24}:\s+/, '').replace(/^(Separately|Also|Then|Next|Now),?\s+/i, '');
@@ -67,7 +84,7 @@ export function stuckHelp(step, { site } = {}) {
   }
   const label = text.match(/["“]([^"”]{2,40})["”]/)?.[1];
   if (/^(Enter|Type)\b/i.test(text)) lines.push('Find the empty box on the page. Tap it and type. Then tap the button next to it.');
-  else if (step.url) lines.push('Tap the OPEN button. A new page opens. If it asks you to sign in, sign in first.');
+  else if (step.url) lines.push(openHelp(step.url));
   else if (/^(Note|Read|Look|Review|Check|Scroll|Flag)\b/i.test(text) || /results/i.test(text)) {
     lines.push('The answer is on the page you have open. Scroll down to see all of it.');
   } else if (/^(Open|Go)\b/i.test(text) && !site) {
@@ -87,12 +104,13 @@ export function stuckHelp(step, { site } = {}) {
 // a plain way out. Skipping is an action, not advice.
 export function helpPanel({ mission, step, key, site }) {
   const again = !step.url && site && hostOf(site)
-    ? `<a class="btn-secondary walk-again" href="${attr(site)}" target="_blank" rel="noopener" data-action="mission-step" data-mission="${mission.id}">OPEN ${hostOf(site).toUpperCase()} AGAIN &#8599;</a>`
+    ? `<a class="btn-secondary walk-again" href="${attr(site)}" target="_blank" rel="noopener" data-action="mission-step" data-mission="${mission.id}">OPEN ${hostOf(site).toUpperCase()}${pageWasOpened(mission.id, site) ? ' AGAIN' : ''} &#8599;</a>`
     : '';
   return `
         <div class="walk-help" id="stuck-${key}" hidden>
           ${stuckHelp(step, { site }).map((l) => `<p>${l}</p>`).join('')}
           ${again}
+          ${step.report ? `<a class="walk-link" href="#/passwords?from=${mission.id}" data-finder-go>I don’t know where my passwords are</a>` : ''}
           <button class="btn-secondary walk-skip" data-action="step-skip" data-mission="${mission.id}" data-step="${key}">SKIP THIS STEP FOR NOW</button>
           <p class="walk-help-small">You can come back to it. The other steps still count.</p>
         </div>`;
@@ -160,13 +178,14 @@ export function walkStepRow({ mission, step, index, mark, current, notes = step.
 // key: the mission, so its bar fills from where it was (components/fill-bar.js).
 export function walkProgress(p, { bare = false, key = 'steps', size = 'mid' } = {}) {
   if (p.total < 2) return '';
+  // Every step handled: "ALL 5 STEPS DONE" only when all were done, else the counts ("1 DONE, 3 FOR LATER").
   const label = p.current === -1
-    ? `ALL ${p.total} STEPS HANDLED${p.skipped ? ` · ${p.skipped} SKIPPED` : ''}`
+    ? (allHandledLine(p) === 'All steps done' ? `ALL ${p.total} STEPS HANDLED` : allHandledLine(p).toUpperCase())
     : `STEP ${p.current + 1} OF ${p.total}`;
   return `
     <div class="walk-progress" data-walk-progress>
       ${bare ? '' : `<div class="walk-progress-label">${label}</div>`}
-      ${fillBar({ key, done: p.handled, total: p.total, size, label: p.current === -1 ? 'All steps done' : `Step ${p.current + 1} of ${p.total}` })}
+      ${fillBar({ key, done: p.handled, total: p.total, size, label: p.current === -1 ? allHandledLine(p) : `Step ${p.current + 1} of ${p.total}` })}
     </div>`;
 }
 
@@ -241,16 +260,21 @@ export function passwordPlaceAsk(state, mission, { saidOnStep = false } = {}) {
   if (chosen && two) {
     return `<div class="walk-gear-set" data-pm-set data-pm-two>Your passwords are in two places: <strong>${two[0]}</strong> and <strong>${two[1]}</strong>. These steps cover both. ${change}</div>`;
   }
+  if (chosen?.value === 'none') {
+    return `<div class="walk-gear-set" data-pm-set>We have you down as not saving passwords. ${change}</div>`;
+  }
   if (chosen) {
     return `<div class="walk-gear-set" data-pm-set>Showing steps for <strong>${chosen.text}</strong>. ${change}</div>`;
   }
-  const chips = PASSWORD_MANAGERS.map((pm) => `<button class="walk-gear-chip" data-action="set-password-manager" data-pm="${pm.value}">${pm.text}</button>`).join('');
+  const simple = readLevel(state) === 'simplest';
+  const chips = (list) => `<div class="walk-gear-chips">${list.map((pm) => `<button class="walk-gear-chip" data-action="set-password-manager" data-pm="${pm.value}">${pm.text}</button>`).join('')}</div>`;
   // Not everyone knows (Liz 2026-11-18): the finder asks one thing at a time and has them look.
-  const find = `<a class="btn-secondary finder-go" href="#/passwords?from=${mission.id}" data-finder-go>Help me find where they are &#9654;</a>`;
-  // Simple mode: the finder first, the list for those who know.
-  const list = readLevel(state) === 'simplest'
-    ? `<details class="walk-gear-know"><summary>I know where</summary><div class="walk-gear-chips">${chips}</div></details>`
-    : `<div class="walk-gear-chips">${chips}</div>`;
+  const find = `<a class="btn-secondary finder-go" href="#/passwords?from=${mission.id}" data-finder-go>I don’t know. Help me find them &#9654;</a>`;
+  // Simple mode: the finder and "I don't save them" first, the list for those who know.
+  const list = simple
+    ? `${chips(PASSWORD_MANAGERS.filter((pm) => pm.value === 'none'))}
+      <details class="walk-gear-know"><summary>I know where</summary>${chips(PASSWORD_MANAGERS.filter((pm) => pm.value !== 'none'))}</details>`
+    : chips(PASSWORD_MANAGERS);
   return `
     <div class="walk-gear" data-pm-ask>
       <div class="walk-gear-q">Where are your passwords saved? <span>Then you only see your steps.</span></div>

@@ -116,11 +116,13 @@ export function browserWarningHtml(status, { start = false, simple = true, open 
 // The line under What's next, the password finder and the candles, which promised
 // the save stays on this phone. In a browser that won't keep it, it says so instead.
 const SAVE_NOTES = {
-  next: { ok: 'Your progress is saved on this phone. You can stop and come back any time.', thing: 'progress', keep: 'it' },
-  passwords: { ok: 'Your answers stay on this phone. You can stop and come back any time.', thing: 'answers', keep: 'them' },
-  candles: { ok: 'Candles stay on this phone.', thing: 'candles', keep: 'them' },
+  // A private window the check below misses reads this too (browser-check.js privateHint), so it
+  // says what loses the save.
+  next: { ok: 'Your progress is saved in this browser on this device. A private window, or clearing your browsing data, loses it.', thing: 'progress', keep: 'it' },
+  passwords: { ok: 'Your answers stay in this browser on this device. A private window, or clearing your browsing data, loses them.', thing: 'answers', keep: 'them' },
+  candles: { ok: 'Candles stay in this browser on this device.', thing: 'candles', keep: 'them' },
   // The devices question says its answers aren't sent; the warning above says they won't keep.
-  devices: { ok: 'Your answers stay on this phone.', risky: 'Your answers aren’t sent anywhere.' },
+  devices: { ok: 'Your answers stay in this browser on this device.', risky: 'Your answers aren’t sent anywhere.' },
 };
 
 export function saveNote(key, status = current) {

@@ -113,6 +113,8 @@ describe('restoreEvents value guard', () => {
       if (!['finding', 'password_exposed', 'method'].includes(q.id)) continue;
       for (const o of q.options || []) {
         if (typeof o.value !== 'string') continue;
+        // "I don't save passwords" is never sent: it says something about the person's devices.
+        if (o.value === 'pw-none') continue;
         const ev = restoreEvents({ missions: { [m.id]: { status: 'completed', [q.id]: o.value } }, accounts: {} })
           .find((e) => e.name === 'mission-completed');
         const sent = ev.data[q.id];

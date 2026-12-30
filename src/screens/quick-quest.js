@@ -1,3 +1,4 @@
+import { readLevel, plainWords } from '../utils/reading.js';
 import { questsInOrder, isFeatured } from '../data/quests.js';
 import { DISTRICTS } from '../data/districts.js';
 import { MISSIONS, missionDistrict } from '../data/missions.js';
@@ -32,7 +33,7 @@ function canStart(state, mission) {
 export function questTarget(state, quest) {
   const open = (quest.targetMissions || []).map((id) => MISSIONS.find((m) => m.id === id)).filter((m) => canStart(state, m));
   const mission = open.find((m) => !isMissionDoneIn(state, m)) || open[0];
-  if (mission) return { href: `#/mission/${mission.id}/briefing`, label: mission.title, missionId: mission.id };
+  if (mission) return { href: `#/mission/${mission.id}/briefing`, label: readLevel(state) === 'simplest' ? plainWords(mission.title) : mission.title, missionId: mission.id };
   const district = DISTRICTS.find((d) => d.id === quest.targetDistrict);
   return { href: `#/district/${quest.targetDistrict}`, label: district?.name ?? quest.targetDistrict, missionId: null };
 }

@@ -36,6 +36,24 @@ export function platformOf(ua = '') {
   return 'other';
 }
 
+// What the player is holding, for copy that names it: 'phone', 'computer', or 'device' (a
+// tablet). A user agent that says neither keeps 'phone', the words as written.
+export function deviceKind(ua = '', touchPoints = 0) {
+  if (/iPhone|iPod|Android.*Mobile/.test(ua)) return 'phone';
+  // An iPad asks for desktop sites as a Mac; only the touch points tell.
+  if (/iPad|Android/.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1)) return 'device';
+  return /Windows|Macintosh|X11|CrOS/.test(ua) ? 'computer' : 'phone';
+}
+
+// "this phone" said on a computer (the phone copy of 7.50 is shown there too). Losing or doing
+// without it means the player's phone, wherever they are reading this.
+export function deviceWords(text, kind = deviceKind(globalThis.navigator?.userAgent, globalThis.navigator?.maxTouchPoints)) {
+  if (kind === 'phone') return String(text ?? '');
+  return String(text ?? '')
+    .replace(/\b(lose|without) this phone\b/g, '$1 your phone')
+    .replace(/\b([Tt])his phone\b/g, `$1his ${kind}`);
+}
+
 // The app whose built-in browser this is: { id, name }, or null for a real browser.
 // `standalone`: the game was added to the home screen, which keeps its own storage
 // (an iOS home-screen app's user agent can lack the Safari token too).
@@ -71,6 +89,9 @@ export function storageWorks(getStorage = () => globalThis.localStorage) {
 }
 
 // Private windows get a small, memory-only quota. Under this, it's probably one.
+// Desktop Chrome 133+ reports usage + 10 GB or more in every window, incognito too, on purpose
+// (https://groups.google.com/a/chromium.org/g/blink-dev/c/7q0YGQNVkjs), so it is missed there and
+// no quota rule can find it. The "saved" line says what a private window does (saveNote).
 export const SMALL_QUOTA = 120 * 1024 * 1024;
 
 // A hint, never proof, that this is a private window: true only on a signal that a

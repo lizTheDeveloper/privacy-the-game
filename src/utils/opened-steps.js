@@ -26,6 +26,26 @@ export function markOpened(missionId, stepKey) {
   try { globalThis.sessionStorage?.setItem(KEY, JSON.stringify([...memory])); } catch { /* memory only */ }
 }
 
+// Which pages have been opened, so "Open amazon.com again" is only said once it has been (a
+// site's front page counts as opened when any page on that site was).
+function pageKey(url) {
+  try {
+    const u = new URL(url);
+    return u.pathname === '/' && !u.search && !u.hash ? `host:${u.hostname}` : `url:${u.href}`;
+  } catch { return ''; }
+}
+
+export function markPageOpened(missionId, url) {
+  const key = pageKey(url);
+  if (!key) return;
+  markOpened(missionId, key);
+  markOpened(missionId, `host:${new URL(url).hostname}`);
+}
+
+export function pageWasOpened(missionId, url) {
+  return wasOpened(missionId, pageKey(url));
+}
+
 // Tests start clean.
 export function clearOpened() {
   memory.clear();

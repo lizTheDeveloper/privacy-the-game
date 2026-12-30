@@ -1,5 +1,5 @@
 import { REPORT_PROMPTS, reportChoice, reportLabel } from '../data/simple-report.js';
-import { readLevel, simpleTitle } from '../utils/reading.js';
+import { readLevel, simpleTitle, plainWords } from '../utils/reading.js';
 import { topTools } from '../components/top-tools.js';
 import { missionDistrict } from '../data/missions.js';
 import { findMission } from '../data/custom-missions.js';
@@ -92,7 +92,7 @@ function questionLabel(label) {
 // Share the same short labels between the card and its recording. Account
 // lists depend on this player's settings and never enter the voice catalogue.
 function cardCopy(mission, q, state, recheck) {
-  const label = shortQuestionLabel(mission, q) || reportLabel(q, mission.id);
+  const label = shortQuestionLabel(mission, q) || reportLabel(q, mission.id, state.passwordManager);
   const options = questionOptions(q, state).filter(o => !recheck || !isSkipOption(o))
     .map(o => ({ ...o, text: reportChoice(o.text, mission.id, o.value) }));
   const lines = q.multi ? [label, REPORT_PROMPTS.accounts] : [label, ...options.map(o => o.text)];
@@ -153,9 +153,12 @@ function shownValue(q, value) {
   return 'Not recorded';
 }
 
-function completedGroup(q, stored, state) {
+function completedGroup(q, stored, state, missionId) {
   const value = stored[q.id];
-  const options = questionOptions(q, state);
+  // Simple reads a filed report back without the game's words ("Yes, secured"), as it was asked.
+  const simple = readLevel(state) === 'simplest';
+  const jargon = (text) => simple && /\bsecured\b|\balready secure\b|\byou secure\b/i.test(text);
+  const options = questionOptions(q, state).map((o) => (jargon(o.text) ? { ...o, text: reportChoice(o.text, missionId, o.value) } : o));
   const optFor = (v) => options.find((o) => o.value === v) || (ACCOUNTS[v] ? { value: v, text: ACCOUNTS[v].name } : null);
   const opts = Array.isArray(value) ? value.map(optFor).filter(Boolean) : [optFor(value)].filter(Boolean);
   const row = opts.length
@@ -165,7 +168,7 @@ function completedGroup(q, stored, state) {
        </div>`;
   return `
   <div style="margin-bottom: 28px;">
-    ${questionLabel(q.label)}
+    ${questionLabel(jargon(q.label) ? reportLabel(q, missionId, state.passwordManager) : q.label)}
     ${row}
   </div>`;
 }
@@ -186,13 +189,13 @@ function completedQuestions(mission, stored, state) {
   if (mission.id === PM_BURST_ID && /^\d+$/.test(String(stored.changed)) && Number(stored.changed) > 3) {
     stored = { ...stored, changed: 'more', changed_more: Number(stored.changed) };
   }
-  return mission.debriefQs.map((q) => {
-    if (stored[q.id] !== undefined) return completedGroup(q, stored, state);
-    if (q.legacy && stored[q.legacy.id] !== undefined) return completedGroup(q.legacy, stored, state);
+  return (mission.filedQs || mission.debriefQs).map((q) => {
+    if (stored[q.id] !== undefined) return completedGroup(q, stored, state, mission.id);
+    if (q.legacy && stored[q.legacy.id] !== undefined) return completedGroup(q.legacy, stored, state, mission.id);
     // Asked only since a later release (X4's "same address?"): a save filed
     // before it never answered it.
     if (q.showIf || q.addedLater) return '';
-    return completedGroup(q, stored, state);
+    return completedGroup(q, stored, state, mission.id);
   }).join('');
 }
 
@@ -260,7 +263,7 @@ function getProgressCheckIn(state, districtId, progress, dialogue) {
   for (const m of milestones) {
     if (percent >= m && !seen.includes(m) && dialogue.progress[m]) {
       const head = readLevel(state) === 'simplest'
-        ? `<div style="margin-bottom: 10px;">${fillBar({ key: `district:${districtId}`, done: progress.completed, total: progress.total, size: 'mid', label: `${percent}% secured` })}</div>`
+        ? `<div style="margin-bottom: 10px;">${fillBar({ key: `district:${districtId}`, done: progress.completed, total: progress.total, size: 'mid', label: `${percent}% done` })}</div>`
         : `<div class="section-label" style="color: rgba(198,255,0,0.6); margin-bottom: 6px;">PROGRESS: ${m}%</div>`;
       return `<div data-progress-check-in style="margin-top: 16px; padding: 14px 16px; background: rgba(198,255,0,0.04); border: 1px solid rgba(198,255,0,0.15);">
         ${head}
@@ -585,7 +588,7 @@ export function renderDebrief(state, missionId, { recheck = false } = {}) {
   const footer = completed
     ? `
     <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
-      <span class="badge badge--safe">SECURED</span>
+      <span class="badge badge--safe">${simple ? 'DONE' : 'SECURED'}</span>
       ${checklistFor(mission.id) ? `<a href="#/mission/${mission.id}/recheck" class="btn-secondary" style="text-decoration: none;">RE-CHECK</a>` : ''}
       ${simple
         // Simple's home is What's next, where Scout says what to do now (not the district's tabs).
@@ -620,7 +623,7 @@ export function renderDebrief(state, missionId, { recheck = false } = {}) {
       ${cards ? '' : `<div class="screen-eyebrow">${recheck ? 'RE-CHECK' : 'MISSION DEBRIEF'}</div>`}
       ${cards ? `<a class="simple-back" href="#/mission/${mission.id}/briefing">&#8249; ${simpleTitle(mission)}</a>` : `
       <div style="flex: 1; height: 1px; background: linear-gradient(90deg, rgba(0,229,255,0.2), transparent);"></div>
-      <a class="debrief-back" href="#/mission/${mission.id}/briefing">&#8592; ${mission.title}</a>`}
+      <a class="debrief-back" href="#/mission/${mission.id}/briefing">&#8592; ${simple ? plainWords(mission.title) : mission.title}</a>`}
     </div>
     <div style="flex: 1; padding: 24px;">
       ${cards ? '<details class="report-context"><summary>Details</summary>' : ''}

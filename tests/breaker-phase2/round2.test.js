@@ -156,7 +156,7 @@ describe('landing tab, legacy records', () => {
     const d = missionDistrict(m);
     const legacy = skipped(allOn(), m.replaces);
     const fresh = skipped(allOn(), m.id);
-    const survey = (s) => /INVENTORY SURVEY/.test(renderDistrict(s, d));
+    const survey = (s) => /INVENTORY SURVEY|WHICH DO YOU HAVE\?/.test(renderDistrict(s, d));
     expect(survey(legacy)).toBe(survey(fresh));
   });
 
@@ -165,12 +165,12 @@ describe('landing tab, legacy records', () => {
       const d = DISTRICTS.find((x) => x.id === missionDistrict(m));
       if (!d || d.type === 'facility') continue;
       const s = rec(allOn(), m.replaces, { finding: 'no-breaches' });
-      expect(renderDistrict(s, d.id), `${m.replaces} in ${d.id}`).not.toMatch(/INVENTORY SURVEY/);
+      expect(renderDistrict(s, d.id), `${m.replaces} in ${d.id}`).not.toMatch(/INVENTORY SURVEY|WHICH DO YOU HAVE\?/);
     }
   });
 
   it('a district with nothing filed still lands on survey', () => {
-    expect(renderDistrict(allOn(), MASTER_KEYS)).toMatch(/INVENTORY SURVEY/);
+    expect(renderDistrict(allOn(), MASTER_KEYS)).toMatch(/INVENTORY SURVEY|WHICH DO YOU HAVE\?/);
   });
 });
 

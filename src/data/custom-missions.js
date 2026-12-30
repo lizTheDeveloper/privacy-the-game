@@ -19,6 +19,7 @@
 // below 100%.
 import { MISSIONS, LOGIN_DEBRIEF, PASSWORD_DEBRIEF } from './missions.js';
 import { TWO_FA_METHOD_DEBRIEF } from './missions-passwords.js';
+import { missionForPlayer } from '../utils/mission-status.js';
 
 export const CUSTOM_PREFIX = 'custom_';
 export const CUSTOM_NAME_MAX = 60;
@@ -209,6 +210,9 @@ export function findCustomMission(state, id) {
 }
 
 // Any mission: the game's own, then this player's custom ones.
+// A game mission comes as this player is asked it (utils/mission-status.js missionForPlayer:
+// no "same address as your iCloud?" when iCloud is off or paused).
 export function findMission(state, id) {
-  return MISSIONS.find((m) => m.id === id) || findCustomMission(state, id);
+  const m = MISSIONS.find((x) => x.id === id);
+  return m ? missionForPlayer(state, m) : findCustomMission(state, id);
 }

@@ -211,7 +211,7 @@ describe('password manager recon', () => {
       ['apple', 'google', 'edge', 'firefox', '1password', 'bitwarden', 'proton', 'dashlane', 'lastpass', 'other', 'none'],
     );
     expect(PASSWORD_MANAGERS[0].text).toMatch(/iPhone/);
-    expect(PASSWORD_MANAGERS.at(-1).text).toBe('I don’t save passwords');
+    expect(PASSWORD_MANAGERS.at(-1).text).toBe('I don’t save passwords (or I write them down)');
   });
 
   it('is for every new save; an old save keeps the old rule (only with a manager)', () => {
@@ -245,7 +245,7 @@ describe('password manager recon', () => {
     ['lastpass', /Security Dashboard/],
     ['google', /chrome:\/\/password-manager\/checkup/],
     ['firefox', /about:logins/],
-    ['edge', /Password Monitor/],
+    ['edge', /Password security check/],
     ['other', /Security, Health, Watchtower or Checkup report/],
   ])('steps for %s mention %s', (manager, re) => {
     const text = missionSteps(pm, { passwordManager: manager }).map((st) => st.text).join(' ');

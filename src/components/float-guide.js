@@ -1,16 +1,25 @@
 // The video contains only the current card's text. No screen, camera or microphone.
 let active;
 
+// Shown in the window while the report is saved, before it closes itself.
+export const SAVED_MS = 2000;
+
 function closeGuide(video) {
   if (!video) return;
+  // Stopping the video leaves the floating window open on its last words: close it too.
+  if (document.pictureInPictureElement === video) document.exitPictureInPicture().catch(() => {});
   video.srcObject?.getTracks().forEach(track => track.stop());
   video.srcObject = null;
   if (active === video) active = null;
 }
 
-function draw(canvas, button) {
+// The step's words, and what to do after them (data-after: drawn, never read aloud).
+function promptsOf(button) {
+  return [...JSON.parse(button.dataset.lines), ...(button.dataset.after ? [button.dataset.after] : [])];
+}
+
+function draw(canvas, prompts) {
   const ctx = canvas.getContext('2d');
-  const prompts = JSON.parse(button.dataset.lines);
   // Fit whole words, not a single squeezed line. Do not crop a safety condition.
   let rows;
   let size = 60;
@@ -44,12 +53,23 @@ function draw(canvas, button) {
 export function syncGuide(app) {
   const button = app.querySelector('[data-action="float-guide"]');
   if (!button) {
-    closeGuide(active);
+    // Still on the mission's steps (the question after the site): say to come back. Else close.
+    if (active && app.querySelector('[data-step-card]')) draw(active.guideCanvas, ['Go back to Reclaim City to finish.']);
+    else closeGuide(active);
     return;
   }
   button.hidden = !(document.pictureInPictureEnabled && HTMLCanvasElement.prototype.captureStream
     && HTMLVideoElement.prototype.requestPictureInPicture);
-  if (active) draw(active.guideCanvas, button);
+  if (active) draw(active.guideCanvas, promptsOf(button));
+}
+
+// The report is saved: the window says so, then closes itself.
+export function finishGuide() {
+  const video = active;
+  if (!video) return;
+  active = null;
+  draw(video.guideCanvas, ['✓ Saved']);
+  setTimeout(() => closeGuide(video), SAVED_MS);
 }
 
 export async function floatGuide(button) {
@@ -67,7 +87,7 @@ export async function floatGuide(button) {
     video.muted = video.playsInline = true;
     video.srcObject = canvas.captureStream(2);
     video.addEventListener('leavepictureinpicture', () => closeGuide(video), { once: true });
-    draw(canvas, button);
+    draw(canvas, promptsOf(button));
     await video.play();
     await video.requestPictureInPicture();
   } catch {

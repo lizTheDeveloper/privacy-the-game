@@ -113,7 +113,7 @@ describe('recheck screen', () => {
     expect(html).toContain('RE-CHECK');
     expect(html).toContain('data-action="submit-recheck"');
     expect(html).not.toContain('data-action="submit-debrief"');
-    expect(html).not.toContain('SECURED');
+    expect(html).not.toContain('badge--safe');
     const q = mission.debriefQs[0];
     expect(html).toMatch(new RegExp(`name="q_${q.id}" value="${answers[q.id]}" checked`));
   });
@@ -130,9 +130,9 @@ describe('recheck screen', () => {
     }
   });
 
-  it('plain debrief of a completed mission is unchanged (SECURED, no form)', () => {
+  it('plain debrief of a completed mission is unchanged (DONE in Simple mode, no form)', () => {
     const html = renderDebrief(completedState(good()), mission.id);
-    expect(html).toContain('SECURED');
+    expect(html).toContain('<span class="badge badge--safe">DONE</span>');
     expect(html).not.toContain('submit-recheck');
   });
 });
