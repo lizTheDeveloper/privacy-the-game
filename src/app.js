@@ -444,7 +444,7 @@ function renderWelcome() {
     <p class="guide-intro">Let’s make your accounts safer.</p>
     ${modeChoice()}
     <details class="guide-note"><summary>More</summary>
-    <a href="${STUDIO_URL}welcome" target="_blank" rel="noopener" data-studio-link="welcome" style="font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); margin-top: 40px; letter-spacing: 2px; text-decoration: none;">A MULTIVERSE GAMES GAME &middot; MORE FREE GAMES&nbsp;&#8599;</a>
+    <a href="${STUDIO_URL}welcome" target="_blank" rel="noopener" data-studio-link="welcome" style="font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); margin-top: 40px; letter-spacing: 2px; text-decoration: none;">A FOLKFORK STUDIOS GAME &middot; MORE FREE GAMES&nbsp;&#8599;</a>
     <button type="button" data-bug-report style="font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); margin-top: 16px; letter-spacing: 2px; background: none; border: 0; min-height: 44px; padding: 8px 12px; cursor: pointer;">🐞 REPORT A BUG</button></details>
   </div>`;
 }

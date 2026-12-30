@@ -115,7 +115,7 @@ describe('one short top bar, the same on every screen', () => {
     const hud = renderHud(fresh('simplest'));
     const menu = hud.slice(hud.indexOf('id="hud-menu"'), hud.indexOf('</header>'));
     const text = textOf(menu);
-    for (const item of ['Simple mode', 'Advanced mode', 'Focus music', 'Report a bug', 'Support us', 'Or any amount on Patreon', 'Reclaim City is by Multiverse Games']) {
+    for (const item of ['Simple mode', 'Advanced mode', 'Focus music', 'Report a bug', 'Support us', 'Or any amount on Patreon', 'Reclaim City is by Folkfork Studios']) {
       expect(text, item).toContain(item);
     }
     // The bar itself is just the name, the way on and More.
