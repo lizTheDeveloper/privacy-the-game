@@ -1,0 +1,34 @@
+/* The classroom version only (classroom.html, not-in-this-list.html). The game's colors and font
+   tokens (style.css), without the game's 1,500 lines of screens. */
+:root {
+  --cyan: #00E5FF; --magenta: #FF2D9B; --lime: #C6FF00; --midnight: #090B10; --offwhite: #EDEFF3;
+  --font-title: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { max-width: 680px; margin: 0 auto; padding: 16px 20px 40px; background: var(--midnight); color: var(--offwhite); font-family: var(--font-body); font-size: 17px; line-height: 1.55; }
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(0, 229, 255, 0.2); }
+.brand { font-family: var(--font-title); font-weight: 700; letter-spacing: 1px; color: var(--cyan); }
+.edition { font-size: 14px; color: rgba(237, 239, 243, 0.75); }
+main { padding: 20px 0 28px; }
+main > * + * { margin-top: 14px; }
+h1 { font-family: var(--font-title); font-size: 26px; line-height: 1.2; }
+h2 { font-family: var(--font-title); font-size: 20px; line-height: 1.3; }
+h1:focus, h2:focus { outline: none; }
+.count { font-size: 15px; color: rgba(237, 239, 243, 0.8); }
+.message { padding: 16px; background: #1A1F2B; border: 1px solid rgba(0, 229, 255, 0.25); border-radius: 8px; overflow-wrap: anywhere; }
+.message > * + * { margin-top: 8px; }
+.message .kind { font-family: var(--font-title); font-size: 13px; font-weight: 700; color: var(--cyan); }
+.message .from { font-size: 15px; color: rgba(237, 239, 243, 0.85); }
+.message .subject { font-weight: 700; }
+.buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+button { flex: 1 1 140px; min-height: 48px; padding: 10px 16px; font-family: var(--font-title); font-size: 17px; font-weight: 700; color: var(--offwhite); background: transparent; border: 2px solid var(--cyan); border-radius: 8px; cursor: pointer; }
+button.main { color: var(--midnight); background: var(--cyan); }
+button:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+.verdict { padding: 16px; border-left: 4px solid var(--magenta); background: rgba(255, 45, 155, 0.08); }
+.verdict.right { border-color: var(--lime); background: rgba(198, 255, 0, 0.07); }
+.verdict ul { margin: 8px 0 0; padding-left: 22px; }
+.verdict li + li { margin-top: 6px; }
+footer { padding-top: 16px; border-top: 1px solid rgba(0, 229, 255, 0.2); font-size: 14px; color: rgba(237, 239, 243, 0.75); }
+footer p + p { margin-top: 10px; }

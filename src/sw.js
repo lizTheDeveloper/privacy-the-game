@@ -20,9 +20,19 @@ function fromCache(key) {
   return caches.open(CACHE_NAME).then((cache) => cache.match(key));
 }
 
+// A link in one of the site's modes, by the same rule as play-portal's nginx, or one of the
+// classroom version's own files (nginx serves them under classroom/).
+function isModeUrl(url) {
+  return /[?&](mode=(kids|classroom)(-ai)?|(kids|classroom)=(true|1))(&|$)/i.test(url.search)
+    || url.pathname.includes('/reclaim-city/classroom/');
+}
+
 // API answers (/whoami, collective.json) describe the visitor or tonight's
 // numbers and must always come from the network. Never intercept them.
 function shouldIntercept(url) {
+  // The classroom version (README.md, "Classroom mode") is another page at this same address: never
+  // answer it with the game's offline copy, or keep it as the game's offline copy.
+  if (isModeUrl(url)) return false;
   // Audio is fetched in ranges (206), which the cache can't store: the browser handles it.
   return !url.pathname.includes('/api/') && !/\.(mp3|m4a|ogg)$/i.test(url.pathname);
 }
