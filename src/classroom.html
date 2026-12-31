@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" data-folkfork-mode="classroom">
+<head>
+  <meta charset="utf-8">
+  <!-- The classroom version of Reclaim City: the scam-spotting practice only. play-portal's nginx
+       serves this file, and never index.html, for ?mode=classroom and ?mode=classroom-ai, and
+       writes the real mode into data-folkfork-mode (README.md, "Classroom mode").
+       Nothing here may send anything or open another site: tests/classroom-mode.test.js checks,
+       and the Content-Security-Policy refuses it.
+       The base path is the same folder under a name nginx keeps no access log for. -->
+  <base href="/reclaim-city/classroom/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#050710">
+  <title>Real or fake? · Reclaim City</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="classroom.css">
+</head>
+<body>
+  <header>
+    <p class="brand">RECLAIM CITY</p>
+    <p class="edition">Classroom version</p>
+  </header>
+  <main id="quiz">
+    <noscript><p>This page needs JavaScript to run.</p></noscript>
+  </main>
+  <footer>
+    <p>These messages are examples. Don’t type in the web addresses or call the numbers. If a message like this reaches you, show an adult you trust.</p>
+    <p>This is one part of Reclaim City, by Folkfork Studios. The rest of the game works on a person’s own real accounts, so it isn’t in the classroom version. Your answers aren’t sent anywhere: they stay in this browser tab.</p>
+  </footer>
+  <script type="module" src="classroom.js"></script>
+</body>
+</html>

@@ -2,6 +2,13 @@
 
 Reclaim City's releases. Versions before 7.13.0 are described in their pull requests and commit messages (`git log`).
 
+## 7.53.0 (2026-12-30): A classroom version
+
+- `?mode=classroom` (or `?classroom=true`) opens the scam-spotting practice on its own page: 37 messages, real or fake. No analytics, error reports, bug form, support links, links out, typing, sound or saved progress past the tab. `?mode=classroom-ai` is the same page: the game sends nothing to an AI.
+- `?mode=kids` and `?mode=kids-ai` say the game isn't in that list. The rest of the game works on a person's own real accounts, so none of it is in either.
+- The service worker leaves those pages alone, so the offline copy of the game is never one of them, or the reverse.
+- Needs play-portal's nginx change with it (README, "Classroom mode"). The normal game is unchanged.
+
 ## 7.52.1 (2026-12-30): The studio's new name
 
 - The start screen and the menu say Folkfork Studios, the studio's new name. The links go where they went before.
