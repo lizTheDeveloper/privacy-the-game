@@ -25,6 +25,7 @@ const ROUTES = [
   { pattern: /^#\/timeline$/, screen: 'timeline', params: () => ({}) },
   { pattern: /^#\/quiz\/phishing$/, screen: 'phishing', params: () => ({}) },
   { pattern: /^#\/quickquest$/, screen: 'quickquest', params: () => ({}) },
+  { pattern: /^#\/song\/([a-z0-9-]+)$/, screen: 'song', params: (m) => ({ slug: m[1] }) },
   { pattern: /^#\/city-together$/, screen: 'together', params: () => ({}) },
   { pattern: /^#\/ghost$/, screen: 'ghost', params: () => ({}) },
   { pattern: /^#\/ghost\/done$/, screen: 'ghost-done', params: () => ({}) },

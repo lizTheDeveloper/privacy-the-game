@@ -1499,3 +1499,17 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px
 .account-progress-district-name { font-size: 15px; font-weight: 700; color: var(--cyan); margin: 0 0 6px; text-align: left; }
 .state-todo { color: var(--text-strong); font-weight: 600; }
 .btn-resume-big { display: block; width: 100%; margin: 10px 0 4px; font-family: var(--font-body); font-size: 18px; letter-spacing: 0; text-transform: none; }
+
+/* Songs (screens/song.js, components/song-card.js). */
+.song-artist { margin: -6px 0 8px; font-size: 13px; color: var(--text-quiet); }
+.song-clip { display: block; width: auto; max-width: 100%; height: min(40vh, 520px); aspect-ratio: 9 / 16; margin: 8px auto; background: #000; border: 1px solid rgba(0, 229, 255, 0.35); }
+.song-hook { text-align: center; font-size: 18px; line-height: 1.4; color: var(--offwhite); margin: 8px 0 14px; }
+.song-page .focus-notnow, .song-youtube { align-self: center; min-height: 44px; display: inline-flex; align-items: center; }
+.song-share-status { margin: 0; text-align: center; font-size: 14px; overflow-wrap: anywhere; user-select: text; }
+.song-share-status:empty { display: none; }
+.song-list { line-height: 2.6; font-size: 16px; }
+.song-list a { color: var(--cyan); }
+.song-cards { display: flex; flex-direction: column; gap: 8px; max-width: 640px; margin: 12px 0; }
+.song-card { display: flex; gap: 8px; align-items: center; min-height: 44px; padding: 8px 12px; margin: 8px 0; font-size: 14px; line-height: 1.4; color: var(--offwhite); text-decoration: none; border: 1px dashed rgba(0, 229, 255, 0.35); box-sizing: border-box; }
+.song-cards .song-card { margin: 0; }
+.song-card:hover, .song-card:focus-visible { border-color: var(--cyan); }

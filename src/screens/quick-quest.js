@@ -3,6 +3,8 @@ import { questsInOrder, isFeatured } from '../data/quests.js';
 import { DISTRICTS } from '../data/districts.js';
 import { MISSIONS, missionDistrict } from '../data/missions.js';
 import { renderHud } from '../components/hud.js';
+import { songCards } from '../components/song-card.js';
+import { QUEST_LIST_SONGS } from '../data/songs.js';
 import { isMissionDoneIn, isMissionInPlay } from '../utils/mission-status.js';
 import { getAccountPhaseGate } from '../utils/calc.js';
 
@@ -88,6 +90,7 @@ export function renderQuickQuest(state, { now = new Date() } = {}) {
         ${quests.map((q) => renderQuestCard(state, q, now)).join('')}
       </div>
       <div class="phone-only"><ul class="qq-rows">${quests.map((q) => questRow(state, q, now)).join('')}</ul></div>
+      ${songCards(QUEST_LIST_SONGS)}
     </div>
   </div>`;
 }

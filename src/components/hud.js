@@ -68,11 +68,12 @@ function menuPanel(state) {
       </div>`;
 }
 
-export function renderHud(state, { tools = '', nextLink = true, quietNext = false, stats = true } = {}) {
+// ask: false keeps the "Simple or Advanced?" line off a screen (a song's, which a new visitor lands on).
+export function renderHud(state, { tools = '', nextLink = true, quietNext = false, stats = true, ask: askAllowed = true } = {}) {
   // Focus music plays on through every screen (Liz 2026-11-19): while it is on, the bar can stop it.
   const music = isPlaying() ? '<button type="button" class="hud-music" data-action="focus-music" aria-pressed="true" aria-label="Focus music (on): stop" title="Focus music is on. Click to stop."><span aria-hidden="true">&#9835;</span></button>' : '';
   const strip = stats && readLevel(state) === 'full' ? statStrip(state) : '';
-  const ask = tools ? readAsk(state) : '';
+  const ask = tools && askAllowed ? readAsk(state) : '';
   return `
   <header class="hud${tools ? ' hud--tools' : ''}" data-hud>
     <div class="hud-bar">

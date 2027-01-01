@@ -2,11 +2,12 @@
 // A building interior names an account, and a re-check names a mission on
 // one: those stay on the device. So does any screen of a mission for an account
 // the player added by hand (its id carries a hash of the name; data/custom-missions.js).
-// Every other route goes out unchanged.
+// A song's screen goes out without which song (Liz 2026-12-31: don't track which song brought
+// people). Every other route goes out unchanged.
 import { parseRoute } from '../router.js';
 import { isCustomMission } from '../data/custom-missions.js';
 
-const PRIVATE_HASH = { building: '#/building', recheck: '#/mission/recheck' };
+const PRIVATE_HASH = { building: '#/building', recheck: '#/mission/recheck', song: '#/song' };
 const MISSION_SCREENS = new Set(['briefing', 'debrief', 'recheck']);
 
 function privateHash(route) {

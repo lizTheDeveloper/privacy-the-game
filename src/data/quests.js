@@ -81,6 +81,14 @@ export const QUICK_QUESTS = [
     targetDistrict: 'perimeter',
     targetMissions: ['sim_protection-fortify-pin', 'scam_defense-fortify-tools'],
   },
+  // Money mules and fake jobs (Liz 2026-12-31, with the Memento Multiverse songs).
+  {
+    id: 'easy-money',
+    title: 'Someone offered me easy money',
+    description: 'A job or a new friend wants you to take in money or packages and send them on, or to borrow your card or bank account.',
+    targetDistrict: 'perimeter',
+    targetMissions: ['scam_defense-fortify-easy-money'],
+  },
   {
     id: 'shopping-breach',
     title: 'My shopping account was breached',

@@ -340,7 +340,8 @@ export function alreadyOption(mission) {
 // or reclaim mission (a change the player may have made before the game; its report then
 // asks what they have). Never a recon mission without one: a look has to be taken.
 export function canSayAlready(mission) {
-  if (!mission?.debriefQs?.length) return false;
+  // noAlready: a mission with nothing you could "already have" (Easy Money).
+  if (!mission?.debriefQs?.length || mission.noAlready) return false;
   return Boolean(alreadyOption(mission)) || mission.phase === 'fortify' || mission.phase === 'reclaim';
 }
 
