@@ -23,8 +23,8 @@ function fromCache(key) {
 // API answers (/whoami, collective.json) describe the visitor or tonight's
 // numbers and must always come from the network. Never intercept them.
 function shouldIntercept(url) {
-  // Audio is fetched in ranges (206), which the cache can't store: the browser handles it.
-  return !url.pathname.includes('/api/') && !/\.(mp3|m4a|ogg)$/i.test(url.pathname);
+  // Audio and video are fetched in ranges (206), which the cache can't store: the browser handles it.
+  return !url.pathname.includes('/api/') && !/\.(mp3|m4a|ogg|mp4)$/i.test(url.pathname);
 }
 
 const SHELL = [

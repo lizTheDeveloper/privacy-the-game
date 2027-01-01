@@ -74,6 +74,8 @@ import { toggleSeeEverything } from './components/see-everything.js';
 import { renderPasswordFinder } from './screens/password-finder.js';
 import { setFinderAnswer, finderBack } from './data/password-finder.js';
 import { renderQuickQuest } from './screens/quick-quest.js';
+import { renderSong } from './screens/song.js';
+import { shareSong, songShareText } from './utils/song-share.js';
 import { renderPhishingQuiz, recordQuizVerdict, nextQuizMessage, keepPracticing, showsCuratedResult } from './screens/phishing-quiz.js';
 import { renderGarage, renderAddForm, threatAssessment, vehicleFromForm } from './screens/garage.js';
 import { renderTimeline, renderEraQuestions, getEras } from './screens/timeline.js';
@@ -122,6 +124,9 @@ let briefingPeek = null;
 let lastRoute = null;
 let saintsFrom = null;
 let leakFrom = null;
+// The screen a song was opened from (its Back), and the last hash drawn. In memory only.
+let songBack = null;
+let lastHash = null;
 // The garage car whose REMOVE is asking "are you sure?" (in memory; gone on leaving the garage).
 let garageAsk = null;
 // The Social Timeline's open form (Advanced), Simple's one-question-at-a-time steps and its chips.
@@ -271,6 +276,7 @@ const screens = {
   recheck: ({ id }) => renderDebrief(state, id, { recheck: true }),
   milestone: ({ districtId }) => renderMilestone(state, districtId),
   quickquest: () => renderQuickQuest(state),
+  song: ({ slug }) => renderSong(state, slug, { back: songBack }),
   phishing: () => renderPhishingQuiz(state),
   garage: () => renderGarage(state, { confirmRemove: garageAsk }),
   timeline: () => renderTimeline(state, timelineUi),
@@ -480,8 +486,11 @@ const simpleWords = (html) => (readLevel(state) === 'simplest' ? plainScreen(htm
 
 function render(route, cause = RENDER_CAUSE.REFRESH) {
   // A browser that won't keep the save says so: in full on the start page, a slim bar elsewhere.
-  syncBrowserWarning({ start: !started, simple: readLevel(state) === 'simplest', compact: route.screen === 'briefing' });
-  if (!started) {
+  // A shared song works before anything is saved (screens/song.js); every other screen waits for
+  // the welcome screen's choice.
+  const landing = route.screen === 'song';
+  syncBrowserWarning({ start: !started && !landing, simple: readLevel(state) === 'simplest', compact: route.screen === 'briefing' });
+  if (!started && !landing) {
     app.innerHTML = simpleWords(renderWelcome());
     return;
   }
@@ -506,6 +515,9 @@ function render(route, cause = RENDER_CAUSE.REFRESH) {
       keepPracticing(state);
       setState(state);
     }
+    if (route.screen === 'song' && lastRoute && lastRoute.screen !== 'song') songBack = lastHash;
+    else if (route.screen !== 'song') songBack = null;
+    lastHash = location.hash;
     saintsFrom = saintsOrigin(route, lastRoute, saintsFrom);
     if (route.screen !== 'bank-notes') bankForm = {};
     lastRoute = route;
@@ -1527,6 +1539,25 @@ app.addEventListener('click', async (e) => {
 
   if (leavingBriefing && (action === 'go-do-it' || action === 'i-did-it')) {
     e.preventDefault();
+    return;
+  }
+  // From a song straight into its quest: a first visit starts here, as the welcome screen would
+  // (the level stays unpicked, so the mission still asks which). The link then goes on.
+  if (action === 'song-quest') {
+    if (!started) {
+      started = true;
+      try {
+        saveState(state);
+      } catch (error) {
+        captureStorageWriteError(error, { screen: 'saveState' });
+      }
+    }
+    return;
+  }
+  if (action === 'song-share') {
+    const result = await shareSong(el.dataset.song);
+    const status = app.querySelector('[data-song-status]');
+    if (status) status.textContent = songShareText(result);
     return;
   }
   if (action === 'phone-next' || action === 'phone-back') {

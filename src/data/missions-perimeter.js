@@ -33,6 +33,10 @@ export const HOLIDAY_GRANDMA_ID = "scam_defense-fortify-holiday-grandma";
 // Liz's holiday guide, "Cybersecurity for Grandma: 2026 Holiday Edition" (from lizthe.dev/cybersecurity-guides).
 export const HOLIDAY_GUIDE_URL = "https://themultiverse.school/x/home-for-the-holidays";
 
+// Easy money (the "Someone offered me easy money" Quick Quest).
+export const EASY_MONEY_ID = "scam_defense-fortify-easy-money";
+export const FTC_MULE_URL = "https://consumer.ftc.gov/consumer-alerts/2020/03/whats-money-mule-scam";
+
 function scoutAction(completed, alreadyDone, na) {
   return {
     "completed": completed,
@@ -329,6 +333,61 @@ export const PERIMETER_MISSIONS = [
       ),
     },
     estimatedMinutes: 25,
+  },
+
+  // Money mules and fake job scams (Liz 2026-12-31). Every claim is from the anti-scam songs' fact
+  // sheet (M1, M3, M6): the FTC's "What's a money mule scam?", the DOJ/FBI "Money Mules Fuel Fraud"
+  // flyer, the FBI's 2021 notice (ic3.gov/PSA/2021/PSA211203). A bonus, like the mission above: added
+  // for everyone at once, so it counts only once done.
+  {
+    id: EASY_MONEY_ID,
+    accountId: "scam_defense",
+    phase: "fortify",
+    optional: true,
+    seasonal: true,
+    noAlready: true,
+    title: "Say No to Easy Money",
+    briefing: "Some offers of easy money are a way to move stolen money. A job, a message or someone you met online asks you to take in money or packages and send them on, or to use your bank card or account. The FBI calls a person who does this a money mule. The money was taken from people who were scammed. A mule can face prison, a fine or community service, even without knowing (FBI).",
+    steps: [
+      { text: "Read the offer again, slowly.", help: "No offer in front of you? Read the signs below.", note: [
+        { label: "What does it look like?", open: true, text: "You are asked to receive money or packages, then send them on. Or to open an account, or buy gift cards or crypto, for someone else." },
+      ] },
+      { text: "If a job asks you to move money or packages, say no.", note: [
+        { label: "Why?", text: "The FTC says: “Don’t accept a job that asks you to transfer money.”" },
+      ] },
+      { text: "Do not let anyone use your bank card or bank account.", help: "Not for a day, and not for a share of the money." },
+      { text: "Do not send money on for someone you only met online.", note: [
+        { label: "But they sent it to me", text: "A sweetheart who asks you to pass money on can be using you to move stolen money. A check they send can be fake, and then the bank wants the money back from you." },
+      ] },
+      { text: "Stop answering the person who asked." },
+      { text: "If you already did it: stop now. Send nothing more." },
+      { text: "If you already did it: call your bank.", help: "Use the number on the back of your card." },
+      { text: "Tell the bank what came to you and where you sent it.", help: "Nothing came to you yet? Tell them who has your card or account details." },
+      { text: "If you already did it: report it to the FTC.", url: "https://reportfraud.ftc.gov/" },
+      { text: "If you already did it: report it to the FBI.", url: "https://www.ic3.gov/" },
+      { text: "Tell someone you trust what happened." },
+      { text: "Read the FTC’s page about money mule scams.", url: FTC_MULE_URL },
+    ],
+    debriefQs: [
+      {
+        id: "action",
+        label: "What happened with the offer?",
+        options: [
+          { value: "completed", text: "I said no, or I stopped", severity: "safe" },
+          { value: "not-applicable", text: "No one has offered me this", severity: "safe" },
+          { value: "later", text: "I’ll come back to this", severity: "skip" },
+        ],
+      },
+    ],
+    scoutDialog: {
+      briefing: "\"Easy money that needs your bank account isn't a job. You're not silly if someone asked you: they make it sound normal. Check it here, and if you already said yes, there's a way back out.\"",
+      debrief: {
+        "completed": "\"That was the right call. If anyone asks again, you know what it is.\"",
+        "not-applicable": "\"Good. Now you'll know it when you see it. Tell someone who might not.\"",
+        "later": "\"The Perimeter holds while you regroup. Come back when you're ready.\"",
+      },
+    },
+    estimatedMinutes: 6,
   },
 
   // ══════════════════════════════════════════════════════

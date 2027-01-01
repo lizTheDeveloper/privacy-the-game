@@ -1,4 +1,5 @@
 import { PHONE_CHOICE } from '../data/phone-routes.js';
+import { briefSongs, stepSongCard } from '../components/song-card.js';
 import { phoneParts, phonePosition, plainStep } from '../utils/phone.js';
 import { reportChoice, reportLabel } from '../data/simple-report.js';
 import { findMission } from '../data/custom-missions.js';
@@ -208,7 +209,7 @@ export function renderBriefing(state, missionId, opts = {}) {
 
   const main = slides ? `${deck(slides, { label: 'Mission briefing', className: 'brief-deck' })}
         ${goPreviewHtml ? `<div class="phone-only" style="margin-top: 20px;">${goPreviewHtml}</div>` : ''}
-        <div style="margin-top: 20px;">${actions}</div>` : `${header}
+        <div style="margin-top: 20px;">${actions}</div>${briefSongs(mission)}` : `${header}
         <div class="panel" style="padding: 20px; margin-bottom: 24px;">
           <div class="section-label" style="color: rgba(0,229,255,0.5); margin-bottom: 10px;">THREAT INTEL</div>
           ${intelHtml(intel, why)}
@@ -224,7 +225,7 @@ export function renderBriefing(state, missionId, opts = {}) {
             ${steps}
           </div>
         </div>`}
-<div class="pin-bottom brief-go">${actions}</div>`;
+<div class="pin-bottom brief-go">${actions}</div>${briefSongs(mission)}`;
 
   return `
   <div class="brief${slides ? ' brief--deck' : ' brief--onepage'} scanlines" style="min-height: 100vh; display: flex; flex-direction: column; background: linear-gradient(180deg, #090B10 0%, #0d1018 40%, #121828 100%);">
@@ -554,6 +555,7 @@ function compactBriefingPage(p) {
       <p class="focus-lead" data-intel>${intel}</p>
       ${fillBar({ key: `steps:${mission.id}`, done: progress.handled, total: n, label: `${n} steps` })}
       <div class="focus-actions">${primary}${notMineButton(state, mission, '#/next')}${defer ? later : ''}</div>
+      ${briefSongs(mission)}
       <details class="focus-steps-peek"><summary>Details</summary>
         ${why ? `<details class="brief-why" data-why><summary>Why it matters</summary><div class="focus-why">${why}</div></details>` : ''}
         ${p.extras}${scoutBubble(scoutLine)}
@@ -583,6 +585,7 @@ function compactBriefingPage(p) {
         ${canSayAlready(mission) ? alreadyButton(mission, simple) : ''}
         <a class="focus-notnow" href="#/district/${districtId}${targetTab}">NOT NOW</a>
       </div>
+      ${briefSongs(mission)}
       ${simple ? storySection(loreData) : renderLoreSection(loreData)}`;
   // Back at the top left replaces the breadcrumb at every level (Liz 2026-11-17).
   return pageShell(state, p, body, simple ? 'brief-simple' : '', simpleTop({ href: `#/district/${districtId}${targetTab}` }), topTools(state, level, simple ? [intel] : [intel, scoutLine], missionStepList.slice(0, 2).flatMap(stepSay)));
@@ -1103,6 +1106,7 @@ function stepModePage(p) {
       ${walkProgress(progress, { bare: true, key: `steps:${mission.id}`, size: 'big' })}
       ${allDone && celebrate ? confetti() : ''}
       ${card}
+      ${stepSongCard(mission, step)}
       ${settings ? `<details class="focus-steps-peek"><summary>Options</summary>${settings}</details>` : ''}
       ${p.extras ? `<details class="focus-steps-peek"><summary>More info</summary>${p.extras}</details>` : ''}
       ${bankLine}
@@ -1115,6 +1119,7 @@ function stepModePage(p) {
       ${(step?.none ? '' : passwordPlaceAsk(state, mission)) + gearAsk(state, gearQuestions(allSteps))}
       ${walkProgress(progress, { bare: true, key: `steps:${mission.id}` })}
       ${card}
+      ${stepSongCard(mission, step)}
       ${bankLine}
       ${p.extras}
       <details class="focus-steps-peek"><summary>All steps</summary><ol class="focus-all">${list}</ol></details>
