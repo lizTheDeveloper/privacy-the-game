@@ -2,6 +2,14 @@
 
 Reclaim City's releases. Versions before 7.13.0 are described in their pull requests and commit messages (`git log`).
 
+## 7.53.0 (2026-12-31): Anti-scam songs, and "Someone offered me easy money"
+
+- **Songs by Memento Multiverse.** Each of the nine anti-scam songs has its own screen (`#/song/<name>`) with a short clip, its rule, one tap into the matching quick quest and a Share button. The link works for someone who has never opened the game. The clips are served from our own site, like everything else, so nothing loads from YouTube; "Watch the full song on YouTube" is a plain link out.
+- **"Song for this" cards** sit on the missions each song teaches, for example "What's Our Word?" on the family code-word step.
+- **New quick quest: "Someone offered me easy money"**, for money-mule and fake-job scams, with what to do if you already did it: stop, tell your bank, and report to the FTC (ReportFraud.ftc.gov) and the FBI (ic3.gov).
+- **Nothing new is counted.** Analytics sees every song page as `#/song`, so which song brought someone in is not recorded.
+- New lines are not recorded yet, so Read it to me says them in the browser's voice until `scripts/warm-voice.sh` runs.
+
 ## 7.52.1 (2026-12-30): The studio's new name
 
 - The start screen and the menu say Folkfork Studios, the studio's new name. The links go where they went before.
